@@ -1,0 +1,678 @@
+{
+ "version": 1,
+ "compiled": "2026-12-22",
+ "machine": "Onefinity Elite Journeyman 48x32, Gen 1, MASSO G3 Touch 5-Axis v5.09, Makita RT0700/RT0701, Suckit dust boot, QCW frame, K12-100 rotary",
+ "note": "Own words. source ids point into library.json. status: official (maker or controller maker), owner report (forum user), seen in frame (read from a drawing or video image), conflict (sources disagree), inferred (derived here). Values are not measured on this machine unless the status says so.",
+ "facts": [
+  {
+   "id": "z20-pitch",
+   "topic": "Z assembly",
+   "value": 22.2,
+   "unit": "mm",
+   "text": "Spacing of the Z-slider mounting holes, dimension C on the drawing (7/8 in).",
+   "applies_to": "Z-20 slider, Gen 1, any frame",
+   "source": "M-Z20 p12",
+   "status": "seen in frame"
+  },
+  {
+   "id": "z20-plate",
+   "topic": "Z assembly",
+   "value": 244.5,
+   "unit": "mm",
+   "text": "Overall height of the Z-20 slider plate, dimension A (9-5/8 in).",
+   "applies_to": "Z-20 slider",
+   "source": "M-Z20 p12",
+   "status": "seen in frame"
+  },
+  {
+   "id": "z20-B",
+   "topic": "Z assembly",
+   "value": 79.4,
+   "unit": "mm",
+   "text": "Dimension B on the drawing (3-1/8 in). The text does not say which part it is; in the picture it spans the carriage block that holds the spindle mount. Do not use as the 64 mm plate.",
+   "applies_to": "Z-20 slider",
+   "source": "M-Z20 p12",
+   "status": "seen in frame"
+  },
+  {
+   "id": "z20-positions",
+   "topic": "Z assembly",
+   "value": 4,
+   "unit": "mounting positions",
+   "text": "The Z-20 can be bolted to the X gantry block in four positions. Four screws (3 mm hex key) hold it. With the 22.2 mm pitch the four positions span 3 x 22.2 = 66.7 mm.",
+   "applies_to": "Z-20, Gen 1 Elite",
+   "source": "V-ASSY 16:47; M-Z20 p12; M-ELITE p20",
+   "status": "official"
+  },
+  {
+   "id": "z20-holes",
+   "topic": "Z assembly",
+   "value": "5 bottom, 4 top",
+   "unit": "holes",
+   "text": "Z-20 has five mounting holes in the lower row and four in the upper row; Z-16 has three and three.",
+   "applies_to": "Z-20 vs Z-16",
+   "source": "F-Z16Z20",
+   "status": "official"
+  },
+  {
+   "id": "z-router-pos",
+   "topic": "Z assembly",
+   "value": "router: slider at its lowest position (upper set of holes)",
+   "unit": null,
+   "text": "For the Makita use the position that puts the slider lowest. For a spindle use the highest position (lowest set of holes). Staff repeated this in March 2026: top-most position is fine for spindles, lowest for the Makita.",
+   "applies_to": "Gen 1 Elite, Z-20",
+   "source": "V-ASSY 16:50-17:00; F-RAISEZ post 2",
+   "status": "official"
+  },
+  {
+   "id": "z-bigboard",
+   "topic": "Z assembly",
+   "value": "2.5 to 3 in built-up wasteboard: use the top mounting holes",
+   "unit": null,
+   "text": "The manual says that with a 2-1/2 to 3 in wasteboard you keep about 3 in of gantry clearance and should use the top holes.",
+   "applies_to": "Elite (Foreman, Journeyman, Woodworker)",
+   "source": "M-ELITE p39",
+   "status": "official"
+  },
+  {
+   "id": "z-install-order",
+   "topic": "Z assembly",
+   "value": "fit the top two screws first",
+   "unit": null,
+   "text": "A Z-20 with brake motor cannot be turned by hand. Fit the top two screws, power up, jog Z to expose the other holes, then fit the lower two. Older Z-16 can be turned by hand.",
+   "applies_to": "Z-20 with brake motor (current kit)",
+   "source": "V-ASSY 16:22-17:30",
+   "status": "official"
+  },
+  {
+   "id": "z-lever",
+   "topic": "Z assembly",
+   "value": "none given",
+   "unit": null,
+   "text": "No official torque value or hole depth was found for the four slider screws. A staff reply says there is no problem raising it, so the lever arm of a 65 mm tool on the X-50 tube is not a stated limit.",
+   "applies_to": "Z-20",
+   "source": "F-RAISEZ",
+   "status": "owner report"
+  },
+  {
+   "id": "z-plate-conflict",
+   "topic": "Z assembly",
+   "value": "Owner 64 mm (Z plate underside above the table) and 164 mm nut height",
+   "unit": "mm",
+   "text": "Corrected by the owner records: 64 mm is the height of the Z plate's underside above the table, not a plate size, so it is not comparable with the drawing's A, B or C. No conflict.",
+   "applies_to": "this machine",
+   "source": "web/setup-geometry.json; M-Z20 p12",
+   "status": "owner report"
+  },
+  {
+   "id": "z-hole-shift",
+   "topic": "Z assembly",
+   "value": "nut height 164 mm at one position; other positions differ by 22.2, 44.5, 66.7 mm",
+   "unit": "mm",
+   "text": "If the slider is now in position p (1 lowest, 4 highest), the nut-to-table distance at Z top for position q is 164 + (q - p) x 22.2 mm, so the four heights differ by 22.2, 44.5 and 66.7 mm from the lowest. Which position is installed is not recorded, so absolute values cannot be listed.",
+   "applies_to": "this machine, derived",
+   "source": "z20-pitch",
+   "status": "inferred"
+  },
+  {
+   "id": "z-travel-z20",
+   "topic": "Travel",
+   "value": 158.75,
+   "unit": "mm",
+   "text": "Z-20 cutting distance, 6-1/4 in. On the old Buildbotics controller the Z-20 min soft limit is -163 mm and Z-16 is -133 mm. The owner's MASSO Z range is 0 to -160 mm, which matches a Z-20 (within 1.25 mm of the manual).",
+   "applies_to": "Z-20",
+   "source": "M-Z20 p12; F-WBLOC post 4",
+   "status": "official"
+  },
+  {
+   "id": "z-travel-z16",
+   "topic": "Travel",
+   "value": 133,
+   "unit": "mm",
+   "text": "Z-16 travel, 5.24 in.",
+   "applies_to": "Z-16",
+   "source": "F-WBLOC",
+   "status": "owner report"
+  },
+  {
+   "id": "z-clearance-manual",
+   "topic": "Travel",
+   "value": 127,
+   "unit": "mm",
+   "text": "The Elite manual lists Z gantry clearance 5 in for Woodworker and Journeyman (7 in Foreman). Same manual shows a Z-20. 5 in matches the old Z-16 travel, not the Z-20's 6-1/4 in.",
+   "applies_to": "Elite manual",
+   "source": "M-ELITE p16",
+   "status": "conflict"
+  },
+  {
+   "id": "z16-heights",
+   "topic": "Z assembly",
+   "value": "104 to 138",
+   "unit": "mm",
+   "text": "Bed (no wasteboard) to lower end of the Z assembly in the three Z-16 positions, 17 mm steps. Z-20 numbers not found.",
+   "applies_to": "Z-16 only",
+   "source": "F-WBLOC post 2",
+   "status": "owner report"
+  },
+  {
+   "id": "z-mount-bottom",
+   "topic": "Reach",
+   "value": "a1 19.7, a2 38.2",
+   "unit": "mm",
+   "text": "An owner measured on a first-generation Z-16: bottom of Z-slider to bottom of spindle mount 0.776 in, spindle mount height 1.503 in, Z at lowest. Not the Z-20.",
+   "applies_to": "Z-16, 2021",
+   "source": "F-MINZ posts 7-8",
+   "status": "owner report"
+  },
+  {
+   "id": "z-collet-gap",
+   "topic": "Reach",
+   "value": 25.4,
+   "unit": "mm",
+   "text": "With the slider as low as it goes, about 1 in between collet nut bottom and the plane of the Y-rail feet; about 3/4 in (19 mm) of shank must be in the collet.",
+   "applies_to": "Original/Pro with Makita, owner",
+   "source": "F-MINZ post 15",
+   "status": "owner report"
+  },
+  {
+   "id": "z20-protrusion",
+   "topic": "Dust boot",
+   "value": 19,
+   "unit": "mm",
+   "text": "The Z-20 sticks out about 3/4 in further than the Z-16, so Suckit arms need spacers. The kit spacers and longer thumb screws are in the box.",
+   "applies_to": "Z-20 with Suckit",
+   "source": "M-Z20 p16; V-SUCK-Z20",
+   "status": "official"
+  },
+  {
+   "id": "z20-offset",
+   "topic": "Dust boot",
+   "value": "X about 12.7, Y about 20",
+   "unit": "mm",
+   "text": "Owners report that after fitting a Z-20 the X home position moves about 1/2 in and Y about 0.8 in, and the left Suckit arm can hit the front-left Y block. One fix is a 5 mm screw in the slider block for the stall/flag.",
+   "applies_to": "Z-20 on X-50, reports from 2023-2024",
+   "source": "F-Z20SUCK posts 1-2",
+   "status": "owner report"
+  },
+  {
+   "id": "elite-travel",
+   "topic": "Travel",
+   "value": "X 1222.4, Y 819.2",
+   "unit": "mm",
+   "text": "Cutting area from the manual: Journeyman X 48-1/8 in, Y 32-1/4 in. Owner's MASSO settings are X 0 to 1250.0 and Y 0 to 816.0 (setting values, owner measured).",
+   "applies_to": "Journeyman, Gen 1 Elite",
+   "source": "M-ELITE p16; research/masso/controller-settings-2026-12-22.json",
+   "status": "conflict"
+  },
+  {
+   "id": "elite-rapid",
+   "topic": "Travel",
+   "value": "X,Y 400 in/min (10,160 mm/min); Z 300 in/min (7,620 mm/min)",
+   "unit": null,
+   "text": "Maker rapid rates agree with the owner's max feeds 10160 and 7620 mm/min.",
+   "applies_to": "Elite, Z-20",
+   "source": "M-ELITE p16; M-Z20 p12",
+   "status": "official"
+  },
+  {
+   "id": "elite-dpr",
+   "topic": "Calibration",
+   "value": "X 16 mm/rev (X-50), Y and Z 10 mm/rev",
+   "unit": "mm per rev",
+   "text": "Default distance per revolution for Elite: X-50 rail 0.62992 in (16 mm), X-35 rail 0.3937 in (10 mm). The owner's X is 15.99997 and Y, Z 9.99998, so X-50 rail and 10 mm ball screws agree.",
+   "applies_to": "Gen 1 Elite",
+   "source": "F-DEFAULTS",
+   "status": "official"
+  },
+  {
+   "id": "elite-dims",
+   "topic": "Frame",
+   "value": "Elite Woodworker 44-1/16 x 46-5/8 in outer; Journeyman adds 16 in to X",
+   "unit": "in",
+   "text": "Overall footprint without wires. Height 21-9/16 in feet to top of motor. QCW Journeyman frame is 61.0 x 42.35 in with 8-3/4 in wide MDF strips of 41-1/2 in; strips for Journeyman are 1-5/8 in wide at the ends.",
+   "applies_to": "Elite, QCW",
+   "source": "M-ELITE p17; M-QCW p13",
+   "status": "seen in frame"
+  },
+  {
+   "id": "rail-clearance",
+   "topic": "Reach",
+   "value": "not found",
+   "unit": null,
+   "text": "No official dimension was found for the rail height above the table, the clearance under the gantry without the Z assembly, or the router body and collet dimensions. The Elite drawing gives only overall height.",
+   "applies_to": "Gen 1 Elite",
+   "source": "M-ELITE p17",
+   "status": "official"
+  },
+  {
+   "id": "wb-min",
+   "topic": "Wasteboard",
+   "value": "3/4 in minimum",
+   "unit": "in",
+   "text": "Minimum recommended wasteboard 3/4 in; up to 2-1/2 to 3 in for stiffness.",
+   "applies_to": "Elite",
+   "source": "M-ELITE p39",
+   "status": "official"
+  },
+  {
+   "id": "makita-dial",
+   "topic": "Router",
+   "value": "1: 10000, 2: 12000, 3: 17000, 4: 22000, 5: 27000, 6: 30000",
+   "unit": "rpm",
+   "text": "RT0700C/RT0701C no-load speed per dial step. Dial turns only between 1 and 6, do not force. Long continuous use at low speed overloads the motor.",
+   "applies_to": "Makita RT0700C/RT0701C",
+   "source": "M-MAKITA p4",
+   "status": "official"
+  },
+  {
+   "id": "makita-collet",
+   "topic": "Router",
+   "value": "1/4 in and 3/8 in",
+   "unit": "in",
+   "text": "Collet capacity of the RT0700C/RT0701C. Do not tighten the nut without a bit. Insert the bit all the way into the cone; the manual gives no minimum insertion in numbers.",
+   "applies_to": "Makita RT0700C/RT0701C",
+   "source": "M-MAKITA",
+   "status": "official"
+  },
+  {
+   "id": "makita-body",
+   "topic": "Router",
+   "value": "length 200, weight 1.8",
+   "unit": "mm, kg",
+   "text": "Overall length and weight. Body diameter not in the manual (the owner's 65 mm is a measurement).",
+   "applies_to": "Makita RT0700C/RT0701C",
+   "source": "M-MAKITA p2",
+   "status": "official"
+  },
+  {
+   "id": "makita-soft",
+   "topic": "Router",
+   "value": "soft start, electronic constant speed",
+   "unit": null,
+   "text": "Speed is set by the dial only. MASSO's own text says its VFD method also covers simple on/off spindles such as a router, so an S word does not set the Makita's speed.",
+   "applies_to": "Makita on ROUTER outlet",
+   "source": "M-MAKITA p4; M-MASSO-DOCS main-spindle-settings",
+   "status": "official"
+  },
+  {
+   "id": "router-outlet",
+   "topic": "Outlets",
+   "value": "ROUTER outlet = Spindle CW output (M3 on, M5 off); VAC outlet = Coolant Flood output 18 (M8 on, M9 off)",
+   "unit": null,
+   "text": "Onefinity's relay test FAQ says the router relay is driven from the single MASSO Spindle CW output (spindle control pin 2) and that the flood coolant output (TTL 18) can be moved to that pin to test it. So M5 should switch the router off and M9 should not. FAQ 21757 saying M9 turns everything off is loose wording. Fuses 10 A slow-blow; VAC only for 12 A or less; never a VFD on ROUTER. M5 alone mid-program, feed hold and E-stop remain untested by any source.",
+   "applies_to": "Gen 1 Elite Masso",
+   "source": "F-CW 29352; F-RELAY; V-RELAY; owner programs (parent session)",
+   "status": "official"
+  },
+  {
+   "id": "feedhold-router",
+   "topic": "Outlets",
+   "value": "feed hold stops VAC but not the router",
+   "unit": null,
+   "text": "The video says Feed Hold stops the file and the vacuum; spindle stop or Rewind is needed to stop the router. This agrees with MASSO's option 'Spindle auto stop/resume on feed hold', which the owner has unticked.",
+   "applies_to": "Gen 1 Elite Masso, 5.09 era",
+   "source": "V-RELAY ~1:50; M-MASSO-DOCS main-spindle-settings",
+   "status": "official"
+  },
+  {
+   "id": "estop-router",
+   "topic": "Outlets",
+   "value": "program end: both outlets power down (maker video); E-stop: not documented",
+   "unit": null,
+   "text": "The Elite first-cut video says router and vacuum power up at cycle start and power down automatically when the program finishes. No source states what the sockets do at E-stop. Test with the router unplugged first.",
+   "applies_to": "this machine",
+   "source": "V-FIRSTCUT; none for E-stop",
+   "status": "official"
+  },
+  {
+   "id": "dip-2000",
+   "topic": "Motors",
+   "value": "SW1 off, SW2 on, SW3 on, SW4 off, SW5 off, SW6 on",
+   "unit": null,
+   "text": "Switch setting for the 2000 steps/rev resolution used by post-October-2024 machines. SW1-4 set resolution, SW5 the step clock edge, SW6 direction. The bulletin says the old setting had 1, 4 and 5 up (on).",
+   "applies_to": "Elite MASSO closed-loop motors X, Y, Z, B, A",
+   "source": "F-BULL; F-DEFAULTS; F-DIP",
+   "status": "official"
+  },
+  {
+   "id": "dip-video",
+   "topic": "Motors",
+   "value": "SW1 and SW4 off; SW2, 3, 5, 6 on",
+   "unit": null,
+   "text": "The revised Gen 1 assembly video states switch 5 on, which differs from the FAQ and bulletin (5 off).",
+   "applies_to": "Elite MASSO motors",
+   "source": "V-ASSY 3:36, 5:18, 6:28",
+   "status": "conflict"
+  },
+  {
+   "id": "dip-400",
+   "topic": "Motors",
+   "value": "400 steps/rev is the pre-2024 setting",
+   "unit": null,
+   "text": "Elite shipped with 400 until the 2024-10-24 bulletin. The owner's 400 is the old setting. Motors and MASSO value must agree: a 400 setting with switches for 2000 would move axes five times too far.",
+   "applies_to": "Gen 1 Elite",
+   "source": "F-BULL",
+   "status": "official"
+  },
+  {
+   "id": "motor-800",
+   "topic": "Motors",
+   "value": "800",
+   "unit": "pulses/rev",
+   "text": "The motor spec sheet in the FAQ lists 800 pulses/rev, 4.5 A, 1.2 Nm, 36 V, NEMA 23, 8 mm shaft. It does not match 400 or 2000. Treat as a datasheet figure for the drive's base setting.",
+   "applies_to": "Elite closed-loop motor",
+   "source": "F-DIP",
+   "status": "conflict"
+  },
+  {
+   "id": "motor-led",
+   "topic": "Motors",
+   "value": "green power, red alarm, alternating red/green = lost position",
+   "unit": null,
+   "text": "Motor LED meanings. Red permanent: lost steps, repower. Flashing red counts: 1 coil current, 2 voltage reference, 3 parameter upload, 4 input voltage, 5 following error. Five flashes at power-up usually means the Z axis dropped; only a power cycle clears it, so release E-stop before powering up.",
+   "applies_to": "MASSO closed-loop steppers",
+   "source": "F-DIP post 18; M-MASSO-DOCS stepper alarms",
+   "status": "official"
+  },
+  {
+   "id": "estop-ground",
+   "topic": "Faults",
+   "value": "all four motors must show power and ground for E-stop to work",
+   "unit": null,
+   "text": "They share a common ground. A loose motor power plug stops the E-stop from registering.",
+   "applies_to": "Gen 1 Elite Masso",
+   "source": "F-ESTOP",
+   "status": "official"
+  },
+  {
+   "id": "alarm-clear",
+   "topic": "Faults",
+   "value": "procedure",
+   "unit": null,
+   "text": "Blow out each light sensor, keep sunlight off them, axes 2 in away from sensors, power cycle, release E-stop, do not home, on F1 set any red input except ESTOP to low with the space bar, power off for 30 s, then home.",
+   "applies_to": "Gen 1 Elite Masso",
+   "source": "F-ALARM",
+   "status": "official"
+  },
+  {
+   "id": "home-order",
+   "topic": "Homing",
+   "value": "Z up, then X left, then Y front",
+   "unit": null,
+   "text": "Homing sequence reported by owners and matching the owner's setting Z, X, Y+B. Homing uses an infrared sensor at one end of each axis; the other end is limited by soft limits only.",
+   "applies_to": "Gen 1 Elite",
+   "source": "F-ZHOME; F-HOMING post 2; M-ELITE p34",
+   "status": "owner report"
+  },
+  {
+   "id": "home-estop",
+   "topic": "Homing",
+   "value": "request home after E-stop: ticked (recommended)",
+   "unit": null,
+   "text": "MASSO recommends requiring a new home after E-stop because pressing it usually loses position. The owner's record has this unticked.",
+   "applies_to": "MASSO G3",
+   "source": "M-MASSO-DOCS homing-settings",
+   "status": "official"
+  },
+  {
+   "id": "hard-limits",
+   "topic": "Limits",
+   "value": "homing sensors act as hard limits unless ticked off",
+   "unit": null,
+   "text": "After homing, a triggered sensor raises a hard limit alarm and stops motion and spindle. With soft limits off MASSO does not stop G-code motion beyond travel. Machine coordinate 0 must sit inside each axis range. Tool setter must lie inside the soft limits.",
+   "applies_to": "MASSO G3",
+   "source": "M-MASSO-DOCS soft-and-hard-limits",
+   "status": "official"
+  },
+  {
+   "id": "soft-alarm",
+   "topic": "Limits",
+   "value": "ignore toolpath warnings until zeroed",
+   "unit": null,
+   "text": "Boot, home, place stock, load file, then zero X Y Z. Only then does the soft alarm line mean anything. Z down alarm: stick-out too short; Z up: too long; X or Y: stock outside travel.",
+   "applies_to": "Elite Masso",
+   "source": "F-SOFTALARM; M-MASSO-DOCS soft-and-hard-limits",
+   "status": "official"
+  },
+  {
+   "id": "fw-version-defaults",
+   "topic": "Firmware",
+   "value": "5.13 or later",
+   "unit": null,
+   "text": "Onefinity's default setting files require firmware 5.13 or later. Their bulletin of 2024 needed 5.07 or later. The owner is on 5.09.",
+   "applies_to": "Elite MASSO",
+   "source": "F-DEFAULTS; F-BULL",
+   "status": "official"
+  },
+  {
+   "id": "fw-513-format",
+   "topic": "Firmware",
+   "value": "5.13 changes the settings format",
+   "unit": null,
+   "text": "Do not load a settings file saved on 5.12 or earlier into 5.13; it corrupts settings and the controller reverts to defaults. Updating converts the existing settings. Save to file and print the printable file first.",
+   "applies_to": "MASSO G3",
+   "source": "M-MASSO-REL 5.13",
+   "status": "official"
+  },
+  {
+   "id": "fw-after-509",
+   "topic": "Firmware",
+   "value": "G41/G42 in 5.11, G30 fix in 5.12",
+   "unit": null,
+   "text": "Cutter compensation arrives in 5.11 (Advanced). 5.10 fixes spindle start/stop delays and PWM/step acceleration. 5.12 fixes G30 returning to the parking position and keeps invert settings. 5.13 adds Lua, 200 percent feed override and G54.1. 5.09 itself adds Jump-to-Line starting the spindle before Z moves and a warning when the probe is not loaded as a tool.",
+   "applies_to": "MASSO G3",
+   "source": "M-MASSO-REL",
+   "status": "official"
+  },
+  {
+   "id": "gen-conflict",
+   "topic": "Firmware",
+   "value": "no 5.09 defect list for Elite",
+   "unit": null,
+   "text": "No Onefinity or MASSO text lists a defect specific to 5.09 for this machine. 5.09 warns only that linear tool changers are broken.",
+   "applies_to": "5.09",
+   "source": "M-MASSO-REL 5.09",
+   "status": "official"
+  },
+  {
+   "id": "atz-setup",
+   "topic": "Tool setter",
+   "value": "setter input 11 low; XY in machine coordinates; Z safe distance; feed",
+   "unit": null,
+   "text": "In the maker's video: enable Auto Tool Zero, enter setter X and Y in machine coordinates, Z safe distance (example -1 in), feed (example 30 in/min), set input 11 tool setter to low with the space bar. On a QCW only X is needed. Mount at the left side or front, light facing in. Setter must be inside the soft limits.",
+   "applies_to": "Elite Masso, Eazy-Z setter",
+   "source": "V-TSET; M-MASSO-DOCS auto-tool-zero-settings",
+   "status": "official"
+  },
+  {
+   "id": "probe-tool",
+   "topic": "Probe",
+   "value": "probe must be loaded as the configured probe tool",
+   "unit": null,
+   "text": "While the probe tool is loaded M3/M4 shows a warning and the spindle will not start, and Auto Tool Zero does not measure it. Offsets (example) X 2.125 in, Y 2.122 in, Z 0.6055 in; each probe differs. Elite manual: probe set for top-right corner probing.",
+   "applies_to": "Elite Masso",
+   "source": "M-MASSO-DOCS touch-probe; V-PROBE; M-ELITE p50-52",
+   "status": "official"
+  },
+  {
+   "id": "dryrun-tool0",
+   "topic": "Programs",
+   "value": "tool 0 only dry-runs",
+   "unit": null,
+   "text": "A program that selects tool 0 runs as a dry run (no Z, no spindle) on the factory setting 'laser pointer'.",
+   "applies_to": "Elite Masso",
+   "source": "F-DRY",
+   "status": "official"
+  },
+  {
+   "id": "jump-line",
+   "topic": "Recovery",
+   "value": "re-home, reload file, Jump to Line",
+   "unit": null,
+   "text": "After power loss: E-stop release, home, reload the same file on F6, Jump to Line remembers the line, then step through the approach moves.",
+   "applies_to": "Elite Masso",
+   "source": "V-JUMP; M-ELITE p45",
+   "status": "official"
+  },
+  {
+   "id": "maint-gen1",
+   "topic": "Maintenance",
+   "value": "oil every 1-4 weeks; air every 2-3 h; rails every 50-100 h",
+   "unit": null,
+   "text": "Gen 1 Elite manual: vacuum after each project; compressed air on rails and ball screws every 2-3 hours; 3-in-1 oil in the ball screw oil ports every 1-4 weeks while jogging to all limits; rail maintenance every 50-100 hours. Disconnect router and mains first.",
+   "applies_to": "Gen 1 Elite",
+   "source": "M-ELITE p40",
+   "status": "official"
+  },
+  {
+   "id": "suckit-set",
+   "topic": "Dust boot",
+   "value": "bristles lightly touch material",
+   "unit": null,
+   "text": "Standard boot has one shield and a 1 in brush; Pro has three shields, 1 and 1.5 in brushes and a rear clip. Jog Z to the top when fitting. Magnets face the router. 80 mm spindle needs the 2 in shield.",
+   "applies_to": "Suckit Gen 1",
+   "source": "V-SUCK; V-SUCK-Z20",
+   "status": "official"
+  },
+  {
+   "id": "rot-masso",
+   "topic": "Rotary",
+   "value": "8000 to 10000 pulses per revolution is plenty",
+   "unit": "pulses/rev",
+   "text": "MASSO: degrees per revolution always 360; pulses per rev = motor steps x gear ratio x microsteps; do not use the calibration wizard on a rotary axis; no hard limits on a rotary; feed is degrees per minute; unticked A in homing when there is no sensor. Owner's 9600 = 1600 x 6 fits.",
+   "applies_to": "MASSO G3 A axis",
+   "source": "M-MASSO-DOCS rotary-axis",
+   "status": "official"
+  },
+  {
+   "id": "rot-onefinity",
+   "topic": "Rotary",
+   "value": "Journeyman needs 12.7 mm riser blocks and Z at its highest position",
+   "unit": "mm",
+   "text": "Onefinity Revolution on Elite MASSO: 1/2 in riser blocks under each X-rail foot for Woodworker and Journeyman, Z mounted in the lowest set of holes (its highest position), probe offsets X -125, Y 55, Z 35 mm and probe travel 18 mm, A home sensor on input 17, A motor alarm on input 23 with a 5.1 k resistor. Applies to the Onefinity unit, not the K12-100.",
+   "applies_to": "Onefinity Revolution, Gen 1 Elite",
+   "source": "V-ROT",
+   "status": "official"
+  },
+  {
+   "id": "wb-qcw-height",
+   "topic": "Frame",
+   "value": "QCW raises the wasteboard surface above a bare table",
+   "unit": null,
+   "text": "With the QCW the surface is considerably higher, so the choice of hole row changes. No official height figure found.",
+   "applies_to": "QCW",
+   "source": "F-HOLES post 10",
+   "status": "owner report"
+  },
+  {
+   "id": "makita-test-speed",
+   "topic": "Router",
+   "value": "dial 3, about 17000 rpm",
+   "unit": "rpm",
+   "text": "The maker's first-cut test (1/4 in spiral end mill, 11 x 4 x 1/2 in test piece) is run with the dial at 3.",
+   "applies_to": "Makita, Elite test file",
+   "source": "V-FIRSTCUT",
+   "status": "official"
+  },
+  {
+   "id": "boot-flash",
+   "topic": "Homing",
+   "value": "E-stop and HOME buttons flash at boot until E-stop is pressed and released",
+   "unit": null,
+   "text": "This is the controller's safety check, not a fault. Home with a double tap on HOME on F2 or F3.",
+   "applies_to": "Gen 1 Elite Masso",
+   "source": "V-FIRSTCUT; M-ELITE p34",
+   "status": "official"
+  },
+  {
+   "id": "spindle-mount",
+   "topic": "Z assembly",
+   "value": "eight M4 bolts, two M3 ball-nut bolts, 2.5 mm set screws",
+   "unit": null,
+   "text": "Swapping the spindle mount (for an 80 mm mount) means taking the back plates and bottom plate off the Z slider and detaching the brass ball nut. Bearings stay at the top. Not needed for the Makita mount.",
+   "applies_to": "Z slider",
+   "source": "V-SPMOUNT",
+   "status": "official"
+  },
+  {
+   "id": "z-hole-words",
+   "topic": "Z assembly",
+   "value": "top holes = slider hangs lowest",
+   "unit": null,
+   "text": "The holes are the column of holes in the Z slider's side plates. Four screws pass through them into the fixed X gantry block. Screws in the top holes of the column put the gantry block near the top of the plate, so the slider hangs lowest (maker's router position). Screws in the lower holes lift the slider, 22.2 mm per step (spindle position). The video speech: lowest set of holes gives the highest mounting position, top set the lowest. The drawing (Z-20 manual p12) shows the hole columns and pitch C. The low-resolution video frames at 16:30-17:10 do not show the rows clearly.",
+   "applies_to": "Z-20",
+   "source": "V-ASSY 16:50-17:00; M-Z20 p12",
+   "status": "official"
+  },
+  {
+   "id": "z20-tell",
+   "topic": "Z assembly",
+   "value": "rod 20 vs 16 mm; motor 75 vs 55 mm; holes 5+4 vs 3+3; ball screw lead 10 vs 4 mm",
+   "unit": null,
+   "text": "Easiest ways to tell a Z-20 from a Z-16: a caliper on a slider rod, or the Z motor body height. The owner's Z distance per revolution of 10 mm equals the Z-20 ball screw lead (a Z-16 has 4 mm), another indication from settings. The owner's photos show a column with at least four holes and a slot, which fits a Z-20 but is not a count.",
+   "applies_to": "Gen 1 Z sliders",
+   "source": "F-Z16Z20 post 1; owner photos 2026-12-22",
+   "status": "official"
+  },
+  {
+   "id": "estop-wiring",
+   "topic": "Outlets",
+   "value": "E-stop effect on the outlets is the installer's wiring",
+   "unit": null,
+   "text": "MASSO: the installer must wire E-stop so it disables drives and spindle circuits through the ES output and a relay, and must not rely on software alone. No Onefinity or MASSO text says whether the Elite ROUTER and VAC sockets lose power at E-stop. Owners report on Elite machines that E-stop cuts axis power and the Z axis can drop (about 30 percent of presses on a Foreman with a 2.2 kW spindle, 2023, before brake motors); one owner says the spindle shut off before dropping. Pendant and panel E-stop buttons have been reported to behave differently on one Journeyman.",
+   "applies_to": "Gen 1 Elite Masso",
+   "source": "M-MASSO-DOCS e-stop; F-ESTDROP 19878, 21231; F-PEND 21372",
+   "status": "owner report"
+  },
+  {
+   "id": "resume-delay",
+   "topic": "Outlets",
+   "value": "restart before machining continues; delay length not stated",
+   "unit": null,
+   "text": "MASSO: with Spindle Auto Stop/Resume ticked, Feed Hold stops the spindle and Cycle Start restarts it before machining continues. The spin-up delay setting pauses the machine after a spindle-on command so it can reach speed; no page says the same delay applies on a resume, so the recorded 6000 ms is only an assumption. With it unticked, the spindle keeps running in hold and must be restarted by hand before Cycle Start.",
+   "applies_to": "MASSO G3",
+   "source": "M-MASSO-DOCS spindle-control, main-spindle-settings",
+   "status": "official"
+  },
+  {
+   "id": "vac-after-hold",
+   "topic": "Outlets",
+   "value": "not documented",
+   "unit": null,
+   "text": "The maker video says Feed Hold stops the vacuum; nothing says whether Cycle Start turns it back on. One owner reports the VAC outlet sometimes did not start at Cycle Start with the same file. The VAC outlet uses a soldered electromechanical relay (owner photo, G2R type, 10 A).",
+   "applies_to": "Gen 1 Elite power box",
+   "source": "V-RELAY; F-VAC 19855; F-VACRELAY 32232",
+   "status": "owner report"
+  },
+  {
+   "id": "m5-m9-masso",
+   "topic": "Outlets",
+   "value": "M5 stops the spindle; M9 turns off mist and flood coolant",
+   "unit": null,
+   "text": "MASSO defines M5 as spindle off and M9 as both coolant outputs off; M30 rewinds, spindle keeps running between loop cycles when L is used.",
+   "applies_to": "MASSO G3",
+   "source": "M-MASSO-DOCS supported-m-codes",
+   "status": "official"
+  },
+  {
+   "id": "z-brake",
+   "topic": "Z assembly",
+   "value": "brake motor cannot be turned by hand when unpowered",
+   "unit": null,
+   "text": "The Z brake motor kit video: the brake motor holds the ball screw unless powered, so with power off a Z with a brake resists turning by hand. This is a quick test for whether the owner's Z has a brake. Fit coupler with a 1/4 in gap to the motor and the set screw on the flat of the shaft.",
+   "applies_to": "Gen 1 Elite Z-20",
+   "source": "V-BRAKE",
+   "status": "official"
+  },
+  {
+   "id": "z-wiper",
+   "topic": "Maintenance",
+   "value": "bottom Z wiper tightening",
+   "unit": null,
+   "text": "A loose white plastic wiper at the bottom of the ball nut is tightened by removing eight M4 bolts at the back of the slider, two M3 ball nut bolts, spinning the wiper in, and a 1.5 mm grub screw each side.",
+   "applies_to": "Z slider",
+   "source": "V-WIPER",
+   "status": "official"
+  }
+ ]
+}

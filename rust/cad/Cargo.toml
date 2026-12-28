@@ -1,0 +1,17 @@
+# Its own workspace: the CAD kernel takes minutes to build and hundreds of MB, which the backend must not pay for.
+[workspace]
+
+[package]
+name = "millroom-cad"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Reads a STEP file with Open CASCADE and writes its triangles as STL"
+
+[dependencies]
+# Pinned: another kernel can give other triangles. Check with rust/cad/compare.py before changing it.
+occt-wasm = "=8.7.0"
+
+# The kernel is one large constant. Optimising the crate around it takes over six minutes and gains nothing.
+[profile.release.package.occt-wasm]
+opt-level = 0

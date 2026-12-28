@@ -1,0 +1,17 @@
+[package]
+name = "millroom-cam"
+description = "Tool paths for flat boards: planing, free outlines and pockets, lettering, edge profiles, undercut grooves, drilling"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-geom = { path = "../geom" }
+millroom-cutters = { path = "../cutters" }
+serde_json.workspace = true
+i_overlay = "9.4.0"
+spade = "2.15.1"
+ttf-parser = "0.25.1"
+
+[dev-dependencies]
+millroom-validate = { path = "../validate" }

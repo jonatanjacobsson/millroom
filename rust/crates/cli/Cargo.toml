@@ -1,0 +1,15 @@
+[package]
+name = "millroom-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-review = { path = "../review" }
+millroom-stock = { path = "../stock" }
+millroom-carve = { path = "../carve" }
+millroom-clearance = { path = "../clearance" }
+millroom-validate = { path = "../validate" }
+millroom-cutters = { path = "../cutters" }
+millroom-cam = { path = "../cam" }
+serde_json.workspace = true

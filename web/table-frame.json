@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "units": "mm",
+  "name": "QCW frame, Journeyman",
+  "source": "Owner measurements 2026-12-27 and the drawing on page 13 of the QCW Frame Owner's Manual. X from the middle of the middle bay, Y from the front edge of the wood, depths below the table surface.",
+  "bays": 5,
+  "bay_pitch": { "least": 241.3, "most": 247, "status": "drawing 9 1/2 in; the owner's bay of 226 and a track of 21 read from a photo give 247. Not measured across the tracks: both are checked" },
+  "wood_width": { "value": 222.25, "status": "drawing" },
+  "free_width": { "value": 167, "status": "measured in the bay to the right; taken to be the same in the others" },
+  "wood_thickness": { "value": 17, "status": "measured" },
+  "track_below_table": { "value": 7, "status": "read from a photo" },
+  "length_y": { "value": 1054, "status": "drawing" },
+  "tube_y": { "value": 42, "status": "from the length of the wood and the free length between the tubes, 970" },
+  "bay_width": { "value": 226, "status": "measured between the T-tracks" },
+  "outside_x": { "value": 1549.4, "status": "drawing, 61 in" },
+  "below_table": { "value": 64, "status": "drawing, not checked" },
+  "end_wood": { "value": 41.3, "status": "drawing, 1 5/8 in" }
+}

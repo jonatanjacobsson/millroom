@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "units": "mm",
+  "source": "Owner measurements and photos, 2026-12-22. Heights are above the table.",
+  "nut": {
+    "diameter": 25,
+    "status": "measured"
+  },
+  "body": {
+    "diameter": 65,
+    "start_above_nut": 27,
+    "start_measured": 35,
+    "status": "diameter nominal; start 27 read from a photo (flange or lock lever), 35 measured to the wide body"
+  },
+  "clamp": {
+    "start_above_nut": 78,
+    "status": "read from a photo"
+  },
+  "plate": {
+    "height": 64,
+    "width_x": 101,
+    "depth_y": 57,
+    "front_from_cutter_centre": 73.75,
+    "status": "measured; centred on the cutter in X is assumed"
+  },
+  "z": {
+    "nut_to_table_at_top": 164,
+    "travel": 160,
+    "status": "nut height measured, travel from the controller settings"
+  },
+  "adjustment": {
+    "note": "The Z assembly can be bolted to the carriage at other heights. Plate and router move together, so the nut height changes by the same amount. Set Z zero again after moving it.",
+    "source": "https://forum.onefinitycnc.com/t/raising-z-slider/37835",
+    "step": 22.2,
+    "step_status": "Hole spacing in the Z-20 slider manual (7/8 inch). Z-20 is strongly indicated: the owner's calibrated Z uses 10 mm per revolution, the Z-20 screw, while the Z-16 has 4 mm. The hole position in use is not confirmed.",
+    "direction": "The four screws go through a column of holes in the slider's side plates into the fixed block. Screws in the top holes put the slider lowest, the position advised for a Makita."
+  },
+  "mounted_cutter": {
+    "diameter": 3.5,
+    "stickout": 27,
+    "date": "2026-12-22"
+  },
+  "visual": {
+    "status": "estimated shapes for the 3D view, read from photos for proportions only; the router overall length is published",
+    "router_total_above_nut": {
+      "value": 200,
+      "status": "published",
+      "source": "https://manualslib.com/manual/1973293/Makita-Rt0700c.html (overall length 200 mm); https://makitatools.com/company/press-releases/2012/new-makita-1-1-4-hp-router-delivers-big-performance-precision-in-a-more-compact-size (7-7/8 in)"
+    },
+    "nut_height": 14,
+    "collet_diameter": 19,
+    "flange_diameter": 58,
+    "flange_top_above_nut": 35,
+    "lever": {
+      "length": 34,
+      "width": 8,
+      "thickness": 6
+    },
+    "clamp": {
+      "height": 46,
+      "width_x": 84,
+      "depth_y": 78,
+      "screw_diameter": 10
+    },
+    "housing": {
+      "diameter": 70,
+      "cap_diameter": 58,
+      "cap_height": 14,
+      "slots": 14
+    },
+    "dial": {
+      "diameter": 16,
+      "height_above_nut": 186
+    },
+    "cable": {
+      "diameter": 12,
+      "length": 90,
+      "height_above_nut": 165
+    },
+    "slide": {
+      "arm_thickness": 10,
+      "block": 30,
+      "top_above_nut": 150,
+      "bottom_above_nut": 60
+    },
+    "plate": {
+      "thickness": 12,
+      "cutout_radius": 18,
+      "cutout_depth": 18
+    },
+    "rod": {
+      "diameter": 16,
+      "x": 33,
+      "y_behind_front": 22,
+      "length_above_plate": 290
+    },
+    "screw": {
+      "diameter": 12
+    },
+    "side_plate": {
+      "thickness": 4,
+      "depth_y": 50,
+      "holes": 4,
+      "hole_diameter": 6
+    },
+    "top_plate": {
+      "thickness": 8
+    },
+    "motor": {
+      "frame": 57,
+      "length": 76,
+      "coupler_diameter": 20,
+      "coupler_length": 20
+    }
+  }
+}

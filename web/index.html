@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Millroom · G3 Simulator</title
+  ><link rel="stylesheet" href="/panel.css" />
+  <body>
+    <header>
+      <a class="headerLink" href="/">New app</a
+      ><strong>MILLROOM <i>G3</i></strong
+      ><b>VIEW ONLY · START AND STOP AT THE MACHINE</b
+      ><span id="controllerBadge">MACHINE · not connected</span
+      ><a class="headerLink" href="/bench.html">Part bench</a
+      ><a class="headerLink" href="/bench.html#chessboard">Chess</a>
+    </header>
+    <nav id="tabs"></nav>
+    <div id="notice" role="status"></div>
+    <main id="console">
+      <section id="machine">
+        <div id="stage">
+          <canvas
+            id="machineCanvas"
+            aria-label="Interactive machine simulation"
+          ></canvas>
+          <canvas id="plot" width="960" height="490" hidden></canvas>
+          <div id="loading" role="status" hidden><i></i><b id="loadingText"></b></div>
+          <div id="empty">Preparing preview…</div>
+          <div id="triad">
+            <svg viewBox="0 0 100 90" width="85" height="76">
+              <g stroke-width="2.5">
+                <path d="M37 56L85 70" stroke="#ff6565" />
+                <path d="M37 56L12 78" stroke="#66ef86" />
+                <path d="M37 56V12" stroke="#47bfff" />
+              </g>
+              <text x="84" y="66" fill="#ff6565">X</text>
+              <text x="2" y="88" fill="#66ef86">Y</text>
+              <text x="42" y="16" fill="#47bfff">Z</text>
+            </svg>
+          </div>
+        </div>
+        <div id="now">
+          <code id="pose"></code>
+          <span>Feed <b id="feedDisplay">—</b> <em>mm/min</em></span>
+          <span>Spindle <b id="rpmDisplay">—</b> <em>rpm</em></span>
+          <span id="toolName"></span>
+          <span id="footprint"></span>
+        </div>
+        <div id="track">
+          <input
+            id="timeline"
+            type="range"
+            min="0"
+            step="0.001"
+            aria-label="Machine motion"
+          />
+        </div>
+        <div class="actions">
+          <button id="play" class="start">Play</button
+          ><button id="hold">Pause</button
+          ><button id="rewind">To start</button
+          ><button id="finished">Finished part</button>
+          <label><span>Speed</span>
+            <select id="rate">
+              <option>0.25</option>
+              <option>0.5</option>
+              <option selected>1</option>
+              <option>2</option>
+              <option>5</option>
+              <option>20</option>
+            </select>
+            ×</label>
+        </div>
+        <div id="seriesBox" hidden></div>
+        <div id="followBox" hidden role="status">
+          <p><b id="followState"></b><span id="followLine"></span><span id="followLeft"></span></p>
+          <progress id="followBar" max="100" value="0" aria-label="Estimated progress"></progress>
+          <small id="followPlace"></small>
+          <small>Estimated place, not measured. View only: start, hold and stop are at the machine.</small>
+        </div>
+        <div id="views">
+          <button type="button" id="follow" aria-pressed="false">Follow machine</button
+          ><button id="overview">Machine</button
+          ><button id="detail">Router</button
+          ><button id="pathView">3D path</button
+          ><button id="topView">Top</button><button id="sideView">Side</button
+          ><button id="compare" hidden>STEP</button          ><button id="xy" hidden>XY</button
+          ><button id="xz" hidden>XZ</button><button id="yz" hidden>YZ</button
+          ><button type="button" id="cameraToggle">Camera</button>
+        </div>
+        <div id="cameraPane" hidden>
+          <p id="cameraBanner">
+            Inspection camera · not machine control · no jog, Cycle Start or
+            motion
+          </p>
+          <div class="row">
+            <label
+              >Stream URL<input
+                id="cameraUrl"
+                placeholder="http://homeassistant.local:1984/stream.html?src=CNC"
+                autocomplete="off"
+            /></label>
+            <button type="button" id="cameraAdd">Add to view</button>
+            <button type="button" id="cameraDiscover">Discover go2rtc</button>
+          </div>
+          <label
+            >Found streams<select id="cameraStreams" aria-label="Camera streams">
+              <option value="">No stream selected</option>
+            </select></label
+          >
+          <p id="cameraStatus">
+            Millroom stays on localhost. Paste a go2rtc or Home Assistant
+            streaming link, or discover local cameras.
+          </p>
+          <iframe
+            id="cameraFrame"
+            title="Inspection camera, not machine control"
+            hidden
+            referrerpolicy="no-referrer"
+          ></iframe>
+        </div>
+        <div class="row" id="layers">
+          <label><input id="showMachine" type="checkbox" checked /> Machine</label
+          ><label><input id="showStock" type="checkbox" checked /> Stock</label
+          ><label><input id="showEdges" type="checkbox" checked /> Edges</label
+          ><label
+            ><input id="showRemaining" type="checkbox" checked /> Remaining</label
+          ><label
+            ><input id="showFixtures" type="checkbox" checked /> Fixtures</label
+          ><label><input id="showPath" type="checkbox" /> Path</label
+          ><label><input id="showRapids" type="checkbox" checked /> Rapid</label
+          ><label
+            ><input type="checkbox" id="showFuture" checked /> Planned
+            feed</label
+          >
+        </div>
+        <div id="flat" hidden>
+          <input
+            type="range"
+            id="step"
+            min="0"
+            max="0"
+            aria-label="Motion step"
+          />
+          <p id="position"></p>
+        </div>
+      </section>
+      <aside>
+        <div id="run">
+          <div class="row sub">
+            <button id="program">G-Code</button
+            ><button id="alarms">Checks</button>
+          </div>
+          <div id="code" tabindex="0"></div>
+          <div id="report" hidden>
+            <h3 id="status">No review</h3>
+            <div id="exportInfo" class="digest" aria-live="polite"></div>
+            <div id="validate" hidden></div>
+            <div id="findings"></div>
+            <button id="preparePart" disabled>Prepare reviewed XYZ .nc</button>
+            <div id="prepareBox">
+              <p class="whyHead">Prepare is unavailable:</p>
+              <div id="prepareWhy"></div>
+            </div>
+            <button id="sendPart" hidden>Store on MASSO USB</button>
+            <p id="handoff" class="digest"></p>
+            <h3>File insight</h3>
+            <div id="insight"></div>
+            <h3>Model limits</h3>
+            <small id="machineStatus"></small>
+            <div id="limits"></div>
+          </div>
+        </div>
+        <div id="harness" hidden>
+          <h2>F5 · MCP connection</h2>
+          <p id="mcpStatus" role="status">Checking MCP sessions…</p>
+          <h3>Current job from MCP <small id="mcpJobAge"></small></h3>
+          <div id="mcpJob"></div>
+          <h3>Connect a client</h3>
+          <p>
+            Describe the part in Cursor, Claude or Codex. The agent drafts and
+            reviews through Millroom's MCP server, and the result opens here.
+          </p>
+          <div id="mcpClients"></div>
+          <p id="mcpOthers"></p>
+          <details>
+            <summary>Paths used in the config</summary>
+            <label
+              >Millroom project folder on the computer that runs the client<input
+                id="mcpRoot"
+                autocomplete="off"
+                spellcheck="false"
+            /></label>
+            <p>Previews go to this page's address · <span id="mcpUrl"></span></p>
+          </details>
+          <details>
+            <summary>Prompts to try</summary>
+            <div id="mcpExamples"></div>
+          </details>
+          <h3>MCP activity</h3>
+          <ol id="mcpFeed"></ol>
+          <div class="row">
+            <button type="button" data-new>New part by hand</button>
+          </div>
+          <details id="partForm">
+            <summary>Manual draft · part form</summary>
+            <div id="syntheticNote" class="synthetic" hidden>
+              <p>Synthetic example values. They are not your measured setup.</p>
+              <button type="button" id="ownValues">These are my own values</button>
+            </div>
+            <label>Part brief<textarea id="brief" rows="2"></textarea></label>
+            <p id="setupInfo"></p>
+            <div class="row">
+              <button type="button" data-page="1">Stock &amp; fixtures</button
+              ><button type="button" data-page="4">Select tool</button>
+            </div>
+            <div id="opsBox">
+              <h3>Operations · one tool · cut in list order</h3>
+              <ol id="operations"></ol>
+              <button type="button" id="addOp">Add operation</button>
+              <label
+                >Operation name (optional)<input
+                  id="opName"
+                  maxlength="80"
+                  autocomplete="off"
+              /></label>
+            </div>
+            <label
+              >Program source<select id="mode">
+                <option value="rect">Rectangular centerline groove</option>
+                <option value="pocket">Finished rectangular pocket</option>
+                <option value="circle">Circular pocket or hole</option>
+                <option value="profile">Outside profile with holding tabs</option>
+                <option value="lua">Lua · rectangular centerline groove</option>
+                <option value="nc">Review existing G-code</option>
+                <option value="other" hidden>Drafted by an agent</option>
+              </select></label
+            >
+            <p id="profileNote" hidden>
+              Cuts outside the finished rectangle. X and Y are its lower-left
+              corner. Tab width must be larger than the cutter Ø.
+            </p>
+            <p id="otherNote" hidden>
+              This operation was drafted by an agent. It is kept as is.
+            </p>
+            <div id="rect" class="fields"></div>
+            <div id="nc" hidden>
+              <label>G-code<textarea rows="8" id="source"></textarea></label>
+            </div>
+            <label
+              >Through-cut breakthrough allowance mm (optional)<input
+                id="allowance"
+                type="number"
+                step="any"
+                min="0"
+                inputmode="decimal"
+            /></label>
+            <label
+              >Z plate height above the table mm (optional, empty = 64 measured)<input
+                id="plateHeight"
+                type="number"
+                step="any"
+                min="1"
+                max="299"
+                inputmode="decimal"
+            /></label>
+            <p>
+              Blank unless you choose to cut into a spoilboard. Without your
+              number, cuts that reach the stock bottom stay BLOCKED.
+            </p>
+            <fieldset id="seriesForm">
+              <legend>Job series · several programs on the same board</legend>
+              <div class="fields">
+                <label>Job number (empty = next)<input id="seriesNumber" type="number" min="1" max="999" step="1" inputmode="numeric" /></label>
+                <label>Step<input id="seriesStep" type="number" min="1" max="99" step="1" inputmode="numeric" /></label>
+                <label>Name<input id="seriesName" maxlength="40" autocomplete="off" /></label>
+                <label>Board before this step<select id="turned">
+                  <option value="">Same side up</option>
+                  <option value="x">Turned over, front edge to the back</option>
+                  <option value="y">Turned over, left edge to the right</option>
+                </select></label>
+              </div>
+              <p>Earlier steps are taken as already cut out of the board.</p>
+              <button type="button" id="seriesSave">Save in the series</button>
+            </fieldset>
+            <p id="formMissing"></p>
+            <button type="button" class="primary" id="review">Review toolpath</button>
+          </details>
+          <p>
+            Tools draft, review and visualize. A brief is not a posted job.
+            Missing setup stays explicit. Preview cannot authorize machining.
+          </p>
+          <p><a style="color:inherit" href="/render.html" target="_blank" rel="noopener">Open XYZ + rotary test bench ↗</a></p>
+        </div>
+      </aside>
+    </main>
+    <div id="setup">
+      <section id="settings" hidden>
+        <h2>F1 · Machine setup</h2>
+        <div class="columns">
+          <article>
+            <h3>What this machine can do</h3>
+            <div id="measured"></div>
+            <details>
+              <summary>Recorded profile used by the checks</summary>
+              <div id="profile"></div>
+            </details>
+          </article>
+          <article>
+            <h3>Workpiece · G54</h3>
+            <label>Material and grade<input id="material" /></label
+            ><label
+              >Stock · X min, Y min, Z min, X max, Y max, Z max (mm)<input
+                id="stock" /></label
+            ><label
+              >Fixture boxes · same order, one per line<textarea
+                id="fixtures"
+                rows="4"
+              ></textarea>
+            </label>
+            <p>
+              G54 Z0 at stock top. Stock is centered for display. Verify real
+              offsets and all clearances independently.
+            </p>
+            <div class="row">
+              <button data-review>Review setup</button
+              ><button type="button" data-page="5">Part form · F5</button
+              ><button type="button" data-new>New part</button>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="library" hidden>
+        <h2>F4 · Tools &amp; offsets</h2>
+        <div class="columns">
+          <article>
+            <h3>Tool table · select an assembly</h3>
+            <div id="toolTable"></div>
+            <p>
+              Double-click a row to edit its values. Save a version to preserve
+              earlier jobs.
+            </p>
+            <label>Program tool<select id="tool"></select></label>
+            <p id="spec"></p>
+            <h3>Work offset</h3>
+            <p>
+              G54 · Stock top Z0. Controller offsets unavailable. No tool length
+              compensation inferred.
+            </p>
+          </article>
+          <article>
+            <label>Saved tools<select id="tools"></select></label>
+            <p id="catalog"></p>
+            <label>Name / tool number<input id="name" /></label>
+            <div class="fields" id="geometry"></div>
+            <label
+              >Center-cutting<select id="center">
+                <option value="">Unknown</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select></label
+            >
+            <p id="toolerror"></p>
+            <div class="row">
+              <button id="add">Save tool version</button
+              ><button id="useTool">Select tool</button
+              ><button data-review>Review</button
+              ><button type="button" data-page="5">Part form · F5</button>
+            </div>
+          </article>
+        </div>
+        <article id="toolPreview">
+          <h3>Tool preview · verify saved and edited sizes</h3>
+          <div id="toolStage">
+            <canvas
+              id="toolCanvas"
+              aria-label="Selected tool assembly preview"
+            ></canvas>
+            <div id="toolTriad">
+              <svg viewBox="0 0 100 90" width="85" height="76">
+                <g stroke-width="2.5">
+                  <path d="M37 56L85 70" stroke="#ff6565" />
+                  <path d="M37 56L12 78" stroke="#66ef86" />
+                  <path d="M37 56V12" stroke="#47bfff" />
+                </g>
+                <text x="84" y="66" fill="#ff6565">X</text>
+                <text x="2" y="88" fill="#66ef86">Y</text>
+                <text x="42" y="16" fill="#47bfff">Z</text>
+              </svg>
+            </div>
+            <small id="toolScale"></small>
+          </div>
+          <div class="row" id="toolViews">
+            <button type="button" id="toolIso">Iso</button>
+            <button type="button" id="toolSide">Side</button>
+            <button type="button" id="toolTop">Top</button>
+          </div>
+          <div id="toolLegend"></div>
+          <p id="toolUnknown"></p>
+          <p>
+            Preview uses recorded cutter, flute, stickout, shank and holder
+            sizes. Missing holder length, collet and Makita assembly stay
+            unlabeled as geometry. This view cannot authorize machining.
+          </p>
+        </article>
+      </section>
+      <section id="files" hidden>
+        <h2>F6 · Machine &amp; files</h2>
+        <article id="controllerPanel" data-state="off">
+          <div id="linkHead">
+            <i id="linkDot"></i>
+            <div><b id="controllerState">Looking for the machine…</b><span id="controllerNote"></span></div>
+            <button type="button" id="followOpen" class="primary">Follow machine</button>
+          </div>
+          <div id="linkJob">
+            <span>Loaded at the machine</span><b id="controllerFile">—</b>
+            <progress id="controllerBar" max="100" value="0" aria-label="Share of the program read by the controller"></progress>
+          </div>
+          <details>
+            <summary>Connection</summary>
+            <label>Address of the machine<input id="controllerHostInput" value="10.0.0.164" autocomplete="off" /></label>
+            <div class="row">
+              <button type="button" id="controllerConnect">Connect</button>
+              <button type="button" id="controllerDisconnect" disabled>Disconnect</button>
+              <button type="button" id="controllerTools" disabled>Read tool table</button>
+            </div>
+            <p>Connects by itself while this page is open, and sets the machine's clock. Disconnect turns that off until you press Connect. Close MASSO Link first: only one program can be connected.</p>
+            <p id="controllerId"></p>
+            <pre id="controllerToolList"></pre>
+          </details>
+        </article>
+        <div class="fileCards">
+          <article>
+            <h3>Send to the machine</h3>
+            <label class="pick"><input type="file" id="controllerFileInput" accept=".nc,.txt,.tap,.cnc,.eia,.gcode" /></label>
+            <label>Name on the machine<input id="controllerRemote" placeholder="part.nc" autocomplete="off" /></label>
+            <button type="button" id="controllerUpload" class="primary" disabled>Send to the USB drive</button>
+            <p id="controllerTransfer">Stores the file only. Load and start it at the machine.</p>
+          </article>
+          <article>
+            <h3>Open here</h3>
+            <label class="pick">G-code from this device<input type="file" id="file" accept=".nc,.txt,.tap,.cnc,.gcode" /></label>
+            <p id="fileNote" class="synthetic"></p>
+            <label>Earlier programs from the USB drive<select id="archive" aria-label="USB archive"></select></label>
+            <div class="row">
+              <button id="replay">Open in 3D</button>
+              <button id="edit">Edit current program</button>
+            </div>
+          </article>
+          <article>
+            <h3>Job series</h3>
+            <div id="seriesList"></div>
+          </article>
+          <article>
+            <h3>Saved jobs</h3>
+            <select id="saved" size="7" aria-label="Job history"></select>
+            <div class="row">
+              <button id="load">Load selected</button
+              ><button id="save">Save current</button>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="guide" class="guide" hidden>
+        <h2>F7 · Field guide</h2>
+        <div id="steps"></div>
+        <details id="guideAll">
+        <summary>All detailed checks and sources</summary>
+        <p id="guideIntro"></p>
+        <p class="guideHint">
+          Each item starts with the action. Type the recorded value beside the
+          check. Open Details for the rest of the check. Work one checklist at a
+          time. Empty fields stay Missing.
+        </p>
+        <form id="guideForm" onsubmit="return false">
+          <input
+            type="search"
+            id="guideQuery"
+            placeholder="Search for G54, tram, probe, M06…"
+            aria-label="Search guide"
+          /><select id="guideGroup" aria-label="Topic">
+            <option value="">All topics</option></select
+          ><button type="button" id="guideClear">New run · reset checks</button>
+        </form>
+        <output id="guideCount"></output
+        ><small
+          >Checks last until reset or reload. Recorded values stay in this
+          browser after reload and are saved on the workshop host. Controller identity notes stay in
+          this browser after reload. Green links identify manufacturer
+          references. Amber links are community reports. Checking a box or
+          saving a recorded value never clears a machine blocker. Model-specific claims
+          stay provisional until the installed hardware and firmware match.
+          Missing setup stays explicit. This view cannot authorize
+          machining.</small
+        >
+        <div id="guideCards"></div>
+        </details>
+      </section>
+      <section id="playbook" class="guide" hidden>
+        <h2>F8 · Job playbook</h2>
+        <small>REVIEWED JOB EXTRACT · NOT A CUTTING RELEASE</small>
+        <p id="playbookExample" role="note" hidden>
+          BUILT-IN EXAMPLE · This is not your part.
+        </p>
+        <p id="playbookTitle"></p>
+        <p id="playbookStatus"></p>
+        <p id="playbookIntro"></p>
+        <p class="guideHint">
+          Generated from the reviewed job, mill-review, machine.json, the
+          selected tool, stock, fixtures and F7 checks. Each item starts with
+          the action. Type the recorded value beside the check. Empty fields
+          stay Missing. Missing setup stays explicit. This sheet cannot
+          authorize machining, Cycle Start, or USB load.
+        </p>
+        <output id="playbookCount"></output>
+        <div id="playbookCards"></div>
+      </section>
+    </div>
+    <footer id="statusBar">
+      <span id="state" hidden>OFFLINE</span><span id="jobTitle"></span
+      ><button type="button" id="barStatus" data-state="blocked">
+        Review required</button
+      ><button type="button" id="barReview" data-review>Review</button
+      ><button type="button" id="downloadNc" disabled>
+        Download .nc <small>not approved to run</small></button
+      >
+    </footer>
+    <script type="module" src="/app.mjs"></script>
+  </body>
+</html>

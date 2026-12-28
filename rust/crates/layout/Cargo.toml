@@ -1,0 +1,17 @@
+[package]
+name = "millroom-layout"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+png = "0.18"
+zune-jpeg = "0.5"
+serde_json.workspace = true
+millroom-cam = { path = "../cam" }
+millroom-cutters = { path = "../cutters" }
+millroom-draft = { path = "../draft" }
+millroom-geom = { path = "../geom" }
+
+[dev-dependencies]
+millroom-stock = { path = "../stock" }

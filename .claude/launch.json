@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "millroom-local",
+      "runtimeExecutable": "scripts/millroom",
+      "runtimeArgs": [
+        "serve",
+        "--port",
+        "8791"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "replay",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "MILLROOM_CORE=rust/target/x86_64-unknown-linux-musl/release/millroom-core",
+        ".venv/bin/python",
+        "out/targets/replay.py",
+        "8792",
+        "60"
+      ],
+      "port": 8792
+    }
+  ]
+}

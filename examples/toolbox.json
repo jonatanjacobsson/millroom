@@ -1,0 +1,233 @@
+{
+  "brief": "Synthetic example only \u00b7 nested Castor-style toolbox sheet",
+  "material": "Synthetic plywood example",
+  "stock": [
+    0,
+    0,
+    -12.0,
+    628.0,
+    493.0,
+    0
+  ],
+  "fixtures": [],
+  "tool": {
+    "name": "Demo 6 mm flat end mill",
+    "diameter": 6,
+    "flute": 12,
+    "stickout": 22,
+    "holder": 32,
+    "rpm_limit": 12000,
+    "center_cut": true
+  },
+  "shape": {
+    "kind": "sheet",
+    "thickness": 12.0,
+    "breakthrough": 0.4,
+    "stepdown": 4,
+    "clearance": 5,
+    "rpm": 8000,
+    "feed": 300,
+    "plunge": 90,
+    "tab_width": 10,
+    "tab_height": 3,
+    "parts": [
+      {
+        "name": "bottom",
+        "profile": "rect",
+        "x": 18.0,
+        "y": 18.0,
+        "width": 300.0,
+        "height": 150.0,
+        "radius": 0.0,
+        "tabs": true,
+        "holes": [
+          {
+            "x": 30.0,
+            "y": 30.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 306.0,
+            "y": 30.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 30.0,
+            "y": 156.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 306.0,
+            "y": 156.0,
+            "diameter": 6.0
+          }
+        ]
+      },
+      {
+        "name": "handle",
+        "profile": "rounded_rect",
+        "x": 334.0,
+        "y": 18.0,
+        "width": 276.0,
+        "height": 40.0,
+        "radius": 6.0,
+        "tabs": true,
+        "holes": [
+          {
+            "x": 346.0,
+            "y": 30.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 598.0,
+            "y": 30.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 346.0,
+            "y": 46.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 598.0,
+            "y": 46.0,
+            "diameter": 6.0
+          }
+        ]
+      },
+      {
+        "name": "side-front",
+        "profile": "rect",
+        "x": 18.0,
+        "y": 184.0,
+        "width": 276.0,
+        "height": 100.0,
+        "radius": 0.0,
+        "tabs": true,
+        "holes": [
+          {
+            "x": 30.0,
+            "y": 196.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 282.0,
+            "y": 196.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 30.0,
+            "y": 272.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 282.0,
+            "y": 272.0,
+            "diameter": 6.0
+          }
+        ]
+      },
+      {
+        "name": "side-back",
+        "profile": "rect",
+        "x": 310.0,
+        "y": 184.0,
+        "width": 276.0,
+        "height": 100.0,
+        "radius": 0.0,
+        "tabs": true,
+        "holes": [
+          {
+            "x": 322.0,
+            "y": 196.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 574.0,
+            "y": 196.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 322.0,
+            "y": 272.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 574.0,
+            "y": 272.0,
+            "diameter": 6.0
+          }
+        ]
+      },
+      {
+        "name": "gable-left",
+        "profile": "gable",
+        "x": 18.0,
+        "y": 300.0,
+        "width": 150.0,
+        "height": 175.0,
+        "radius": 0.0,
+        "tabs": true,
+        "holes": [
+          {
+            "x": 30.0,
+            "y": 312.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 156.0,
+            "y": 312.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 30.0,
+            "y": 388.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 156.0,
+            "y": 388.0,
+            "diameter": 6.0
+          }
+        ]
+      },
+      {
+        "name": "gable-right",
+        "profile": "gable",
+        "x": 184.0,
+        "y": 300.0,
+        "width": 150.0,
+        "height": 175.0,
+        "radius": 0.0,
+        "tabs": true,
+        "holes": [
+          {
+            "x": 196.0,
+            "y": 312.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 322.0,
+            "y": 312.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 196.0,
+            "y": 388.0,
+            "diameter": 6.0
+          },
+          {
+            "x": 322.0,
+            "y": 388.0,
+            "diameter": 6.0
+          }
+        ]
+      }
+    ],
+    "synthetic": true,
+    "defaults_used": false,
+    "length": 300.0,
+    "width": 150.0,
+    "height": 100.0
+  }
+}

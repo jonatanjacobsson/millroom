@@ -1,0 +1,401 @@
+{
+ "result": "FINDINGS",
+ "groups": [
+  {
+   "id": "g1",
+   "kind": "collision",
+   "code": "flute_fixture",
+   "severity": "collision",
+   "part": "flute",
+   "target": "fixture 1",
+   "estimated": false,
+   "count": 2,
+   "unit": "moves",
+   "lines": [
+    [
+     11,
+     12
+    ]
+   ],
+   "tool": 1,
+   "worst": {
+    "line": 11,
+    "nc": "G1 X95 Y23 F800",
+    "point": [
+     60.97561,
+     21.29878,
+     -2.0,
+     0.0
+    ],
+    "depth_mm": 3.88872
+   },
+   "first": {
+    "line": 11,
+    "nc": "G1 X95 Y23 F800",
+    "point": [
+     56.95122,
+     21.097561,
+     -2.0,
+     0.0
+    ]
+   },
+   "fix": {
+    "action": "avoid_region",
+    "value": null,
+    "unit": "",
+    "needs_user": true,
+    "text": "The cutter reaches a fixture: keep the toolpath out of that region or move the fixture."
+   }
+  },
+  {
+   "id": "g2",
+   "kind": "collision",
+   "code": "shank_fixture",
+   "severity": "collision",
+   "part": "shank",
+   "target": "fixture 1",
+   "estimated": false,
+   "count": 2,
+   "unit": "moves",
+   "lines": [
+    [
+     11,
+     12
+    ]
+   ],
+   "tool": 1,
+   "worst": {
+    "line": 11,
+    "nc": "G1 X95 Y23 F800",
+    "point": [
+     60.97561,
+     21.29878,
+     -2.0,
+     0.0
+    ],
+    "depth_mm": 3.88872
+   },
+   "first": {
+    "line": 11,
+    "nc": "G1 X95 Y23 F800",
+    "point": [
+     56.95122,
+     21.097561,
+     -2.0,
+     0.0
+    ]
+   },
+   "fix": {
+    "action": "move_fixture",
+    "value": null,
+    "unit": "",
+    "needs_user": true,
+    "text": "This part of the tool assembly reaches a fixture: move the fixture, use a longer tool or avoid the region."
+   }
+  },
+  {
+   "id": "g3",
+   "kind": "collision",
+   "code": "shank_stock",
+   "severity": "collision",
+   "part": "shank",
+   "target": "stock",
+   "estimated": false,
+   "count": 7,
+   "unit": "moves",
+   "lines": [
+    [
+     13,
+     19
+    ]
+   ],
+   "tool": 1,
+   "worst": {
+    "line": 13,
+    "nc": "G1 X95 Y32 F800 Z-14",
+    "point": [
+     95.0,
+     32.0,
+     -14.0,
+     0.0
+    ],
+    "depth_mm": 2.0
+   },
+   "first": {
+    "line": 13,
+    "nc": "G1 X95 Y32 F800 Z-14",
+    "point": [
+     80.365854,
+     31.268293,
+     -12.04878,
+     0.0
+    ]
+   },
+   "fix": {
+    "action": "increase_stickout",
+    "value": 3.0,
+    "unit": "mm",
+    "needs_user": true,
+    "text": "The shank or router reaches the remaining stock: a longer stickout or a longer tool keeps it clear; or reduce the depth."
+   }
+  },
+  {
+   "id": "g4",
+   "kind": "margin",
+   "code": "flute_fixture",
+   "severity": "margin",
+   "part": "flute",
+   "target": "fixture 1",
+   "estimated": false,
+   "count": 2,
+   "unit": "moves",
+   "lines": [
+    [
+     11,
+     12
+    ]
+   ],
+   "tool": 1,
+   "worst": {
+    "line": 12,
+    "nc": "G1 X5 Y27.5 F800",
+    "point": [
+     65.0,
+     24.5,
+     -2.0,
+     0.0
+    ],
+    "depth_mm": 0.985938
+   },
+   "first": {
+    "line": 11,
+    "nc": "G1 X95 Y23 F800",
+    "point": [
+     55.853659,
+     21.042683,
+     -2.0,
+     0.0
+    ]
+   },
+   "fix": {
+    "action": "avoid_region",
+    "value": null,
+    "unit": "",
+    "needs_user": true,
+    "text": "The cutter reaches a fixture: keep the toolpath out of that region or move the fixture."
+   }
+  },
+  {
+   "id": "g5",
+   "kind": "margin",
+   "code": "shank_fixture",
+   "severity": "margin",
+   "part": "shank",
+   "target": "fixture 1",
+   "estimated": false,
+   "count": 2,
+   "unit": "moves",
+   "lines": [
+    [
+     11,
+     12
+    ]
+   ],
+   "tool": 1,
+   "worst": {
+    "line": 12,
+    "nc": "G1 X5 Y27.5 F800",
+    "point": [
+     65.0,
+     24.5,
+     -2.0,
+     0.0
+    ],
+    "depth_mm": 0.985938
+   },
+   "first": {
+    "line": 11,
+    "nc": "G1 X95 Y23 F800",
+    "point": [
+     55.853659,
+     21.042683,
+     -2.0,
+     0.0
+    ]
+   },
+   "fix": {
+    "action": "move_fixture",
+    "value": null,
+    "unit": "",
+    "needs_user": true,
+    "text": "This part of the tool assembly reaches a fixture: move the fixture, use a longer tool or avoid the region."
+   }
+  },
+  {
+   "id": "g6",
+   "kind": "margin",
+   "code": "shank_stock",
+   "severity": "margin",
+   "part": "shank",
+   "target": "stock",
+   "estimated": false,
+   "count": 2,
+   "unit": "moves",
+   "lines": [
+    [
+     13,
+     13
+    ],
+    [
+     19,
+     19
+    ]
+   ],
+   "tool": 1,
+   "worst": {
+    "line": 13,
+    "nc": "G1 X95 Y32 F800 Z-14",
+    "point": [
+     80.0,
+     31.25,
+     -12.0,
+     0.0
+    ],
+    "depth_mm": 1.0
+   },
+   "first": {
+    "line": 13,
+    "nc": "G1 X95 Y32 F800 Z-14",
+    "point": [
+     72.682927,
+     30.884146,
+     -11.02439,
+     0.0
+    ]
+   },
+   "fix": {
+    "action": "increase_stickout",
+    "value": 2.0,
+    "unit": "mm",
+    "needs_user": true,
+    "text": "The shank or router reaches the remaining stock: a longer stickout or a longer tool keeps it clear; or reduce the depth."
+   }
+  },
+  {
+   "id": "g7",
+   "kind": "process",
+   "code": "engagement_over_flute",
+   "severity": "process",
+   "part": "shank",
+   "target": "stock",
+   "estimated": false,
+   "count": 6,
+   "unit": "moves",
+   "lines": [
+    [
+     13,
+     18
+    ]
+   ],
+   "tool": 1,
+   "worst": {
+    "line": 13,
+    "nc": "G1 X95 Y32 F800 Z-14",
+    "point": [
+     95.0,
+     32.0,
+     -14.0,
+     0.0
+    ],
+    "depth_mm": 2.0
+   },
+   "first": {
+    "line": 13,
+    "nc": "G1 X95 Y32 F800 Z-14",
+    "point": [
+     80.365854,
+     31.268293,
+     -12.04878,
+     0.0
+    ]
+   },
+   "fix": {
+    "action": "longer_tool",
+    "value": null,
+    "unit": "",
+    "needs_user": true,
+    "text": "The cut is deeper than the flute: use a tool with a longer flute or cut shallower."
+   }
+  }
+ ],
+ "checked": [
+  {
+   "what": "flute, shank, collet nut, router body, clamp and housing against the remaining stock",
+   "moves": 16
+  },
+  {
+   "what": "the same parts and the Z plate against fixtures",
+   "moves": 16
+  },
+  {
+   "what": "Z plate against remaining stock; parts against the table",
+   "moves": 16
+  },
+  {
+   "what": "spindle on in every cut; engagement deeper than the flute (planar; in rotary the shank against the stock covers it); tool defined",
+   "moves": 16
+  },
+  {
+   "what": "Z travel at the stated stickout; A beyond one turn in one move",
+   "moves": 16
+  }
+ ],
+ "not_checked": [],
+ "error_mm": {
+  "cell": 0.5303300858899107,
+  "sampling": 0.1875,
+  "arc_sag": 0.0,
+  "total": 0.7178300858899107
+ },
+ "stats": {
+  "moves": 16,
+  "poses": 3024,
+  "exact_poses": 2991,
+  "pieces": 77,
+  "pieces_flagged": 73,
+  "seconds": 0.024,
+  "peak_mb": 4.0,
+  "cell_mm": 0.75,
+  "step_mm": 0.375,
+  "cells": 10720,
+  "threads": 1,
+  "phases": {
+   "trace": 0.000211023,
+   "index": 8.1375e-05,
+   "walk": 0.023736189,
+   "report": 0.000231653
+  }
+ },
+ "review": {
+  "status": "BLOCKED",
+  "errors": [
+   "L2 M06 tool change to T1; length offset and installed tool unverified"
+  ],
+  "missing": [
+   "setup_source",
+   "installed_tool",
+   "g54_tool_center_bounds_mm",
+   "clearance_z_mm",
+   "lowest_tip_z_mm",
+   "max_feed_mm_min",
+   "max_plunge_mm_min",
+   "rpm_range"
+  ]
+ },
+ "authorizes_machining": false,
+ "core": {
+  "name": "millroom-validate",
+  "version": "0.1.0",
+  "stub": false
+ }
+}

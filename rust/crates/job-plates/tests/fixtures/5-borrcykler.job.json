@@ -1,0 +1,25 @@
+{
+  "brief": "Testplatta furu",
+  "material": "Pine board 500 x 250",
+  "source": "(5 DRILL CYCLES G81 G83 G98 G99 - 3.5 MM CUTTER)\n(MILLROOM TEST PLATE - NOT APPROVED TO RUN - CHECK SETUP FIRST)\n(GOES STRAIGHT DOWN - ONLY WITH A CENTRE CUTTING CUTTER)\nG21 G90 G17 G40 G54\nG0 Z15\nM8\nS19500 M3\n(G99 G81 - 3 MM DEEP - LOW RETRACT)\nG0 X160 Y60\nG99 G81 X160 Y60 Z-3 R3 F200\nX175\nX190\nX205\nG80\nG0 Z15\n(G98 G81 - 3 MM DEEP - HIGH RETRACT)\nG0 X160 Y75\nG98 G81 X160 Y75 Z-3 R3 F200\nX175\nX190\nX205\nG80\nG0 Z15\n(G98 G83 - 8 MM DEEP IN 1.5 MM PECKS)\nG0 X160 Y90\nG98 G83 X160 Y90 Z-8 R3 Q1.5 F200\nX175\nX190\nX205\nG80\nG0 Z15\nM9\nM5\nM30\n",
+  "stock": [
+    0,
+    0,
+    -18.0,
+    500,
+    250,
+    0
+  ],
+  "fixtures": [],
+  "tool": {
+    "name": "CMT 191.635.11 3.5 mm Z2",
+    "sku": "191.635.11",
+    "diameter": 3.5,
+    "flute": 12,
+    "shank": 6,
+    "stickout": 27,
+    "holder": 25,
+    "rpm_limit": 30000,
+    "center_cut": false
+  }
+}

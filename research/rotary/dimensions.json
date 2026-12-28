@@ -1,0 +1,408 @@
+{
+  "_note": "Single dimension table for the CNCTOPBAOS K12-100 rotary unit. Millimetres. status: owner-measured | photo (read from photos of the installed unit with a square in them) | drawing | listing | estimated | unknown. scripts/rotary_model.mjs reads this file and --sync writes web/rotarydims.mjs.",
+  "baseT": {
+    "v": 20,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "beltTeeth": {
+    "v": 70,
+    "status": "photo",
+    "src": "printed on the belt: HTD 350-5M"
+  },
+  "beltW": {
+    "v": 15,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "centerDepth": {
+    "v": 3,
+    "status": "estimated",
+    "src": "E"
+  },
+  "centerHeight": {
+    "v": 65,
+    "status": "listing",
+    "src": "L1"
+  },
+  "chuckBodyLen": {
+    "v": 55,
+    "status": "drawing",
+    "src": "C1"
+  },
+  "chuckBoltCircle": {
+    "v": 84,
+    "status": "drawing",
+    "src": "C1"
+  },
+  "chuckBore": {
+    "v": 22,
+    "status": "drawing",
+    "src": "C1"
+  },
+  "chuckDia": {
+    "v": 100,
+    "status": "drawing",
+    "src": "C1"
+  },
+  "chuckRegDepth": {
+    "v": 3.5,
+    "status": "drawing",
+    "src": "C5"
+  },
+  "chuckRegDia": {
+    "v": 72,
+    "status": "drawing",
+    "src": "C1"
+  },
+  "chuckTotalLen": {
+    "v": 74.5,
+    "status": "drawing",
+    "src": "C1"
+  },
+  "collarRadius": {
+    "v": 20,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "flangeT": {
+    "v": 11,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "gearRatio": {
+    "v": 6,
+    "status": "listing",
+    "src": "L1"
+  },
+  "gripLength": {
+    "v": 10,
+    "status": "estimated",
+    "src": "E"
+  },
+  "headBaseW": {
+    "v": 109.5,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "headTotalH": {
+    "v": 115,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "headTotalL": {
+    "v": 208,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "headTotalW": {
+    "v": 167,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "housingBottom": {
+    "v": 20,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "housingH": {
+    "v": 84,
+    "status": "estimated",
+    "src": "E"
+  },
+  "housingL": {
+    "v": 80,
+    "status": "photo",
+    "src": "owner photos 2026-12-27, square beside the foot"
+  },
+  "housingW": {
+    "v": 84,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "jawLength": {
+    "v": 47,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "jawMaxDia": {
+    "v": 80,
+    "status": "listing",
+    "src": "C3"
+  },
+  "jawMinDia": {
+    "v": 30,
+    "status": "listing",
+    "src": "C3"
+  },
+  "jawReach": {
+    "v": 65,
+    "status": "owner-measured",
+    "src": "jaws all the way out, 2026-12-27"
+  },
+  "jawRoot": {
+    "v": 13,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "jawStep": {
+    "v": 17,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "jawWidth": {
+    "v": 16,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "liveBodyL": {
+    "v": 31,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "liveBodyRadius": {
+    "v": 16.5,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "liveConeL": {
+    "v": 12,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "liveTipDia": {
+    "v": 12,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "lockLen": {
+    "v": 30,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "lockRadius": {
+    "v": 6,
+    "status": "estimated",
+    "src": "E"
+  },
+  "motorFrame": {
+    "v": 57,
+    "status": "listing",
+    "src": "L3"
+  },
+  "motorL": {
+    "v": 76,
+    "status": "listing",
+    "src": "L3"
+  },
+  "motorPlateH": {
+    "v": 71,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "motorPlateT": {
+    "v": 10,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "motorPlateTop": {
+    "v": 39,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "motorPlateY": {
+    "v": 117,
+    "status": "photo",
+    "src": "owner photos 2026-12-27, and D1: 167 wide"
+  },
+  "motorPulleyRadius": {
+    "v": 9.5,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "motorPulleyTeeth": {
+    "v": 10,
+    "status": "photo",
+    "src": "belt HTD 350-5M and 6:1"
+  },
+  "motorShaft": {
+    "v": 8,
+    "status": "listing",
+    "src": "L3"
+  },
+  "motorY": {
+    "v": 76.9,
+    "status": "photo",
+    "src": "the belt HTD 350-5M over 60 and 10 teeth; 80 on the ruler"
+  },
+  "motorZ": {
+    "v": 0,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "noseLen": {
+    "v": 22,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "noseRadius": {
+    "v": 48,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "notchLen": {
+    "v": 22,
+    "status": "estimated",
+    "src": "E"
+  },
+  "notchPitch": {
+    "v": 25,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "notchW": {
+    "v": 8.5,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "pedestalW": {
+    "v": 42,
+    "status": "drawing",
+    "src": "D1"
+  },
+  "pulleyGap": {
+    "v": 5,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "pulleyL": {
+    "v": 19,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "pulleyRadius": {
+    "v": 49.5,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "pulleyTeeth": {
+    "v": 60,
+    "status": "photo",
+    "src": "belt HTD 350-5M and 6:1"
+  },
+  "quillExt": {
+    "v": 20,
+    "status": "estimated",
+    "src": "T1"
+  },
+  "quillRadius": {
+    "v": 12,
+    "status": "photo",
+    "src": "owner photos 2026-12-27"
+  },
+  "quillStroke": {
+    "v": 45,
+    "status": "listing",
+    "src": "T1"
+  },
+  "shaftRadius": {
+    "v": 6,
+    "status": "estimated",
+    "src": "E"
+  },
+  "spindleRadius": {
+    "v": 20,
+    "status": "estimated",
+    "src": "E"
+  },
+  "tailBaseT": {
+    "v": 15,
+    "status": "photo",
+    "src": "owner photos 2026-12-28 with a square, read to about 1 mm (14.4-15.5); drawing T2 says 15"
+  },
+  "tailBaseW": {
+    "v": 100,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tailBodyL": {
+    "v": 120,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tailBodyW": {
+    "v": 50,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tailNeckW": {
+    "v": 42,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tailRecessH": {
+    "v": 4.8,
+    "status": "photo",
+    "src": "owner photos 2026-12-28 with a square, read to about 1 mm; hollow under the foot"
+  },
+  "tailRecessW": {
+    "v": 42,
+    "status": "photo",
+    "src": "owner photos 2026-12-28 with a square, read to about 1 mm; hollow under the foot, along the whole length"
+  },
+  "tailSlotLen": {
+    "v": 24,
+    "status": "photo",
+    "src": "owner photos 2026-12-28 with a square, read to about 1 mm"
+  },
+  "tailSlotPitch": {
+    "v": 40,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tailSlotW": {
+    "v": 8.8,
+    "status": "photo",
+    "src": "owner photos 2026-12-28 with a square, read to about 1 mm (8.5-9)"
+  },
+  "tailStepTop": {
+    "v": 45,
+    "status": "photo",
+    "src": "owner photos 2026-12-28 with a square, read to about 1 mm; over the underside of the foot: here the block has its full width"
+  },
+  "tailStepZ": {
+    "v": 41.5,
+    "status": "photo",
+    "src": "owner photos 2026-12-28 with a square, read to about 1 mm; over the underside of the foot: here the neck starts to grow wider"
+  },
+  "tailTop": {
+    "v": 28,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tailTotalH": {
+    "v": 93,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tailTotalL": {
+    "v": 210,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "tipToHousingRetracted": {
+    "v": 62,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "wheelRadius": {
+    "v": 35,
+    "status": "drawing",
+    "src": "T2"
+  },
+  "wheelT": {
+    "v": 8,
+    "status": "estimated",
+    "src": "E"
+  }
+}

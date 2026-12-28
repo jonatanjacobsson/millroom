@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts the Rust program of this project folder: scripts/millroom mcp, mill draft, job-hook … (scripts/millroom help).
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+built=rust/target/x86_64-unknown-linux-musl/release/millroom
+[ -x "$root/$built" ] && exec "$root/$built" --root "$root" "$@"
+# a git worktree without a build of its own uses the one of the main checkout, on its own files
+main=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=${main%/.git}
+[ -n "$main" ] && [ -x "$main/$built" ] && exec "$main/$built" --root "$root" "$@"
+echo "Millroom is not built. Run: cargo build --release --target x86_64-unknown-linux-musl --manifest-path rust/Cargo.toml" >&2
+exit 1

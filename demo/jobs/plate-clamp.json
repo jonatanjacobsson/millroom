@@ -1,0 +1,105 @@
+{
+ "brief": "Plate 100x70x10 with clamp",
+ "material": "Synthetic",
+ "stock": [
+  0,
+  0,
+  -10,
+  100,
+  70,
+  0
+ ],
+ "fixtures": [
+  [
+   44,
+   54,
+   0,
+   56,
+   70,
+   8
+  ]
+ ],
+ "tool": {
+  "name": "Demo 6 mm flat end mill",
+  "diameter": 6,
+  "flute": 12,
+  "stickout": 22,
+  "holder": 32,
+  "rpm_limit": 12000,
+  "center_cut": true
+ },
+ "breakthrough_allowance_mm": 0.5,
+ "operations": [
+  {
+   "stepdown": 1,
+   "clearance": 5,
+   "rpm": 8000,
+   "feed": 300,
+   "plunge": 90,
+   "stepover": 2.4,
+   "kind": "pocket",
+   "x": 30,
+   "y": 20,
+   "width": 40,
+   "height": 30,
+   "depth": 4,
+   "name": "pocket"
+  },
+  {
+   "stepdown": 1,
+   "clearance": 5,
+   "rpm": 8000,
+   "feed": 300,
+   "plunge": 90,
+   "stepover": 2.4,
+   "kind": "circle",
+   "x": 8,
+   "y": 8,
+   "diameter": 6,
+   "depth": 10.5,
+   "name": "hole"
+  },
+  {
+   "stepdown": 1,
+   "clearance": 5,
+   "rpm": 8000,
+   "feed": 300,
+   "plunge": 90,
+   "stepover": 2.4,
+   "kind": "circle",
+   "x": 92,
+   "y": 8,
+   "diameter": 6,
+   "depth": 10.5,
+   "name": "hole"
+  },
+  {
+   "stepdown": 1,
+   "clearance": 5,
+   "rpm": 8000,
+   "feed": 300,
+   "plunge": 90,
+   "stepover": 2.4,
+   "kind": "circle",
+   "x": 92,
+   "y": 62,
+   "diameter": 6,
+   "depth": 10.5,
+   "name": "hole"
+  },
+  {
+   "stepdown": 1,
+   "clearance": 5,
+   "rpm": 8000,
+   "feed": 300,
+   "plunge": 90,
+   "stepover": 2.4,
+   "kind": "circle",
+   "x": 8,
+   "y": 62,
+   "diameter": 6,
+   "depth": 10.5,
+   "name": "hole"
+  }
+ ]
+}

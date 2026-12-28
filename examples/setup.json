@@ -1,0 +1,8 @@
+{
+ "brief":"Example only · rectangular centerline groove",
+ "material":"Synthetic stock",
+ "stock":[0,0,-12,80,55,0],
+ "fixtures":[[60,0,0,75,15,12]],
+ "tool":{"name":"Demo 6 mm flat end mill","diameter":6,"flute":12,"stickout":22,"holder":32,"rpm_limit":12000,"center_cut":true},
+ "rectangle":{"x":10,"y":10,"width":40,"height":25,"depth":2,"stepdown":1,"clearance":5,"rpm":8000,"feed":300,"plunge":90}
+}

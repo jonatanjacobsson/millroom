@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "units": "mm",
+ "source": "The drop-in box of 12.5 mm plywood that holds the rotary unit in the bay to the right (made 2026-12-27, not yet cut). X from the middle of the bay before its left bearer is moved, Y from the front end of the box, Z from the table surface. The chuck is at the back and faces the front.",
+ "status": "From the cutting programs of the box. Not measured on the finished box: the height of the axis has to be measured before the first cut",
+ "axis": {
+  "x": -37,
+  "z": -9
+ },
+ "bar_end_y": 721,
+ "bar_end_status": "the end of the bar in the chuck, from the bolt holes for the foot and the drawings of the chuck",
+ "bay": 2,
+ "moved_bearer_mm": 36.5,
+ "front_y": 42,
+ "bodies": [
+  {
+   "name": "box floor, lower",
+   "box": [-106.5, 0, -97, 70, 970, -84.5]
+  },
+  {
+   "name": "box floor, upper",
+   "box": [-106.5, 0, -84.5, 70, 690, -74.0]
+  },
+  {
+   "name": "box floor, upper, back",
+   "box": [-106.5, 797, -84.5, 70, 970, -74.0]
+  },
+  {
+   "name": "box side, left",
+   "box": [-119.0, 0, -97, -106.5, 970, 8]
+  },
+  {
+   "name": "box side, right, front",
+   "box": [70, 0, -97, 82.5, 790, 8]
+  },
+  {
+   "name": "box side, right, by the motor",
+   "box": [70, 790, -97, 82.5, 930, -51]
+  },
+  {
+   "name": "box side, right, back",
+   "box": [70, 930, -97, 82.5, 970, 8]
+  },
+  {
+   "name": "box ear, left",
+   "box": [-147.5, 0, -17, -119.0, 970, 8]
+  },
+  {
+   "name": "box ear, right",
+   "box": [82.5, 0, -17, 111.0, 790, 8]
+  },
+  {
+   "name": "box ear, right, back",
+   "box": [82.5, 930, -17, 111.0, 970, 8]
+  }
+ ]
+}

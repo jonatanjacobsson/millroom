@@ -1,0 +1,28 @@
+out/*.sqlite*
+/out/
+__pycache__/
+.ruff_cache/
+
+.venv/
+.viewer-deps/
+
+/private/
+/out/photo-review/
+/.codex-attachments/
+
+# Third-party samples whose licenses do not grant redistribution.
+/examples/open-gcode/masso-docs/
+/examples/open-gcode/fusion-masso-post/
+/examples/open-gcode/sherline-masso/
+
+.env
+.env.*
+*.pem
+*.key
+out/agent.json
+
+/rust/target/
+/rust/cad/target/
+# Svelte app: dependencies and the build in web/next (npm run build).
+/frontend/node_modules/
+/web/next/

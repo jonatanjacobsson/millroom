@@ -1,0 +1,11 @@
+[package]
+name = "millroom-masso"
+description = "MASSO Link UDP client and the controller session: monitor and upload, no motion"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-py = { path = "../py" }
+serde_json.workspace = true
+libc = "0.2"

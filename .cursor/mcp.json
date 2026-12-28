@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "millroom": {
+      "command": "${workspaceFolder}/scripts/millroom",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "MILLROOM_URL": "http://127.0.0.1:8765"
+      }
+    }
+  }
+}

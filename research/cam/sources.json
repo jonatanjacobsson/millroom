@@ -1,0 +1,102 @@
+{
+  "fc0": {
+    "kind": "FreeCAD",
+    "label": "FreeCAD source",
+    "url": "https://github.com/FreeCAD/FreeCAD"
+  },
+  "fc1": {
+    "kind": "FreeCAD",
+    "label": "MASSO G3 CAM post merged",
+    "url": "https://github.com/FreeCAD/FreeCAD/pull/18845"
+  },
+  "fc2": {
+    "kind": "FreeCAD",
+    "label": "MASSO post inheritance from LinuxCNC post",
+    "url": "https://github.com/FreeCAD/FreeCAD/pull/19910"
+  },
+  "fc3": {
+    "kind": "FreeCAD",
+    "label": "Postprocessor rename; Masso later based on the base class",
+    "url": "https://github.com/FreeCAD/FreeCAD/pull/24771"
+  },
+  "fc4": {
+    "kind": "FreeCAD",
+    "label": "Machine-based postprocessing tracking, Masso unfinished",
+    "url": "https://github.com/FreeCAD/FreeCAD/discussions/32125"
+  },
+  "fc5": {
+    "kind": "MASSO forum",
+    "label": "FreeCAD Masso G3 post, later called production in 1.1.x",
+    "url": "https://forums.masso.com.au/threads/freecad-masso-g3-alpha-version.4427/"
+  },
+  "fu0": {
+    "kind": "MASSO",
+    "label": "Fusion mill, lathe and plasma posts",
+    "url": "https://docs.masso.com.au/cam-post-processors/fusion-360"
+  },
+  "fu1": {
+    "kind": "Autodesk",
+    "label": "MASSO mill post library entry",
+    "url": "https://cam.autodesk.com/posts/?p=masso"
+  },
+  "ca0": {
+    "kind": "CAMotics",
+    "label": "CAMotics source",
+    "url": "https://github.com/CauldronDevelopmentLLC/CAMotics"
+  },
+  "ca1": {
+    "kind": "CAMotics",
+    "label": "Supported LinuxCNC G-code subset",
+    "url": "https://camotics.org/gcode.html"
+  },
+  "ln0": {
+    "kind": "LinuxCNC",
+    "label": "G-code overview, modal groups and execution order",
+    "url": "https://www.linuxcnc.org/docs/html/gcode/overview.html"
+  },
+  "ln1": {
+    "kind": "LinuxCNC",
+    "label": "Standalone rs274 interpreter",
+    "url": "https://linuxcnc.org/docs/stable/html/man/man1/rs274.1.html"
+  },
+  "oc0": {
+    "kind": "OpenCAMLib",
+    "label": "Drop-cutter and waterline library",
+    "url": "https://github.com/aewallin/opencamlib"
+  },
+  "mb0": {
+    "kind": "Paper",
+    "label": "MillBill: A Machining Agent with Geometric Feedback",
+    "url": "https://arxiv.org/abs/2611.22565"
+  },
+  "mb1": {
+    "kind": "MillBill",
+    "label": "MillBill research code",
+    "url": "https://github.com/kulibinai/MillBill"
+  },
+  "vn0": {
+    "kind": "Paper",
+    "label": "Virtual Numerical Controller Kernel NC validation",
+    "url": "https://doi.org/10.1016/j.procir.2020.03.094"
+  },
+  "sk0": {
+    "kind": "Skill pack",
+    "label": "CLI-Anything FreeCAD skill",
+    "url": "https://github.com/HKUDS/CLI-Anything"
+  },
+  "sk1": {
+    "kind": "MCP",
+    "label": "freecad-mcp",
+    "url": "https://github.com/blwfish/freecad-mcp"
+  },
+  "sk2": {
+    "kind": "Skill pack",
+    "label": "OpenAI community Fusion manufacturing skill",
+    "url": "https://github.com/openai/community-plugins"
+  },
+  "ma0": {
+    "kind": "MASSO",
+    "label": "Supported G-codes",
+    "url": "https://docs.masso.com.au/supported-g-codes"
+  }
+}

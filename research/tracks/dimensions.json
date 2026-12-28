@@ -1,0 +1,52 @@
+{
+  "_note": "Single source of truth for every BRIO-compatible track dimension. Units mm and degrees. status is sourced (read in a web source), community-measured (a fan site's own measurement; BRIO publishes none) or chosen (this project's decision). Correct a value after measuring a real piece, then rebuild.",
+  "profile": {
+    "width": {"value": 40.0, "status": "community-measured", "source": "S1,S2", "note": "40 mm wide (S2 imperial 1.5 in is a rounding)"},
+    "thickness": {"value": 12.0, "status": "community-measured", "source": "S1,S2", "note": ""}
+  },
+  "groove": {
+    "width": {"value": 6.0, "status": "community-measured", "source": "S1,S2", "note": "wheel groove on both faces"},
+    "depth": {"value": 3.0, "status": "community-measured", "source": "S1,S2", "note": "each face"},
+    "gap": {"value": 20.0, "status": "community-measured", "source": "S1,S2", "note": "wall to wall between the two grooves; centre to centre is gap+width = 26"}
+  },
+  "peg": {
+    "head_diameter": {"value": 11.5, "status": "community-measured", "source": "S1", "note": ""},
+    "neck_length": {"value": 7.0, "status": "community-measured", "source": "S1", "note": "end face to the back of the head"},
+    "neck_width": {"value": 6.0, "status": "chosen", "source": "", "note": "S3 lists 4.9-6.8 for other makers; BRIO value unpublished"}
+  },
+  "socket": {
+    "head_diameter": {"value": 16.0, "status": "chosen", "source": "S1", "note": "S1 range 15-17 mm"},
+    "throat_width": {"value": 8.0, "status": "chosen", "source": "", "note": "unpublished; must exceed the neck width"},
+    "center_depth": {"value": 12.75, "status": "chosen", "source": "", "note": "end face to head centre; chosen equal to the peg head centre (neck_length + head_diameter/2) so butted ends are concentric. S1 gives a 5 mm throat, this gives 5.8"}
+  },
+  "straights": {
+    "long": {"value": 216.0, "status": "sourced", "source": "S1", "note": "BRIO D"},
+    "medium": {"value": 144.0, "status": "sourced", "source": "S1", "note": "BRIO A"},
+    "short": {"value": 108.0, "status": "sourced", "source": "S1", "note": "BRIO A1"},
+    "adapter": {"value": 54.0, "status": "chosen", "source": "S1", "note": "BRIO A2 length, used for the gender adapters"}
+  },
+  "curves": {
+    "angle": {"value": 45.0, "status": "sourced", "source": "S1,S2", "note": "eight make a circle"},
+    "large_inner_radius": {"value": 182.0, "status": "sourced", "source": "S1", "note": "BRIO E; outer 222 per S1, so centre line radius 202"},
+    "small_inner_radius": {"value": 90.0, "status": "sourced", "source": "S1", "note": "BRIO E1 as inner radius. S1 lists radii as inner radii but also says catalogue diameters do not match; unconfirmed, measure it"}
+  },
+  "switch": {
+    "straight_length": {"value": 144.0, "status": "sourced", "source": "S1", "note": "BRIO L/M and I/J: A straight plus E curve. S1 gives 150 for F/G, not used"},
+    "toe_end": {"value": "socket", "status": "chosen", "source": "", "note": "the common end is a socket, both branch ends are pegs"}
+  },
+  "crossing": {
+    "arm_length": {"value": 108.0, "status": "sourced", "source": "S1", "note": "BRIO H: two A1 pieces crossing at 90 degrees"}
+  },
+  "joint": {
+    "axial_gap": {"value": 0.0, "status": "chosen", "source": "S1", "note": "nominal butt joint. Real joints stretch 2-3 mm and bend a few degrees (S1); that play is not modelled"},
+    "gender": {"value": "straight/curve: socket at the start, peg at the end", "status": "chosen", "source": "", "note": "pieces are reversible because both faces are grooved"}
+  },
+  "calibration": {
+    "plate_x": {"value": 100.0, "status": "chosen", "source": "", "note": "calibration plate, socket-end face to peg-end face, peg excluded; the known X distance to measure"},
+    "plate_y": {"value": 100.0, "status": "chosen", "source": "", "note": "calibration plate edge to edge; the known Y distance to measure"},
+    "grooves": {"value": "face A only, two, 6 wide, 3 deep, 20 apart, along X", "status": "chosen", "source": "", "note": "same groove pair as the track pieces; face B and the flip are not tested by this plate"}
+  },
+  "design_changes": {
+    "fillet_radius": {"value": 3.0, "status": "chosen", "source": "tool", "note": "every concave corner is rounded to the 6 mm cutter radius so the model equals what is cut"}
+  }
+}

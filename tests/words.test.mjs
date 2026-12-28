@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { boardSize, cutterGaps, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace } from "../frontend/src/lib/words.js";
+import { GEOMETRY_LABELS } from "../web/draft.mjs";
+
+const report = {
+  status: "BLOCKED",
+  findings: [
+    { message: "M06 tool change to T1; length offset and installed tool unverified", count: 1, lines: "L4" },
+    { message: "Selected tool not confirmed against machine profile", count: 1, lines: "" },
+    { message: "Rapid intersects stock", count: 2, lines: "L10-13, L41" },
+    { message: "something new", count: 1, lines: "L7" },
+  ],
+  missing: ["installed_tool", "rpm_range", "brand_new_key"],
+};
+
+test("findings are sorted by who can act, and none is lost", () => {
+  const found = sortFindings(report);
+  assert.deepEqual(found.fix.map((f) => [f.title, f.line]), [["The cutter moves at full speed through the wood", 10], ["something new", 7]]);
+  assert.match(found.look[0].title, /cutter number 1$/);
+  assert.deepEqual(found.machine.map((m) => m.title), ["Which cutter is fitted right now", "The lowest and highest speed of the router", "brand_new_key"]);
+  assert.equal(sortFindings({ errors: ["L12 Tip at or below stock bottom · set x"], missing: [] }).fix[0].line, 12);
+});
+
+test("text that says nothing after a line was checked is never a small matter", () => {
+  assert.equal(plain("unsupported G68, trace stops").group, "fix");
+});
+
+test("the status is always there and nothing reads as an approval", () => {
+  const none = { fix: [], look: [], machine: [] };
+  for (const status of ["BLOCKED", "MANUAL REVIEW"])
+    for (const check of [{ tone: "clean", groupCount: 0 }, { tone: "busy", busy: true }, { tone: "idle" }, { retry: true }]) {
+      const v = verdict(status, none, check);
+      assert.ok(v.short.startsWith(status));
+      assert.doesNotMatch(v.title + v.text + v.short, /\bsafe\b|ready to run|(?<!not an |not )approv/i);
+    }
+  assert.equal(verdict("BLOCKED", none, { tone: "busy", busy: true }).title, "Not fully checked yet");
+  const sections = [{ groups: [{ severity: "collision", title: "Collet nut · stock", lines: [[4, 4]] }] }];
+  assert.equal(verdict("BLOCKED", none, { sections }).title, "1 thing to fix");
+});
+
+test("collisions in words", () => {
+  assert.equal(plainCollision({ severity: "collision", title: "Collet nut · stock (estimated size)" }).title, "The router's nut hits the wood (its size is estimated)");
+  assert.equal(plainCollision({ severity: "margin", title: "Cutter flutes · fixture 2" }).title, "The cutter comes very close to clamp 2");
+  assert.deepEqual(plainCollision({ severity: "limit", title: "x span", fix: "Do this" }), { title: "x span", help: "Do this" });
+});
+
+test("one problem seen by both checks is told once, with every line kept", () => {
+  const { fix } = sortFindings({ findings: [
+    { message: "Rapid intersects stock", count: 1, lines: "L11" },
+    { message: "Rapid intersects stock", count: 1, lines: "L40" },
+    { message: "Tool RPM limit exceeded (tool.rpm_limit)", count: 1, lines: "L6" },
+  ], missing: [] }, ["L12 Illustrative machine mesh · cutter intersects bed", "L13 Illustrative machine mesh · cutter intersects bed"]);
+  assert.equal(fix.length, 4);
+  const group = (title, lines) => ({ severity: "collision", title, lines });
+  const out = problems(fix, [{ groups: [group("Cutter flutes · stock", [[11, 11]]), group("Cutter flutes · table", [[12, 14]])] }]);
+  assert.deepEqual(out.map((o) => [o.group?.title, o.items.map((i) => i.lines)]), [
+    ["Cutter flutes · stock", ["L11"]], ["Cutter flutes · table", ["L12, L13"]], [undefined, ["L40"]], [undefined, ["L6"]],
+  ]);
+});
+
+test("a board goes to six numbers and back", () => {
+  for (const zero of ["fl", "fr", "bl", "br", "c"])
+    for (const top of ["board", "table"]) {
+      const board = { w: "300.5", d: "180", t: "18", zero, top };
+      assert.deepEqual(readBoard(writeBoard(board)), { ...board, odd: false });
+    }
+  assert.equal(writeBoard({ w: "300", d: "180", t: "18", zero: "fl", top: "board" }), "0,0,-18,300,180,0");
+  assert.equal(writeBoard({ w: "300", d: "180", t: "18", zero: "", top: "board" }), "", "zero is asked, never assumed");
+  assert.equal(readBoard("5,5,-18,300,180,0").odd, true);
+  assert.equal(readBoard("").odd, false);
+});
+
+test("where zero is", () => {
+  assert.equal(zeroPlace([0, 0, -18, 300, 180, 0]), "Front left corner, on top of the board");
+  assert.equal(zeroPlace([-150, -90, 0, 150, 90, 18]), "Middle of the board, on the table under the board");
+  assert.match(zeroPlace([-10, -20, -18, 290, 160, 0]), /^X 10 and Y 20 mm from the front left corner/);
+});
+
+test("a round bar on the rotary axis goes to six numbers and back", () => {
+  for (const end of ["left", "right"]) {
+    const bar = { length: "180", across: "50.5", end };
+    assert.deepEqual(readBar(writeBar(bar)), bar);
+  }
+  assert.equal(writeBar({ length: "180", across: "50", end: "left" }), "0,-25,-25,180,25,25");
+  assert.equal(writeBar({ length: "180", across: "50", end: "" }), "", "zero is asked, never assumed");
+  assert.equal(readBar("0,0,-18,300,180,0"), null);
+  assert.equal(zeroPlace([0, -25, -25, 180, 25, 25]), "Middle of the bar, at the end in the chuck");
+  assert.equal(turnsBar("G1 X1 A20 F4"), true);
+  assert.equal(turnsBar("(BAR A20)\nG1 X1 ; A20"), false);
+});
+
+test("what is missing, in the words of the form", () => {
+  assert.equal(plainGap("operation 2: Start X, Stepdown", GEOMETRY_LABELS), "cut 2: start x, depth of each pass");
+  assert.equal(plainGap("stock box (six numbers)", GEOMETRY_LABELS), "size of the board and zero");
+  assert.deepEqual(cutterGaps({ stickout: 20, holder: 30, rpm_limit: null, center_cut: true }), ["highest speed"]);
+});
+
+test("a straight plunge seen by both checks is one problem", () => {
+  const { fix } = sortFindings({ findings: [{ message: "Descending cut with non-center-cutting tool", count: 2, lines: "L40, L44" }], missing: [] });
+  const out = problems(fix, [{ groups: [{ severity: "error", title: "plunge too deep", lines: [[40, 40], [44, 44]] }] }]);
+  assert.deepEqual(out.map((o) => o.items.length), [1]);
+});
+
+test("a message no rule knows is shown as it is", () => {
+  assert.ok(Object.values(plain("words nobody has seen")).includes("words nobody has seen"));
+});
+
+test("a square pipe is told by its sides and walls, not by its corners", () => {
+  const box = [0, -35.356, -35.356, 220, 35.356, 35.356];
+  assert.equal(boardSize(box, { width: 50, height: 50, wall: 4 }), "220 mm long, 50 × 50 mm, 4 mm thick walls");
+  assert.equal(boardSize([0, -30, -30, 220, 30, 30]), "220 mm long, 60 mm across");
+  assert.equal(boardSize([0, 0, -12, 300, 200, 0]), "300 × 200 × 12 mm");
+});

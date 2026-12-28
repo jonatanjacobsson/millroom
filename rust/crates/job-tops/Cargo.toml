@@ -1,0 +1,11 @@
+[package]
+name = "millroom-job-tops"
+description = "The spinning top job: three programs from height maps, one per cutter"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-py = { path = "../py" }
+millroom-model = { path = "../model" }
+serde_json.workspace = true

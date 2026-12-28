@@ -1,0 +1,657 @@
+{
+ "version": 1,
+ "compiled": "2026-12-22",
+ "target": "Onefinity Elite Journeyman 48x32, Gen 1 (about 2023), MASSO G3 Touch software 5.09, Makita RT0700/RT0701 router, Suckit dust boot, QCW frame, K12-100 rotary (third party)",
+ "storage": "Transcripts, PDFs and frames are kept only under private/manuals/ (git-ignored). This file lists them and points at public URLs.",
+ "status_values": [
+  "read",
+  "transcript read",
+  "transcript partly read",
+  "frames viewed",
+  "listed only",
+  "unavailable",
+  "not reached"
+ ],
+ "rank_note": "rank 1 = most valuable for this machine. Generation tags: gen1-elite = Elite with MASSO (2023-2025); gen2 = Elite/Apprentice 2025+ (Redline); original = Original/Pro with Buildbotics (not this machine).",
+ "manuals": [
+  {
+   "id": "M-ELITE",
+   "rank": 1,
+   "title": "Installation and Operation Instructions, Onefinity Elite Series (Foreman, Journeyman, Woodworker)",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_83d638b8f45a4914b8154ce8908ffd24.pdf",
+   "date": "undated (Gen 1 Elite, MASSO)",
+   "generation": "gen1-elite",
+   "topic": "assembly, homing, router install, wasteboard, maintenance, probe, F-screens",
+   "pages": 62,
+   "status": "read",
+   "note": "Text read in full; dimension drawings p12 and p17 viewed as frames."
+  },
+  {
+   "id": "M-Z20",
+   "rank": 2,
+   "title": "Z-20 Heavy Duty Z-Slider Owner's Manual",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_51d9b254a57d453b8f0f131bba65944e.pdf",
+   "date": "undated",
+   "generation": "gen1 (original, pro, elite)",
+   "topic": "Z-20 dimensions A/B/C, travel, motor 3 settings, Suckit spacers",
+   "pages": 20,
+   "status": "frames viewed",
+   "note": "p12 diagram viewed: A 9-5/8 in, B 3-1/8 in, C 7/8 in."
+  },
+  {
+   "id": "M-QCW",
+   "rank": 3,
+   "title": "QCW Frame Owner's Manual (Woodworker/Journeyman)",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_53a633cf3a6a483a98b25646a8416703.pdf",
+   "date": "undated",
+   "generation": "gen1",
+   "topic": "QCW frame, wasteboard strips, mounting",
+   "pages": 40,
+   "status": "frames viewed",
+   "note": "Journeyman drawing p13 viewed: frame 61.0 x 42.35 in, MDF strips 8-3/4 x 41-1/2 in, 1-5/8 in strip for Journeyman."
+  },
+  {
+   "id": "M-X50",
+   "rank": 9,
+   "title": "Onefinity X-35 / X-50 Owner's Manual (Journeyman, Woodworker, Machinist; Buildbotics)",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_13768319a5724df392f7cfadfff7809e.pdf",
+   "date": "undated",
+   "generation": "original (BB controller)",
+   "topic": "predecessor of the Elite manual",
+   "pages": 43,
+   "status": "read",
+   "note": "Not this controller. Used only to confirm the same four-screw Z-slider step."
+  },
+  {
+   "id": "M-FORE-QCW",
+   "rank": 12,
+   "title": "Foreman Edition QCW Frame Owner's Manual",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_fd7404531297478e953a413efd57660f.pdf",
+   "generation": "gen1 Foreman",
+   "topic": "Foreman frame",
+   "pages": 29,
+   "status": "listed only",
+   "note": "Downloaded, not relevant (48x48)."
+  },
+  {
+   "id": "M-FIXED",
+   "rank": 11,
+   "title": "Fixed Stand User Manual",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_2ba9d763966a451ba12bc2eb85f8222a.pdf",
+   "generation": "gen1",
+   "topic": "fixed legs for QCW",
+   "pages": 23,
+   "status": "listed only",
+   "note": "Downloaded; not read in detail."
+  },
+  {
+   "id": "M-WALL",
+   "rank": 14,
+   "title": "Wall Mount Owner's Manual",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_8f2c40fc36f6440eb6b0bc9d4175a2e3.pdf",
+   "generation": "gen1",
+   "topic": "wall mount",
+   "pages": 24,
+   "status": "listed only",
+   "note": "Not used on this machine."
+  },
+  {
+   "id": "M-ROLL",
+   "rank": 14,
+   "title": "Rolling-Folding Stand Owner's Manual (2021-10-14)",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/f704eb_ba6d73cae51e4c74a5d19247d5c8d693.pdf",
+   "generation": "gen1",
+   "topic": "rolling stand",
+   "pages": 31,
+   "status": "listed only",
+   "note": "Not used on this machine."
+  },
+  {
+   "id": "M-STIFFY",
+   "rank": 13,
+   "title": "X-50 Stiffy Owner's Manual",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_9db8ac82de4f4ddfb30453f7538a6907.pdf",
+   "generation": "gen1",
+   "topic": "optional third rail",
+   "pages": 21,
+   "status": "listed only",
+   "note": "Not fitted as far as known."
+  },
+  {
+   "id": "M-BB",
+   "rank": 15,
+   "title": "Onefinity Controller Software Manual 2.0 (Buildbotics)",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_5dfa07715f5345c5841a3a0edb02648e.pdf",
+   "generation": "original",
+   "topic": "BB controller",
+   "pages": 13,
+   "status": "listed only",
+   "note": "Image-only PDF, wrong controller."
+  },
+  {
+   "id": "M-MAKITA",
+   "rank": 4,
+   "title": "Makita RT0700C / RT0701C Trimmer Instruction Manual",
+   "publisher": "Makita (copy hosted by a tool-data site, no maker PDF URL found)",
+   "url": "https://images.toolsid.com/makita/items/pdf/rt0701c-manual.pdf",
+   "generation": "n/a",
+   "topic": "dial table, collet capacity, soft start, speed",
+   "pages": null,
+   "status": "read",
+   "note": "Authorised-dealer copy was not found by search; this host is a third-party mirror. Verify against the label on the router."
+  },
+  {
+   "id": "M-MASSO-DOCS",
+   "rank": 2,
+   "title": "MASSO documentation: homing settings, general settings, soft and hard limits, main spindle settings, axis settings, touch probe settings, auto tool zero settings, rotary axis quick start, closed-loop stepper alarms, axis calibration, supported G-codes, safe work practices",
+   "publisher": "MASSO",
+   "url": "https://docs.masso.com.au/",
+   "date": "pages updated 2026",
+   "generation": "G3 (current text, software 5.13 era; check against 5.09)",
+   "topic": "controller behaviour",
+   "status": "read",
+   "note": "Saved as text under private/manuals/pages/masso_*.txt."
+  },
+  {
+   "id": "M-MASSO-REL",
+   "rank": 2,
+   "title": "MASSO G3 release notes 5.09, 5.10, 5.11, 5.12, 5.13",
+   "publisher": "MASSO",
+   "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_5.13",
+   "date": "2025-02-07 to 2025-11-01",
+   "generation": "G3",
+   "topic": "what changed after 5.09",
+   "status": "read"
+  },
+  {
+   "id": "M-MASSO-FULL",
+   "rank": 6,
+   "title": "MASSO G3 full user manual PDF",
+   "publisher": "MASSO",
+   "url": "https://docs.masso.com.au/download/en",
+   "status": "not reached",
+   "note": "The HTML pages above were read instead."
+  },
+  {
+   "id": "M-REV",
+   "rank": 8,
+   "title": "Onefinity Revolution 4th Axis spec sheet",
+   "publisher": "Onefinity",
+   "url": "https://forum.onefinitycnc.com/t/onefinity-revolution-spec-sheet-faq/30502",
+   "generation": "gen1-elite accessory",
+   "topic": "rotary (not the K12-100)",
+   "status": "unavailable",
+   "note": "Attachment only, needs forum login."
+  },
+  {
+   "id": "M-EAZYZ",
+   "rank": 5,
+   "title": "Eazy-Z Elite Tool Setter manual",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/support",
+   "status": "unavailable",
+   "note": "Listed on the support page without a PDF link. The install video was used instead."
+  },
+  {
+   "id": "M-SUCKIT",
+   "rank": 7,
+   "title": "Suckit dust boot manual",
+   "publisher": "Onefinity",
+   "url": "https://www.onefinitycnc.com/support",
+   "status": "unavailable",
+   "note": "No PDF on the support page. Assembly videos were used."
+  },
+  {
+   "id": "M-HTG",
+   "rank": 99,
+   "title": "Onefinity default MASSO configuration files (.htg)",
+   "publisher": "Onefinity forum",
+   "url": "https://forum.onefinitycnc.com/t/elite-series-masso-default-machine-settings/17451",
+   "status": "not reached",
+   "note": "Controller configuration files are not downloaded or opened by this task. The post text was read."
+  },
+  {
+   "id": "M-MASSO-MCODES",
+   "rank": 2,
+   "title": "MASSO supported M-codes M2, M3, M5, M9, M30, E-stop wiring, spindle control",
+   "publisher": "MASSO",
+   "url": "https://docs.masso.com.au/wiring-and-setup/setup-and-calibration/e-stop",
+   "status": "read"
+  }
+ ],
+ "videos": [
+  {
+   "id": "V-ASSY",
+   "rank": 1,
+   "title": "Elite Series Assembly with Masso (Gen 1) (Revised)",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=pVZHp7f8RDM",
+   "date": "2025 (revised, after the 2024 resolution bulletin)",
+   "generation": "gen1-elite",
+   "topic": "assembly, motor DIP switches, Z-20 mounting positions",
+   "duration": "17:44",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-TSET",
+   "rank": 2,
+   "title": "Onefinity CNC EAZY-Z Tool Setter Installation and Setup for Masso Controller",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=4yHbQxBy7FA",
+   "generation": "gen1-elite",
+   "topic": "tool setter placement, Auto Tool Zero settings, input 11",
+   "duration": "6:58",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-RELAY",
+   "rank": 3,
+   "title": "Onefinity Elite CNC (Masso) | How to trigger the router and vacuum relay power ports automatically",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=ZOKcmmOO3gQ",
+   "generation": "gen1-elite",
+   "topic": "ROUTER and VAC outlets, fuses, feed hold",
+   "duration": "2:48",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-PROBE",
+   "rank": 4,
+   "title": "Using the Touch Probe on the Elite Series (MASSO) Onefinity CNC",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=nzFUyrQYVmY",
+   "generation": "gen1-elite",
+   "topic": "probe offsets, probing sequence",
+   "duration": "2:27",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-ROT",
+   "rank": 5,
+   "title": "Onefinity CNC 4th Axis Rotary 'The Revolution' for Elite Series with Masso Controller | Setup Video",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=lrzv4eOfWOQ",
+   "generation": "gen1-elite (Onefinity unit, not K12-100)",
+   "topic": "A-axis wiring inputs 17 and 23, probe offsets, riser blocks, Z highest",
+   "duration": "16:23",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-JUMP",
+   "rank": 6,
+   "title": "Tuesday Tip - Recovering A Carve | Onefinity Elite Masso CNC",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=lxScyei0DQY",
+   "generation": "gen1-elite",
+   "topic": "Jump to Line after power loss",
+   "duration": "1:30",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-SUCK-Z20",
+   "rank": 7,
+   "title": "Installing the SuckIt Dust boot Arms on a Gen 1 Z-20 Z slider",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=jFQhFQb-i34",
+   "generation": "gen1 Z-20",
+   "topic": "spacers, height adjust locks, 80 mm shield",
+   "duration": "3:07",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-SUCK",
+   "rank": 8,
+   "title": "Assembling The SuckIt Dust Boot Basic and Pro Gen 1",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=LewgFJ76xcw",
+   "generation": "gen1",
+   "topic": "shields, brush, bristle contact",
+   "duration": "3:47",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-MAKITA",
+   "rank": 9,
+   "title": "Changing the Brushes in the Makita RT0701C Trim Router",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=hQyGv9mmyhM",
+   "generation": "n/a",
+   "topic": "brush change",
+   "duration": "1:20",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-MOTOR",
+   "rank": 10,
+   "title": "Changing a motor on the Onefinity Elite Series",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=8KdbeQPBwwc",
+   "generation": "gen1-elite",
+   "topic": "motor swap, wiring note",
+   "duration": "6:41",
+   "status": "transcript partly read"
+  },
+  {
+   "id": "V-MAINT",
+   "rank": 3,
+   "title": "Onefinity CNC Maintenance | Support",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=YxcMwA5jErQ",
+   "generation": "gen1",
+   "topic": "oiling, cleaning",
+   "duration": "7:05",
+   "status": "not reached",
+   "note": "Subtitle fetch refused with HTTP 429 twice; the owner's manual maintenance page was used instead."
+  },
+  {
+   "id": "V-WB",
+   "rank": 6,
+   "title": "How To Position A Wasteboard Inside The Cutting Area on the Onefinity CNC",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=rJXG1df09w4",
+   "topic": "wasteboard height",
+   "duration": "2:35",
+   "status": "not reached"
+  },
+  {
+   "id": "V-Z20",
+   "rank": 6,
+   "title": "Introducing the Z-20 Heavy-Duty Z-Slider (Beefy Z)",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=GmTO0cuffuI",
+   "topic": "Z-20",
+   "duration": "1:11",
+   "status": "not reached"
+  },
+  {
+   "id": "V-XBALL",
+   "rank": 7,
+   "title": "X-50 Ball Nut Cleaning // Onefinity Maintenance",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=U7gvdEe3o9g",
+   "topic": "ball nut cleaning",
+   "duration": "2:47",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-SPMOUNT",
+   "rank": 9,
+   "title": "Swapping the Spindle Mount on the Onefinity CNC | Support",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=ELRYLLM9Dmo",
+   "topic": "spindle mount",
+   "duration": "2:29",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-FIRSTCUT",
+   "rank": 10,
+   "title": "EP 13 Onefinity CNC - ELITE Series First Cut",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=g8_r5h8Pab4",
+   "topic": "first cut",
+   "duration": "4:30",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-QCW",
+   "rank": 10,
+   "title": "Attaching the Onefinity CNC to the QCW Frame",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=9wQefGPz5Vo",
+   "topic": "QCW",
+   "duration": "2:27",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-WIPER",
+   "rank": 10,
+   "title": "Support: Tightening a Loose Bottom Z Slider Wiper",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=pHmj8YS3eSg",
+   "topic": "Z slider wiper",
+   "duration": "3:21",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-BALLNUT",
+   "rank": 10,
+   "title": "How To Replace a Ballnut On a Onefinity CNC",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=y33eWjJz0co",
+   "topic": "ball nut",
+   "duration": "1:29",
+   "status": "not reached"
+  },
+  {
+   "id": "V-BRAKE",
+   "rank": 10,
+   "title": "Gen 1 Elite Braking Motor Install | Support",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=EQe4jPV71Ew",
+   "topic": "brake motor for Z",
+   "duration": "4:36",
+   "status": "transcript read"
+  },
+  {
+   "id": "V-MASSO-CH",
+   "rank": 8,
+   "title": "MASSO CNC channel (Top Tips, homing, probing, rotary)",
+   "publisher": "MASSO",
+   "url": "https://www.youtube.com/channel/UCU1S9ofTFCochJOwrSqJLZw",
+   "topic": "controller how-tos",
+   "status": "listed only",
+   "note": "79 videos enumerated; titles are mostly retrofit and ATC showcases. Three picked for this machine (homing switches, M6 and tool setter, I/O assignment)."
+  },
+  {
+   "id": "V-COMMUNITY",
+   "rank": 11,
+   "title": "Community makers (tram, spoilboard, squaring videos)",
+   "publisher": "various",
+   "url": null,
+   "topic": "tramming, squaring",
+   "status": "not reached",
+   "note": "Not searched. Forum threads were used for owner evidence instead."
+  },
+  {
+   "id": "V-MOTOR-G1",
+   "rank": 10,
+   "title": "Replacing a motor on the Onefinity CNC Gen 1 Elite Series // Support",
+   "publisher": "Onefinity",
+   "url": "https://www.youtube.com/watch?v=cOHC1CYCtsg",
+   "duration": "4:09",
+   "status": "not reached"
+  },
+  {
+   "id": "V-MASSO-HOME",
+   "rank": 8,
+   "title": "How to Set Up Homing Switches on a CNC | MASSO G3 Touch",
+   "publisher": "MASSO",
+   "url": "https://www.youtube.com/watch?v=mrKtstmM-hM",
+   "duration": "6:08",
+   "status": "not reached"
+  },
+  {
+   "id": "V-MASSO-M6",
+   "rank": 8,
+   "title": "M6 Tool Change on MASSO Explained (2026 Update): Manual, Tool Setter and ATC",
+   "publisher": "MASSO",
+   "url": "https://www.youtube.com/watch?v=inQzbq4tiTE",
+   "duration": "2:19",
+   "status": "not reached"
+  }
+ ],
+ "onefinity_channel_enumerated": {
+  "videos_listed": 270,
+  "relevant_to_gen1_elite_masso": 32,
+  "note": "Titles only; the rest are Gen 2, Redline, Apprentice, Buildbotics, project and sales videos."
+ },
+ "forum": [
+  {
+   "id": "F-RAISEZ",
+   "url": "https://forum.onefinitycnc.com/t/raising-z-slider/37835",
+   "date": "2026-03-11",
+   "publisher": "Onefinity staff reply on forum",
+   "topic": "Z position for spindle vs Makita",
+   "status": "read"
+  },
+  {
+   "id": "F-ZPOS",
+   "url": "https://forum.onefinitycnc.com/t/z-slider-mounting-position/37878",
+   "date": "2026-03-15",
+   "publisher": "owners (Gen 2 Foreman)",
+   "topic": "Makita too high on top holes, thicker spoilboard",
+   "status": "read"
+  },
+  {
+   "id": "F-Z16Z20",
+   "url": "https://forum.onefinitycnc.com/t/gen-1-z-20-vs-z-16-z-slider-physical-differences/22370",
+   "date": "2023-09-12",
+   "publisher": "Onefinity staff",
+   "topic": "hole counts, motors, ball screws",
+   "status": "read"
+  },
+  {
+   "id": "F-WBLOC",
+   "url": "https://forum.onefinitycnc.com/t/waste-board-location/19854",
+   "date": "2023-04-04",
+   "publisher": "owner reply, Z-16",
+   "topic": "three Z-16 heights, 104-138 mm",
+   "status": "read"
+  },
+  {
+   "id": "F-MINZ",
+   "url": "https://forum.onefinitycnc.com/t/minimum-z-height-or-how-low-can-you-go/4676",
+   "date": "2021-03-29",
+   "publisher": "owners",
+   "topic": "dimensions a1 a2, shank insertion",
+   "status": "read"
+  },
+  {
+   "id": "F-HOLES",
+   "url": "https://forum.onefinitycnc.com/t/z-mounting-hole-pro-con/10852",
+   "date": "2022-02-01",
+   "publisher": "staff and owners",
+   "topic": "which hole row",
+   "status": "read"
+  },
+  {
+   "id": "F-DIP",
+   "url": "https://forum.onefinitycnc.com/t/onefinity-elite-masso-and-realtime-redline-motor-specs-faq/18787",
+   "date": "2023-02-13, updated 2025-07-17",
+   "publisher": "Onefinity FAQ",
+   "topic": "motor specs, DIP, LED",
+   "status": "read"
+  },
+  {
+   "id": "F-BULL",
+   "url": "https://www.onefinitycnc.com/post/service-bulletin-for-elite-masso-stepper-motor-resolution-change",
+   "date": "2024-10-23, updated 2024-10-24",
+   "publisher": "Onefinity",
+   "topic": "400 to 2000 steps",
+   "status": "read (forum copy 29062)"
+  },
+  {
+   "id": "F-DEFAULTS",
+   "url": "https://forum.onefinitycnc.com/t/elite-series-masso-default-machine-settings/17451",
+   "date": "2022-12-16, updated 2025-11-03",
+   "publisher": "Onefinity FAQ",
+   "topic": "firmware 5.13, DIP, config reload",
+   "status": "read"
+  },
+  {
+   "id": "F-RELAY",
+   "url": "https://forum.onefinitycnc.com/t/onefinity-elite-cnc-masso-how-to-trigger-the-router-and-vacuum-relay-power-ports-automatically-faq/21757",
+   "date": "2023-08-04",
+   "publisher": "Onefinity FAQ",
+   "topic": "M3 M8 M9",
+   "status": "read"
+  },
+  {
+   "id": "F-ALARM",
+   "url": "https://forum.onefinitycnc.com/t/how-to-clear-motor-alarms-on-onefinity-elite-masso-faq/25035",
+   "date": "2024-01-30",
+   "publisher": "Onefinity FAQ",
+   "topic": "motor alarm clearing",
+   "status": "read"
+  },
+  {
+   "id": "F-ESTOP",
+   "url": "https://forum.onefinitycnc.com/t/estop-not-registering-on-elite-masso-faq/27728",
+   "date": "2024-07-02",
+   "publisher": "Onefinity FAQ",
+   "topic": "E-stop shares motor ground",
+   "status": "read"
+  },
+  {
+   "id": "F-DRY",
+   "url": "https://forum.onefinitycnc.com/t/dry-run-and-tool-zero-on-the-elite-masso-faq/20292",
+   "date": "2023-04-26",
+   "publisher": "Onefinity FAQ",
+   "topic": "tool 0 dry run",
+   "status": "read"
+  },
+  {
+   "id": "F-SPINH",
+   "url": "https://forum.onefinitycnc.com/t/what-height-should-the-spindle-be-in-the-spindle-mount-faq/37080",
+   "date": "2026-01-04",
+   "publisher": "Onefinity FAQ (Redline/Gen 2 wording)",
+   "topic": "collet touches spoilboard method",
+   "status": "read"
+  },
+  {
+   "id": "F-Z20SUCK",
+   "url": "https://forum.onefinitycnc.com/t/z-20-slider-with-suck-it-dust-boot/20098",
+   "date": "2023-04-18",
+   "publisher": "owners",
+   "topic": "home offset shift with Z-20",
+   "status": "read"
+  },
+  {
+   "id": "F-SOFTALARM",
+   "url": "https://forum.onefinitycnc.com/t/help-my-toolpath-says-under-or-over-bb-controllers-or-soft-alarm-on-axis-masso-controllers-with-videos/1982",
+   "date": "2020-12-08",
+   "publisher": "Onefinity FAQ",
+   "topic": "soft alarm before zeroing",
+   "status": "read (first post)"
+  },
+  {
+   "id": "F-HOMING",
+   "url": "https://forum.onefinitycnc.com/t/homing-stall-vs-limit-switches/30776",
+   "date": "2025-02-05",
+   "publisher": "owners",
+   "topic": "Elite uses optical sensor for homing",
+   "status": "read"
+  },
+  {
+   "id": "F-ZHOME",
+   "url": "https://forum.onefinitycnc.com/t/lower-z-axis-home-to-top-of-z-axis/21519",
+   "date": "2023-07-20",
+   "publisher": "owner",
+   "topic": "home order Z then X then Y",
+   "status": "read"
+  }
+ ],
+ "counts": {
+  "manuals_found": 19,
+  "manuals_read_or_frames_viewed": 8,
+  "manuals_unavailable_or_not_reached": 5,
+  "onefinity_videos_enumerated": 270,
+  "masso_videos_enumerated": 79,
+  "videos_in_library": 25,
+  "videos_transcript_read_fully": 15,
+  "videos_transcript_partly_read": 1,
+  "videos_not_reached": 8,
+  "forum_threads_read": 26
+ }
+}

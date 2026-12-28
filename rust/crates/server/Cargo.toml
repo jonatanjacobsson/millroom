@@ -1,0 +1,39 @@
+[package]
+name = "millroom-server"
+description = "The Millroom backend: HTTP API, MCP server, review hooks and command line"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "millroom"
+path = "src/main.rs"
+
+[dependencies]
+millroom-py = { path = "../py" }
+millroom-draft = { path = "../draft" }
+millroom-cutters = { path = "../cutters" }
+millroom-cam = { path = "../cam" }
+millroom-layout = { path = "../layout" }
+millroom-intake = { path = "../intake" }
+millroom-playbook = { path = "../playbook" }
+millroom-inspect = { path = "../inspect" }
+millroom-masso = { path = "../masso" }
+millroom-review = { path = "../review" }
+millroom-stock = { path = "../stock" }
+millroom-geom = { path = "../geom" }
+millroom-carve = { path = "../carve" }
+millroom-clearance = { path = "../clearance" }
+millroom-validate = { path = "../validate" }
+millroom-model = { path = "../model" }
+millroom-job-plates = { path = "../job-plates" }
+millroom-job-tops = { path = "../job-tops" }
+millroom-job-diplomat = { path = "../job-diplomat" }
+serde_json.workspace = true
+serde = { version = "1", features = ["derive"] }
+base64 = "0.23"
+flate2 = "1"
+libc = "0.2"
+regex = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+unicode-normalization = "0.1"

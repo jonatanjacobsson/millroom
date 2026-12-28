@@ -1,0 +1,15 @@
+[package]
+name = "millroom-stock"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+millroom-geom = { path = "../geom" }
+millroom-heightfield = { path = "../heightfield" }
+millroom-dexel = { path = "../dexel" }
+millroom-replay = { path = "../replay" }
+i_overlay = "9.4.0"
+i_triangle = "0.53.0"
+serde = { version = "1", features = ["derive"] }

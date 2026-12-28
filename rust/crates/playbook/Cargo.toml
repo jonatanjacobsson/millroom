@@ -1,0 +1,11 @@
+[package]
+name = "millroom-playbook"
+description = "Job-specific operator sheet from a mill-reviewed job"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-draft = { path = "../draft" }
+millroom-py = { path = "../py" }
+serde_json.workspace = true

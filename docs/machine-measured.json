@@ -1,0 +1,55 @@
+{
+  "updated": "2026-12-28",
+  "groups": [
+    {
+      "title": "Tested by cutting",
+      "source": "Seven programs in pine with the 3.5 mm cutter, measured by hand",
+      "items": [
+        ["ok", "Length in X and Y", "400 and 150 mm came out exact"],
+        ["ok", "Depth", "1, 2, 3, 5 and 8 mm came out exact"],
+        ["ok", "Repeatability", "Grooves cut twice line up"],
+        ["ok", "Moves that work", "Lines, arcs, spiral, helix, S curve, X Y Z together"],
+        ["ok", "Drill cycles", "G81 and G83, high and low retract. Hole depth not measured"],
+        ["ok", "Feed in pine, 3.5 mm cutter", "Clean edges up to 1400 mm/min"],
+        ["ok", "Router and dust collector outlets", "M3 / M5 and M8 / M9 used in every program"],
+        ["warn", "Width of the 3.5 mm cutter", "Cuts between 3.36 and 3.5 mm. Cut a test piece before parts that must fit"],
+        ["warn", "Square, X to Y", "Perhaps 0.3 mm off over 150 mm. Measured too coarsely to be sure"],
+        ["warn", "Flat cutter on curved surfaces", "Leaves stripes at 1 mm between rows"]
+      ]
+    },
+    {
+      "title": "Rotary axis, tested in the air",
+      "source": "The test programs in examples/four-axis on 2026-12-26 and 27, without cutter and bar",
+      "items": [
+        ["ok", "Turns and back", "3 turns at 1000 degrees/min and back, no lost steps"],
+        ["ok", "Short moves", "25 a second ran evenly and on time"],
+        ["ok", "Play", "None seen at 30 degrees"],
+        ["ok", "Fastest turn used", "6000 degrees/min, 17 turns a minute. Looked fine. Not a measured limit"],
+        ["ok", "F when A turns", "A degree counts as a millimetre. G93 works"]
+      ]
+    },
+    {
+      "title": "Controller settings",
+      "source": "Read from the MASSO screens and exports. Settings, not measured travel",
+      "items": [
+        ["ok", "Travel X / Y / Z", "1250 / 816 / 160 mm"],
+        ["ok", "Fastest move X, Y / Z", "10160 / 7620 mm/min"],
+        ["ok", "Fastest turn A", "6000 degrees/min, raised from 1000 on 2026-12-27"],
+        ["ok", "Smallest step X / Y / Z", "0.04 / 0.025 / 0.025 mm"],
+        ["ok", "Soft limits", "On. They do not protect against clamps"],
+        ["ok", "Wait after spindle start", "6 s"],
+        ["ok", "Tool change", "Manual. Set Z by hand after every change"]
+      ]
+    },
+    {
+      "title": "Not known yet",
+      "source": "The checks say so when a program depends on one of these",
+      "items": [
+        ["open", "Real travel", "Not measured from end to end"],
+        ["open", "Work zero, G54", "Changes with every job. Set and check it at the machine"],
+        ["open", "Rotary axis", "Not tested by cutting. Which way A+ turns is not written down"],
+        ["open", "Other cutters and materials", "Only the 3.5 mm cutter in pine is tested"]
+      ]
+    }
+  ]
+}

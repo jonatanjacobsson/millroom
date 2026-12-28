@@ -1,0 +1,8 @@
+[package]
+name = "millroom-heightfield"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-geom = { path = "../geom" }

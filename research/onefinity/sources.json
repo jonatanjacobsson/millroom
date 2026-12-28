@@ -1,0 +1,367 @@
+{
+  "of0": {
+    "kind": "Onefinity FAQ",
+    "label": "Gen 1 configuration files",
+    "url": "https://forum.onefinitycnc.com/t/elite-series-masso-default-machine-settings/17451"
+  },
+  "fw0": {
+    "kind": "Onefinity",
+    "label": "Motor resolution bulletin",
+    "url": "https://www.onefinitycnc.com/post/service-bulletin-for-elite-masso-stepper-motor-resolution-change"
+  },
+  "ma0": {
+    "kind": "MASSO",
+    "label": "Settings backup",
+    "url": "https://docs.masso.com.au/wiring-and-setup/save-and-load-settings?ln=en"
+  },
+  "tool2": {
+    "kind": "MASSO",
+    "label": "Soft and hard limits",
+    "url": "https://docs.masso.com.au/wiring-and-setup/setup-and-calibration/soft-and-hard-limits"
+  },
+  "cm0": {
+    "kind": "Onefinity FAQ",
+    "label": "X homing alarm",
+    "url": "https://forum.onefinitycnc.com/t/elite-masso-x-axis-motor-alarm-homing-sensor-issue-faq/20342"
+  },
+  "cm6": {
+    "kind": "Onefinity FAQ",
+    "label": "Testing a homing sensor",
+    "url": "https://forum.onefinitycnc.com/t/how-to-test-an-gen-1-elite-masso-homing-sensor-faq/22135"
+  },
+  "tr0": {
+    "kind": "Owner",
+    "label": "Tram across the bed",
+    "url": "https://forum.onefinitycnc.com/t/weird-tram-issue/29655/2"
+  },
+  "work1": {
+    "kind": "Owner",
+    "label": "Repeatable workholding",
+    "url": "https://forum.onefinitycnc.com/t/better-work-holding-vise-or-inline-clamps/7135"
+  },
+  "atz0": {
+    "kind": "MASSO",
+    "label": "Auto Tool Zero",
+    "url": "https://docs.masso.com.au/wiring-and-setup/automatic-tool-length-calibration"
+  },
+  "atz1": {
+    "kind": "MASSO",
+    "label": "Tool setter",
+    "url": "https://docs.masso.com.au/wiring-and-setup/touch-plate"
+  },
+  "zero0": {
+    "kind": "MASSO",
+    "label": "Touch plate",
+    "url": "https://docs.masso.com.au/wiring-and-setup/probe-touch-plate"
+  },
+  "probe0": {
+    "kind": "Owner",
+    "label": "Unexpected probe input",
+    "url": "https://forum.onefinitycnc.com/t/alarm-probe-error/24984"
+  },
+  "cm2": {
+    "kind": "Owner",
+    "label": "Tool-change sequence",
+    "url": "https://forum.onefinitycnc.com/t/order-of-operations-what-went-wrong-masso-and-tool-setter/37252"
+  },
+  "post1": {
+    "kind": "Forum",
+    "label": "Vectric post selection",
+    "url": "https://forum.onefinitycnc.com/t/vectric-post-processor-update-for-all-machine-types-info-5-30-25/33564"
+  },
+  "rules4": {
+    "kind": "MASSO",
+    "label": "Loading and running",
+    "url": "https://docs.masso.com.au/getting-started-guides/machining-with-masso/loading-and-running-g-code"
+  },
+  "rec0": {
+    "kind": "MASSO",
+    "label": "Jump to Line",
+    "url": "https://docs.masso.com.au/getting-started-guides/machining-with-masso/resuming-program-or-jump-to-line"
+  },
+  "feed0": {
+    "kind": "LMT Onsrud",
+    "label": "Chip-load formula",
+    "url": "https://onsrud.com/images/MDF.pdf#page=1"
+  },
+  "chip0": {
+    "kind": "Owner",
+    "label": "Router speed discussion",
+    "url": "https://forum.onefinitycnc.com/t/cnc-speed-calculator-for-makita-router/8832"
+  },
+  "mt1": {
+    "kind": "Onefinity FAQ",
+    "label": "Gen 2 maintenance",
+    "url": "https://forum.onefinitycnc.com/t/onefinity-cnc-elite-gen-2-maintenance-guide/38739"
+  },
+  "mt2": {
+    "kind": "Onefinity support",
+    "label": "Gen 1 ball nut",
+    "url": "https://forum.onefinitycnc.com/t/how-to-clean-the-ball-nut-on-the-onefinity-cnc-support-gen-1/9402"
+  },
+  "mt0": {
+    "kind": "Owner",
+    "label": "Oil port identification",
+    "url": "https://forum.onefinitycnc.com/t/machine-maintenance/24672"
+  },
+  "dust1": {
+    "kind": "Forum",
+    "label": "Intermittent faults and EMI",
+    "url": "https://forum.onefinitycnc.com/t/emi-screen-flickering-blank-or-black-screen-randomly-loosing-zeros-freezing-disconnecting-or-random-happenings/14116"
+  },
+  "fw1": {
+    "kind": "Owner",
+    "label": "Setter fault after update",
+    "url": "https://forum.onefinitycnc.com/t/resolution-update-installed-now-z-axis-slams-into-the-tool-setter-button-solved-user-error/29256"
+  },
+  "codes": {
+    "kind": "MASSO",
+    "label": "G-code directory",
+    "url": "https://docs.masso.com.au/supported-g-codes"
+  },
+  "rotary": {
+    "kind": "MASSO",
+    "label": "Rotary axis setup",
+    "url": "https://docs.masso.com.au/quick-start-guides/rotary-axis"
+  },
+  "sw0": {
+    "kind": "MASSO",
+    "label": "Software 5.13",
+    "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_5.13"
+  },
+  "lua0": {
+    "kind": "MASSO",
+    "label": "Lua functions",
+    "url": "https://docs.masso.com.au/lua-functions"
+  },
+  "lvl0": {
+    "kind": "MASSO",
+    "label": "Controller levels",
+    "url": "https://docs.masso.com.au/controller-portfolio-specifications"
+  },
+  "mw0": {
+    "kind": "MASSO",
+    "label": "myWorkshop downloads",
+    "url": "https://docs.masso.com.au/my-workshop"
+  },
+  "elm0": {
+    "kind": "Onefinity",
+    "label": "Elite Series owner's manual",
+    "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_83d638b8f45a4914b8154ce8908ffd24.pdf"
+  },
+  "z20m": {
+    "kind": "Onefinity",
+    "label": "Z-20 slider manual",
+    "url": "https://www.onefinitycnc.com/_files/ugd/9d92b5_51d9b254a57d453b8f0f131bba65944e.pdf"
+  },
+  "vasm": {
+    "kind": "Onefinity video",
+    "label": "Gen 1 Elite MASSO assembly, revised",
+    "url": "https://www.youtube.com/watch?v=pVZHp7f8RDM"
+  },
+  "vtset": {
+    "kind": "Onefinity video",
+    "label": "Tool setter setup for MASSO",
+    "url": "https://www.youtube.com/watch?v=4yHbQxBy7FA"
+  },
+  "vprobe": {
+    "kind": "Onefinity video",
+    "label": "Touch probe on Elite MASSO",
+    "url": "https://www.youtube.com/watch?v=nzFUyrQYVmY"
+  },
+  "vrelay": {
+    "kind": "Onefinity video",
+    "label": "Router and vacuum relays",
+    "url": "https://www.youtube.com/watch?v=ZOKcmmOO3gQ"
+  },
+  "vrot": {
+    "kind": "Onefinity video",
+    "label": "Revolution rotary on MASSO",
+    "url": "https://www.youtube.com/watch?v=lrzv4eOfWOQ"
+  },
+  "vsuck": {
+    "kind": "Onefinity video",
+    "label": "Suckit arms on a Z-20",
+    "url": "https://www.youtube.com/watch?v=jFQhFQb-i34"
+  },
+  "vsuck2": {
+    "kind": "Onefinity video",
+    "label": "Suckit boot assembly",
+    "url": "https://www.youtube.com/watch?v=LewgFJ76xcw"
+  },
+  "vbrush": {
+    "kind": "Onefinity video",
+    "label": "Makita RT0701C brushes",
+    "url": "https://www.youtube.com/watch?v=hQyGv9mmyhM"
+  },
+  "mkm": {
+    "kind": "Makita",
+    "label": "RT0700C and RT0701C manual (mirror copy)",
+    "url": "https://images.toolsid.com/makita/items/pdf/rt0701c-manual.pdf"
+  },
+  "fraise": {
+    "kind": "Onefinity support",
+    "label": "Raising the Z slider, staff reply",
+    "url": "https://forum.onefinitycnc.com/t/raising-z-slider/37835"
+  },
+  "fz16": {
+    "kind": "Onefinity FAQ",
+    "label": "Z-20 and Z-16 differences",
+    "url": "https://forum.onefinitycnc.com/t/gen-1-z-20-vs-z-16-z-slider-physical-differences/22370"
+  },
+  "fwb": {
+    "kind": "Owner",
+    "label": "Z-16 heights and travel",
+    "url": "https://forum.onefinitycnc.com/t/waste-board-location/19854"
+  },
+  "fminz": {
+    "kind": "Owner",
+    "label": "Reach below the Z slider",
+    "url": "https://forum.onefinitycnc.com/t/minimum-z-height-or-how-low-can-you-go/4676"
+  },
+  "fdip": {
+    "kind": "Onefinity FAQ",
+    "label": "Motor specs and DIP switches",
+    "url": "https://forum.onefinitycnc.com/t/onefinity-elite-masso-and-realtime-redline-motor-specs-faq/18787"
+  },
+  "frelay": {
+    "kind": "Onefinity FAQ",
+    "label": "Router and vacuum relays",
+    "url": "https://forum.onefinitycnc.com/t/onefinity-elite-cnc-masso-how-to-trigger-the-router-and-vacuum-relay-power-ports-automatically-faq/21757"
+  },
+  "falarm": {
+    "kind": "Onefinity FAQ",
+    "label": "Clearing motor alarms",
+    "url": "https://forum.onefinitycnc.com/t/how-to-clear-motor-alarms-on-onefinity-elite-masso-faq/25035"
+  },
+  "festop": {
+    "kind": "Onefinity FAQ",
+    "label": "E-stop not registering",
+    "url": "https://forum.onefinitycnc.com/t/estop-not-registering-on-elite-masso-faq/27728"
+  },
+  "fdry": {
+    "kind": "Onefinity FAQ",
+    "label": "Dry run and tool 0",
+    "url": "https://forum.onefinitycnc.com/t/dry-run-and-tool-zero-on-the-elite-masso-faq/20292"
+  },
+  "fz20s": {
+    "kind": "Owner",
+    "label": "Z-20 with Suckit, home shift",
+    "url": "https://forum.onefinitycnc.com/t/z-20-slider-with-suck-it-dust-boot/20098"
+  },
+  "fsoft": {
+    "kind": "Onefinity FAQ",
+    "label": "Soft alarm before zeroing",
+    "url": "https://forum.onefinitycnc.com/t/help-my-toolpath-says-under-or-over-bb-controllers-or-soft-alarm-on-axis-masso-controllers-with-videos/1982"
+  },
+  "fzhome": {
+    "kind": "Owner",
+    "label": "Homing order Z, X, Y",
+    "url": "https://forum.onefinitycnc.com/t/lower-z-axis-home-to-top-of-z-axis/21519"
+  },
+  "mhome": {
+    "kind": "MASSO",
+    "label": "Homing settings",
+    "url": "https://docs.masso.com.au/masso-settings/homing-settings"
+  },
+  "mgen": {
+    "kind": "MASSO",
+    "label": "General settings",
+    "url": "https://docs.masso.com.au/masso-settings/general-settings"
+  },
+  "mspin": {
+    "kind": "MASSO",
+    "label": "Main spindle settings",
+    "url": "https://docs.masso.com.au/masso-settings/main-spindle-settings"
+  },
+  "matz": {
+    "kind": "MASSO",
+    "label": "Auto Tool Zero settings",
+    "url": "https://docs.masso.com.au/masso-settings/auto-tool-zero-settings"
+  },
+  "mprobe": {
+    "kind": "MASSO",
+    "label": "Touch probe settings",
+    "url": "https://docs.masso.com.au/masso-settings/touch-probe"
+  },
+  "malm": {
+    "kind": "MASSO",
+    "label": "Closed-loop stepper alarms",
+    "url": "https://docs.masso.com.au/wiring-and-setup/setup-and-calibration/axis-servo-stepper-examples/masso-stepper/Alarms"
+  },
+  "mrel9": {
+    "kind": "MASSO",
+    "label": "Software 5.09 notes",
+    "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_5.09"
+  },
+  "mrel10": {
+    "kind": "MASSO",
+    "label": "Software 5.10 notes",
+    "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_5.10"
+  },
+  "mrel11": {
+    "kind": "MASSO",
+    "label": "Software 5.11 notes",
+    "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_5.11"
+  },
+  "mrel12": {
+    "kind": "MASSO",
+    "label": "Software 5.12 notes",
+    "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_5.12"
+  },
+  "vfirst": {
+    "kind": "Onefinity video",
+    "label": "Elite first cut, relays and probing",
+    "url": "https://www.youtube.com/watch?v=g8_r5h8Pab4"
+  },
+  "fcw": {
+    "kind": "Onefinity FAQ",
+    "label": "Router relay follows the CW output",
+    "url": "https://forum.onefinitycnc.com/t/testing-the-cw-and-cww-of-the-masso-to-trigger-the-router-relay-faq/29352"
+  },
+  "mspinc": {
+    "kind": "MASSO",
+    "label": "Spindle control and delays",
+    "url": "https://docs.masso.com.au/wiring-and-setup/setup-and-calibration/spindle-control"
+  },
+  "fvac": {
+    "kind": "Owner",
+    "label": "Vacuum outlet sometimes not starting",
+    "url": "https://forum.onefinitycnc.com/t/question-about-auto-starting-vacuum/19855"
+  },
+  "festdrop": {
+    "kind": "Owner",
+    "label": "Z drops at E-stop",
+    "url": "https://forum.onefinitycnc.com/t/spindle-z-slider-dropping-spindle-drop-down-on-poweroff-estop-elite-series/19878"
+  },
+  "mprobing": {
+    "kind": "MASSO",
+    "label": "Probing screen",
+    "url": "https://docs.masso.com.au/getting-started-guides/machining-with-masso/probing"
+  },
+  "mtop": {
+    "kind": "MASSO",
+    "label": "Top of part probing",
+    "url": "https://docs.masso.com.au/getting-started-guides/machining-with-masso/top-probing-cycles"
+  },
+  "fplate": {
+    "kind": "Owner",
+    "label": "First time using the touch plate",
+    "url": "https://forum.onefinitycnc.com/t/first-time-using-the-touch-plate/22453"
+  },
+  "mv6i": {
+    "kind": "MASSO",
+    "label": "Installing V6 Public BETA",
+    "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/installing_v6_beta"
+  },
+  "mv6r": {
+    "kind": "MASSO",
+    "label": "V6.00.04b beta notes",
+    "url": "https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_beta_6.00.04b"
+  },
+  "mload": {
+    "kind": "MASSO",
+    "label": "Loading software, G3 Touch",
+    "url": "https://docs.masso.com.au/getting-started-guides/installing-masso/loading-software-to-masso-touch"
+  }
+}

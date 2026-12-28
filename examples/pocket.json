@@ -1,0 +1,25 @@
+{
+  "shape": {
+    "kind": "pocket",
+    "x": 12,
+    "y": 12,
+    "width": 30,
+    "height": 20,
+    "depth": 2,
+    "stepdown": 1,
+    "stepover": 2.4,
+    "clearance": 5,
+    "rpm": 8000,
+    "feed": 300,
+    "plunge": 90
+  },
+  "tool": {
+    "name": "Demo 6 mm flat end mill",
+    "diameter": 6,
+    "flute": 12,
+    "stickout": 22,
+    "holder": 32,
+    "rpm_limit": 12000,
+    "center_cut": true
+  }
+}

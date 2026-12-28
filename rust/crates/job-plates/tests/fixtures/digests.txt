@@ -1,0 +1,89 @@
+track_fit|12|1-passprov-12mm.nc|20d52387b712eaf2b0a22f55881474dff7f6649e16ef3cee08c42493b5ed8b68
+track_fit|12|1-passprov-12mm.job.json|7386bc2a5a1165158381ad26eca01785ec5a3faebcb42578be998b16c020d080
+track_fit|12|summary|1-passprov-12mm board (180, 160) tabs {'calib': 2} 201 lines
+track_fit|12|2-forsta-ralsen-12mm.nc|f3f0b79124bae12d5deb5e4086c3adc1f03dde81897c99841ed87aa9280ded79
+track_fit|12|2-forsta-ralsen-12mm.job.json|80fe9909ea1d6ce7bfa15e880a45c8211070f86cab1a9f27356f577ccc220128
+track_fit|12|summary|2-forsta-ralsen-12mm board (295, 270) tabs {'long': 4, 'short': 2, 'curve_large': 4} 608 lines
+track_fit|18|1-passprov-18mm.nc|44b42a32c1f69836dfc667a71ef473796c5e2493731f0c2046b9c55f3d1566bc
+track_fit|18|1-passprov-18mm.job.json|d726246247b0f133d491ed8534b0f0f2243f5f612f7f244b6493be2de4bed67b
+track_fit|18|summary|1-passprov-18mm board (180, 160) tabs {'calib': 2} 269 lines
+track_fit|18|2-forsta-ralsen-18mm.nc|a60eebaad5f9f0ba0f68072bbe6a0f61ee503ddafaa97384765aa7d890400eee
+track_fit|18|2-forsta-ralsen-18mm.job.json|447ec11505173c1983af5a0cd55244e53b51db1ccf1b7681ed3f76921411ab16
+track_fit|18|summary|2-forsta-ralsen-18mm board (295, 270) tabs {'long': 4, 'short': 2, 'curve_large': 4} 812 lines
+track_fit|19|1-passprov-19mm.nc|551ad2e9a8fec918a60993b8c43877d21eddeee50715af455412763606acc6b8
+track_fit|19|1-passprov-19mm.job.json|5d3d52c20b844a4e0426efd869d6b0d1294010db706a9007adb1b1b706cd8aff
+track_fit|19|summary|1-passprov-19mm board (180, 160) tabs {'calib': 2} 290 lines
+track_fit|19|2-forsta-ralsen-19mm.nc|6d6e7ca178fce60b1a9c96437bc1da9a8025f35b405e510e1a72423d525c139f
+track_fit|19|2-forsta-ralsen-19mm.job.json|adc3b77990f6d2c9d20d999a74bbc75f413dfbc1b80b42477eb538e96037c3b6
+track_fit|19|summary|2-forsta-ralsen-19mm board (295, 270) tabs {'long': 4, 'short': 2, 'curve_large': 4} 875 lines
+track_fit|0.3|1-passprov-0.3mm.nc|5d4f3def4a6f5b118ea73e3e47a7e63d77c45850e12ee6e2faff41771d7f2fc4
+track_fit|0.3|1-passprov-0.3mm.job.json|55517804851c65179aec57477d0992a25cf37dce113d9f64570a032d171f4057
+track_fit|0.3|summary|1-passprov-0.3mm board (180, 160) tabs {'calib': 2} 49 lines
+track_fit|0.3|2-forsta-ralsen-0.3mm.nc|6e6c9f57d57fa672f4c487e1c7110b4bcda1109b12ca12364b49f7c13efcee93
+track_fit|0.3|2-forsta-ralsen-0.3mm.job.json|2678b9bc1fa6f02c8959d0516367be860f63b67cec28786d3e99bd95f88668ec
+track_fit|0.3|summary|2-forsta-ralsen-0.3mm board (295, 270) tabs {'long': 4, 'short': 2, 'curve_large': 4} 120 lines
+track_fit|5.5|1-passprov-5.5mm.nc|54eefeb2bec751e19bd1a1582cafc21add92616c56377766f76f4952d17ab613
+track_fit|5.5|1-passprov-5.5mm.job.json|68d694d023e275ceba25643baed9836e41c5c1b1674ded6b5769d6d3c8e5b36d
+track_fit|5.5|summary|1-passprov-5.5mm board (180, 160) tabs {'calib': 2} 133 lines
+track_fit|5.5|2-forsta-ralsen-5.5mm.nc|ede5b11f555b0a46ed57fc84edbf0ddda2e52503a2f82443f6de8093f9f253de
+track_fit|5.5|2-forsta-ralsen-5.5mm.job.json|fd7b1434388b3e3a9a9cabafe873ea1ee5334475b35156bb56b73d05fc9890cc
+track_fit|5.5|summary|2-forsta-ralsen-5.5mm board (295, 270) tabs {'long': 4, 'short': 2, 'curve_large': 4} 404 lines
+track_fit|-5|1-passprov--5mm.nc|4860a3df90eab843f68ec3e0f880a5046518267b3e98764e04cca1ae243b74c2
+track_fit|-5|1-passprov--5mm.job.json|1469d63abc8fdaa8cf27a4cb83da121eee58cb7ddb06f96a620d8a062662945d
+track_fit|-5|summary|1-passprov--5mm board (180, 160) tabs {'calib': 2} 49 lines
+track_fit|-5|2-forsta-ralsen--5mm.nc|069d1ff633dae1e9d2644494800783da94addcf3b1b44bc23ee4d7b3f40ec3c3
+track_fit|-5|2-forsta-ralsen--5mm.job.json|742590a01196a0dbfca10a0949602e1982e2afdeccdb53245f2ee75f2bd9e0e3
+track_fit|-5|summary|2-forsta-ralsen--5mm board (295, 270) tabs {'long': 4, 'short': 2, 'curve_large': 4} 120 lines
+track_fit|27.3|1-passprov-27.3mm.nc|bc42eb2f73fb4bdb7f8326567463e0d7f07a563477184cc9b242e657951711e0
+track_fit|27.3|1-passprov-27.3mm.job.json|0e6668799b0e888ad58c43d2cfe0d988de146cb9f5bcc750c3d330603f4f2aef
+track_fit|27.3|summary|1-passprov-27.3mm board (180, 160) tabs {'calib': 2} 381 lines
+track_fit|27.3|2-forsta-ralsen-27.3mm.nc|42514a215afae1b3677af8487da622e34b55c294c2f5931eb42eb1b4a977cc4f
+track_fit|27.3|2-forsta-ralsen-27.3mm.job.json|ace91e480cfa3426a14b7596e68bec4c87bd7abf52a1812ae9d5067c29329d8b
+track_fit|27.3|summary|2-forsta-ralsen-27.3mm board (295, 270) tabs {'long': 4, 'short': 2, 'curve_large': 4} 1148 lines
+test_plate|18|1-luftprov.nc|d5c8785631a09a0760d832bb5a19562585505f46f6004f5fa222ac851465273f
+test_plate|18|1-luftprov.job.json|64615b26c9dee5a659532b38fc3d9202d5c8dbfce79327a94659a4a610bd20cc
+test_plate|18|summary|1-luftprov 24 lines
+test_plate|18|2-marken-och-nivaer.nc|3a1b0cf4d55319aa2edbbdb8f8a5579eaba257be575bed2f7d4ebbef883d0116
+test_plate|18|2-marken-och-nivaer.job.json|92eb08048f6531255a12679331144132d00e2cf3d7a85eea88c84f23933194e1
+test_plate|18|summary|2-marken-och-nivaer 1068 lines
+test_plate|18|3-matt-och-djup.nc|52777e3fb46bf855a7f13c8b6a62113e5f673a00c8cf6e03efc20350132e6fb4
+test_plate|18|3-matt-och-djup.job.json|6289705198d40fac7d40fb864b5fc8a9ae3820eeab989ed126143c39b3149f3a
+test_plate|18|summary|3-matt-och-djup 1478 lines
+test_plate|18|4-cirklar-spiral-helix.nc|366a9bd7c2ead5e8c510b926d4d93df26a6545a7074793be3a6ff5547de4b2c5
+test_plate|18|4-cirklar-spiral-helix.job.json|1a7fd780c62ac06ccd97a07767fbeb0fb0954632bd5820d662c3d62c729b0b34
+test_plate|18|summary|4-cirklar-spiral-helix 4452 lines
+test_plate|18|5-borrcykler.nc|8107991e6dd7de078a8ef194ce93a25cd66dfbd72d0ff5f17606d81b1657d7b3
+test_plate|18|5-borrcykler.job.json|bf98aada32cf6d988fd6c6b0c19537b209486c78d121aa19f07af06af2d5de39
+test_plate|18|summary|5-borrcykler 34 lines
+test_plate|18|6-vagyta.nc|c8381b4b34be2ebfe88f7683acc050a2e7ee00004747e5800fbed0da6b5088ea
+test_plate|18|6-vagyta.job.json|698b1f910c0bc50c1209f3f96793fe47c7f0747cea00f4bad280dc06e84d87df
+test_plate|18|summary|6-vagyta 5880 lines
+test_plate|18|7-koder-i-luften.nc|b903fafb057002388818979261f31029b5d997ca150c3ca611009d4ccd3f4797
+test_plate|18|7-koder-i-luften.job.json|217069d353642a63bd705bc46a167c742e770207eaa208757e321d861e867cd8
+test_plate|18|summary|7-koder-i-luften 34 lines
+test_plate|12.5|1-luftprov.nc|d5c8785631a09a0760d832bb5a19562585505f46f6004f5fa222ac851465273f
+test_plate|12.5|1-luftprov.job.json|3dc8e2a2c680e20a34128bf5627c42f947d71a964211a9e7ea94e4c876b484ce
+test_plate|12.5|summary|1-luftprov 24 lines
+test_plate|12.5|2-marken-och-nivaer.nc|3a1b0cf4d55319aa2edbbdb8f8a5579eaba257be575bed2f7d4ebbef883d0116
+test_plate|12.5|2-marken-och-nivaer.job.json|2b476c8a896bc7595b3e80a72a700a75a4ab5991c5a8e4d5df8e21dae7d1b701
+test_plate|12.5|summary|2-marken-och-nivaer 1068 lines
+test_plate|12.5|3-matt-och-djup.nc|52777e3fb46bf855a7f13c8b6a62113e5f673a00c8cf6e03efc20350132e6fb4
+test_plate|12.5|3-matt-och-djup.job.json|eb255d37e990c38cdeff843b70408c981807aa01c47a38b988e66b1d76f0564d
+test_plate|12.5|summary|3-matt-och-djup 1478 lines
+test_plate|12.5|4-cirklar-spiral-helix.nc|366a9bd7c2ead5e8c510b926d4d93df26a6545a7074793be3a6ff5547de4b2c5
+test_plate|12.5|4-cirklar-spiral-helix.job.json|da732e1c36fda5fde3de72efb032644447a8575fd4af1b0df98817bfb6bbc047
+test_plate|12.5|summary|4-cirklar-spiral-helix 4452 lines
+test_plate|12.5|5-borrcykler.nc|8107991e6dd7de078a8ef194ce93a25cd66dfbd72d0ff5f17606d81b1657d7b3
+test_plate|12.5|5-borrcykler.job.json|46458f4661df8fe5a0efe7ad993ca19730a17fbb7888d352baae9dad0fa9ec0b
+test_plate|12.5|summary|5-borrcykler 34 lines
+test_plate|12.5|6-vagyta.nc|c8381b4b34be2ebfe88f7683acc050a2e7ee00004747e5800fbed0da6b5088ea
+test_plate|12.5|6-vagyta.job.json|7f4b87104b0b1f54d17e3f0b96a2367f062bd7a16d8f3775de0d7b81892df415
+test_plate|12.5|summary|6-vagyta 5880 lines
+test_plate|12.5|7-koder-i-luften.nc|b903fafb057002388818979261f31029b5d997ca150c3ca611009d4ccd3f4797
+test_plate|12.5|7-koder-i-luften.job.json|8275dd651e81c76a3c23b8589a0594c75f7bf24fe2078e2ca9e9f026298c0947
+test_plate|12.5|summary|7-koder-i-luften 34 lines
+single|medium 430 19 11 0 12.8 5 2 1400 - 2.0 400|nc|8ea303854d4a381741ee6d59893ac953f64fbdaf8fef0f32e83897fdc3f24f94
+single|medium 280 19 11 0.2 12.8 5 2 4000 - 3.0 1000|nc|55d595784d6f47e84d26edfdc426fc498042dd72969af22557e879694031a10d
+single|medium 280 19 12 0.2 12.8 5 2 1400 6.3 2.0 400|nc|07947352b26d43a103ec269eb4d19ecf18f8507a9776ddf26ac15dfa7fb23d09
+single|long 30.5 18.2 12 0.3 13.1 8 2.5 2500 7.1 2.5 800|nc|bd0fbc81692d53cc5d0810ced48502e7f84c6f5ffd2977e3b76636429b425ea0
+single|short 100 14 11.7 0 16 6 3 1400 - 2.0 400|nc|fafdfe83809719a71eb7fc9d490169d0e91afed590324d3384ef4a00262ce4e7

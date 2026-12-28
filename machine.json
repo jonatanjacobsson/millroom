@@ -1,0 +1,21 @@
+{
+  "controller": "G3-Touch-12345",
+  "type": "Mill",
+  "dashboard_level": "Advanced",
+  "firmware": "5-Axis v5.09",
+  "lua_enabled": null,
+  "setup_source": null,
+  "g54_tool_center_bounds_mm": null,
+  "clearance_z_mm": null,
+  "lowest_tip_z_mm": null,
+  "max_feed_mm_min": null,
+  "max_plunge_mm_min": null,
+  "rpm_range": null,
+  "installed_tool": null,
+  "model": "Onefinity Elite Journeyman",
+  "nominal_cut_area_mm": [
+    1219.2,
+    812.8
+  ],
+  "router": "Makita RT0700 / RT0701 family"
+}

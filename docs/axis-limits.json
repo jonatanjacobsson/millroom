@@ -1,0 +1,33 @@
+{
+  "note": "The axis limits that every check and time uses. Copied from the controller settings of 2026-12-22, except the speed of A: the owner raised it from 1000 on 2026-12-27 and decided on 6000 on 2026-12-28, tried in the air only. Machine coordinates. No work offset.",
+  "axes": {
+    "X": {
+      "max_feed_mm_min": 10160.02636,
+      "travel_mm": [
+        0.0,
+        1249.99768
+      ]
+    },
+    "Y": {
+      "max_feed_mm_min": 10160.0371,
+      "travel_mm": [
+        0.0,
+        815.99835
+      ]
+    },
+    "Z": {
+      "max_feed_mm_min": 7620.00439,
+      "travel_mm": [
+        -159.99967,
+        0.0
+      ]
+    },
+    "A": {
+      "max_feed_deg_min": 6000,
+      "travel_deg": [
+        -1000000,
+        1000000
+      ]
+    }
+  }
+}

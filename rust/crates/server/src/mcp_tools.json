@@ -1,0 +1,647 @@
+[
+ {
+  "name": "status",
+  "description": "Read Millroom MCP status, documented draft kinds, and which Millroom UI (MILLROOM_URL) receives previews and whether it is reachable. Does not authorize machining.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "profile",
+  "description": "Read machine.json. Unknown travel, fixture, feed and RPM fields stay null.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "list_tools",
+  "description": "List saved Millroom tool records. Incomplete catalog entries stay incomplete.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "list_cutters",
+  "description": "Common router cutters with their sizes and shapes, and the ISO 13399 code and meaning of every size (straight, upcut, downcut, compression, face, ball, bull, tapered_ball, vee, engraving, roundover, cove, ogee, chamfer, dovetail, tslot, keyhole, drill, profile). Give group (flat, face, ball, vee, edge, undercut, drill) to see one group. Give tool and material (softwood, hardwood, plywood, mdf, hdpe, acrylic) to check one cutter and get start speeds. Catalog sizes: measure the cutter at hand. Stickout, nut and speed limit stay unknown.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "group": {
+     "type": "string"
+    },
+    "tool": {
+     "type": "object"
+    },
+    "material": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "name": "read_tool",
+  "description": "Read one saved tool record by id, name, or tool number.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string"
+    },
+    "number": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "save_tool",
+  "description": "Add a cutter to the user's own cutters (Your cutters in the app). Give cutter, an id from list_cutters, to begin with a common one, and in tool the sizes that differ. Or state shape and sizes in tool, with field names or ISO 13399 codes (DC, DCX, APMX, RE, SIG, DCONMS, OAL, LPR). number is its place in the machine, optional; the revision counts up by itself. The answer lists what is unknown: ask the user, never invent it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cutter": {
+     "type": "string"
+    },
+    "tool": {
+     "type": "object"
+    },
+    "name": {
+     "type": "string"
+    },
+    "number": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "revision": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "controller_connect",
+  "description": "Connect to the documented MASSO mill over the existing Millroom link. Monitor only. No Cycle Start, jog, home or unlock.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "host": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "name": "controller_status",
+  "description": "Read documented MASSO Link status fields. Cannot read machine coordinates. With MASSO Link 3 on the server also machine (state, alarm, waiting, tool in the spindle), transfer and events.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "controller_tools",
+  "description": "Read controller tool-table names for documented indices 1-120. Does not confirm the installed cutter. With MASSO Link 3 on the server also type, diameter, Z offset and life, as far as the machine's software sends them.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "controller_upload",
+  "description": "Store an NC program on the USB drive in the MASSO controller, only when the user asks for it. It replaces a file with the same name. It is mill-reviewed first; tell the user the status and errors. Refused while the machine runs. It never loads or starts a program: that stays at the controller.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "File name such as part.nc, without a folder"
+    },
+    "source": {
+     "type": "string",
+     "description": "The whole NC text, unchanged"
+    },
+    "sha256": {
+     "type": "string",
+     "description": "SHA-256 of the file when known. Nothing is sent if the text differs"
+    },
+    "job": {
+     "type": "object",
+     "description": "The setup, so Millroom can show the program while the machine runs it"
+    }
+   },
+   "required": [
+    "name",
+    "source"
+   ]
+  }
+ },
+ {
+  "name": "controller_check_tools",
+  "description": "Which T numbers a program uses, and which of them have no name in the machine's tool table. Nothing is sent to the machine. Needs MASSO Link 3 on the server.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string",
+     "description": "The whole NC text"
+    },
+    "name": {
+     "type": "string",
+     "description": "File name such as part.nc, without a folder"
+    }
+   },
+   "required": [
+    "source"
+   ]
+  }
+ },
+ {
+  "name": "controller_screen",
+  "description": "A picture of what the MASSO screen shows now. Only looks, cannot press anything. Needs MASSO Link 3 on the server and V6 software in the machine.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "controller_disconnect",
+  "description": "Close the Millroom MASSO Link session.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "lint_nc",
+  "description": "Lint NC with mill-review and file insight. Read status, errors, missing, unsupported codes and the digest even when the call succeeds.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string"
+    },
+    "job": {
+     "type": "object"
+    },
+    "synthetic": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "source"
+   ]
+  }
+ },
+ {
+  "name": "simulate_job",
+  "description": "Trace the job, run workshop checks, mill-review, and remaining stock from the Rust core. Millroom visualizes the returned mesh. Simulation cannot authorize machining. A program may change cutter with T and M6: give every cutter in job.tools by its number in the program, {\"1\": {...}, \"2\": {...}}. Review, collision check and remaining stock then judge each line with the cutter that cuts it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job": {
+     "type": "object"
+    },
+    "source": {
+     "type": "string"
+    },
+    "synthetic": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ {
+  "name": "screenshot_preview",
+  "description": "Capture a screenshot of the generated mill job preview, plus the mill-review SVG when available. Preview cannot authorize machining.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job": {
+     "type": "object"
+    },
+    "source": {
+     "type": "string"
+    },
+    "preview": {
+     "type": "boolean"
+    },
+    "wait": {
+     "type": "number"
+    }
+   }
+  }
+ },
+ {
+  "name": "intake_brief",
+  "description": "Label supplied, assumed and missing values from a job brief, list features that cannot be made, and return the exact job when nothing blocks. Does not invent dimensions.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "brief": {
+     "type": "string"
+    },
+    "job": {
+     "type": "object"
+    },
+    "history": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    }
+   },
+   "required": [
+    "brief"
+   ]
+  }
+ },
+ {
+  "name": "generate_model",
+  "description": "Write a documented 3D plate model as ASCII STL from stated stock. Isolated synthetic stock must be labeled. Does not invent travel or fixtures.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "plate",
+      "rectangle",
+      "pocket",
+      "circle"
+     ]
+    },
+    "stock": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 6,
+     "maxItems": 6
+    },
+    "name": {
+     "type": "string"
+    },
+    "synthetic": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ {
+  "name": "submit_model",
+  "description": "Accept a 3D model from an outside app as a local STL path or ASCII STL text. Measures extents only. Does not invent CAM operations.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "stl": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    }
+   }
+  }
+ },
+ {
+  "name": "draft_nc",
+  "description": "Draft NC with mill-create for a documented rectangle, pocket, circle, profile, multi-operation or sheet job, validate required fields and NC parse, then mill-review the exact posted bytes. Missing setup stays missing. New kinds for shape or operations[]: surface (flatten the board: stepover), contour (cut out along an outline: side outside|inside|on, tabs, lead = true or a radius to come in and out beside the outline, use it on visible edges when there is waste around the part), area (clear a shape to one depth: stepover), vcarve (V cutter, depth optional), engrave (thin lines), edge (roundover, cove, ogee, chamfer; size for a V cutter), groove (dovetail or T-slot: points from the edge of the board, optional width), keyhole (x, y, length, angle), drill (points), inlay (part pocket|plug, one job each on its own board, same outline and depth; V cutter or flat cutter, glue_gap, fit, proud; see docs). What to cut is one of: width+height(+radius), diameter, text+height(+font sans|sans-bold|serif-bold, align), svg(+width), dxf (the text of the file, +layer, +width), points. Round paths are written as arcs. All take depth, stepdown, clearance, rpm, feed, plunge. Cutter shapes and start speeds: list_cutters. See docs/workshop.md.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job": {
+     "type": "object"
+    },
+    "brief": {
+     "type": "string"
+    },
+    "generator": {
+     "type": "string",
+     "enum": [
+      "python",
+      "lua"
+     ]
+    },
+    "synthetic": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ {
+  "name": "plan_job",
+  "description": "One piece of work that takes several programs, or a layout that has to be worked out. Gives ordinary jobs in cutting order, each drafted, mill-reviewed and checked for collisions with the earlier steps cut away, and what the operator does before each. job is a normal job (stock, tool, operations, material, brief) with job.plan {kind, ...}. Everywhere operations may have repeat {columns, rows, dx, dy} or {count, cx, cy, angle, turn}, mirror {axis, at, keep}, and cutter (a name in plan.cutters) when several cutters are needed: one program each. kind left out: only that; fill true also gives the resin for the pockets in ml. nest: plan.parts [{name, count, grain: true keeps the direction it is drawn in, operations}] packed on plan.boards [{name, stock, count, blocked}], edge, gap; offcuts true uses saved offcuts first and saves what is left over. two_sides: job.operations is the front, job.back the other side as it lies when turned over; axis x|y, pin_diameter, table_depth, pin_cut {rpm, feed, plunge, stepdown, ...}, optional pin_room, pin_cutter. stages: a board longer than the machine; axis, length (measured reach, ask for it), the pin fields, optional step, overlap. around: operations drawn flat with Y as the way around, wound on plan.bar {diameter, to, wall}. sides: plan.bar {width, height, wall, to} or {diameter, to} and plan.sides [{angle, operations}] with Y 0 at the middle and Z 0 on each side. relief: plan {picture, name, width, depth, tolerance_mm, tools [{number, sku, stickout_mm}], style grey|rounded, invert, round, smooth, detail, x, y}: makes a solid of the picture and runs run_model on it, which measures the result against the solid. save true with project, name (and board, picture) saves the steps as job series, only when nothing was found. Never sends anything to the machine. See docs/workshop.md.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job": {
+     "type": "object"
+    },
+    "save": {
+     "type": "boolean"
+    },
+    "project": {
+     "type": "string",
+     "maxLength": 60
+    },
+    "board": {
+     "type": "string",
+     "maxLength": 50
+    },
+    "name": {
+     "type": "string"
+    },
+    "picture": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "job"
+   ]
+  }
+ },
+ {
+  "name": "run_model",
+  "description": "Start the correction loop for a 3D model in the background: carve, post, review, validate, compare with the design, correct, repeat. Returns at once with an id. Give a plan (part, mode, stock, tolerance_mm, tools, setups) or a model_path. Poll model_status. A finished loop never authorizes machining.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan": {
+     "type": [
+      "object",
+      "string"
+     ]
+    },
+    "model_path": {
+     "type": "string"
+    },
+    "rounds": {
+     "type": "integer"
+    },
+    "coarse": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ {
+  "name": "model_status",
+  "description": "Rounds so far (findings, deviation), then when finished: answer (VALIDATED IN MODEL, NEEDS DECISION or NOT SOLVED), reason and the questions to put to the user with their choices. interrupted or stopped means no answer. Set stop to ask a running loop to stop.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "stop": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  }
+ },
+ {
+  "name": "review_nc",
+  "description": "mill-review submitted NC against machine.json and workshop checks, and check it for collisions in the backend whatever its length (validation_loop: groups with count, line ranges and advice; the same answer as run_job). If it says the check is still running, call again with the same program. Read status, errors and missing even when the call succeeds. A program may change cutter with T and M6: give every cutter in job.tools by its number in the program, {\"1\": {...}, \"2\": {...}}. Review, collision check and remaining stock then judge each line with the cutter that cuts it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string"
+    },
+    "job": {
+     "type": "object"
+    },
+    "synthetic": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "source"
+   ]
+  }
+ },
+ {
+  "name": "preview_live",
+  "description": "Review the job again and show it in the Millroom UI. The status always comes from this review. Preview cannot authorize machining.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job": {
+     "type": "object"
+    },
+    "source": {
+     "type": "string"
+    },
+    "synthetic": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "job"
+   ]
+  }
+ },
+ {
+  "name": "render_tests",
+  "description": "Run offline synthetic XYZ and rotary geometry checks. Inspect failed, readings and removed_delta. No machine release.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "cases": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "lua_events",
+  "description": "List MASSO Lua event filenames from the local map, and which of them the V6 beta does not have yet.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "draft_lua_app",
+  "description": "Write a Lua draft and syntax-check it: an action button (1-16) that reads the loaded file, the rectangle job generator, or your own text as kind custom. Never executed or installed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "action_button",
+      "rectangle_generator",
+      "custom"
+     ]
+    },
+    "button": {
+     "type": "integer"
+    },
+    "source": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "api": {
+     "type": "string",
+     "enum": [
+      "1.0",
+      "2.0"
+     ],
+     "description": "Without it the software in the machine profile decides"
+    }
+   }
+  }
+ },
+ {
+  "name": "lua_check",
+  "description": "Syntax-check Lua text and compare its M functions with Lua API 1.0 (v5 software, from 5.13) or 2.0 (V6): renamed, missing, changed and moving functions. Read findings and controller_note. Does not execute it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string"
+    },
+    "api": {
+     "type": "string",
+     "enum": [
+      "1.0",
+      "2.0"
+     ],
+     "description": "Without it the software in the machine profile decides"
+    }
+   },
+   "required": [
+    "source"
+   ]
+  }
+ },
+ {
+  "name": "read_doc",
+  "description": "Read one workshop document: docs/prompts.md, docs/workshop.md, docs/setup.md, docs/editor.md, docs/events.json, examples/setup.json, machine.json and a few more.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "path"
+   ]
+  }
+ },
+ {
+  "name": "job_series",
+  "description": "Programs that belong together on one board, named 088-01-name.nc, 088-02-name.nc in cutting order. Without job: lists the series and the next free number. With job (complete, with source for posted NC): saves it as a step in Millroom; a new series gets the next number, a new step the next place. turned x or y when the board is turned over around that axis before the step. replace true overwrites a saved step. Always give project (the thing being made, in the user's words, the same text for every board of it) and board (which piece this board is): the operator's list is grouped by them. Also give picture once per project: a .png or .jpg inside the project folder that shows the finished thing (a render or photo, not one program; each program gets its own picture by itself). number with project, board or picture and no job renames a saved series. Never sends anything to the machine.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job": {
+     "type": "object"
+    },
+    "number": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 999
+    },
+    "step": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 99
+    },
+    "name": {
+     "type": "string"
+    },
+    "project": {
+     "type": "string",
+     "maxLength": 60
+    },
+    "board": {
+     "type": "string",
+     "maxLength": 60
+    },
+    "picture": {
+     "type": "string"
+    },
+    "turned": {
+     "type": "string",
+     "enum": [
+      "x",
+      "y"
+     ]
+    },
+    "replace": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ {
+  "name": "run_job",
+  "description": "Start here for a part. One brief drafts documented NC, validates, mill-reviews and shows it live in Millroom. An example request ('make an example toolbox 300x150x100') gives a labelled synthetic job. Geometry in job is used as given; otherwise the brief must state it exactly. NEEDS INPUT names what to ask the user; pass earlier messages as history. validation_loop lists every collision with its NC line and advice: correct the job or NC and call run_job again until it says NO COLLISIONS FOUND. Set generator to lua for the rectangle groove generator. For several programs on the same board set job.series {number, step, name, turned}: earlier steps are taken as already cut out. turned x or y = the board was turned over around that axis before this step. See job_series. When the board is screwed down, set job.screws [{x, y, length}] and job.frame {middle_x, front_y} (how it lies on the QCW frame): cutter and screws are then kept out of the T-tracks and bearers. job.mount qcw_box puts a bar on the rotary axis in the box sunk into the table, along Y (docs/workshop.md).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "brief": {
+     "type": "string"
+    },
+    "job": {
+     "type": "object"
+    },
+    "history": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
+    "generator": {
+     "type": "string",
+     "enum": [
+      "python",
+      "lua"
+     ]
+    },
+    "model_path": {
+     "type": "string"
+    },
+    "model_stl": {
+     "type": "string"
+    },
+    "generate_model": {
+     "type": "boolean"
+    },
+    "synthetic": {
+     "type": "boolean"
+    },
+    "preview": {
+     "type": "boolean"
+    }
+   }
+  }
+ }
+]

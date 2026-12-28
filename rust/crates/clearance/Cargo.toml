@@ -1,0 +1,10 @@
+[package]
+name = "millroom-clearance"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-geom = { path = "../geom" }
+millroom-cutters = { path = "../cutters" }
+serde_json.workspace = true

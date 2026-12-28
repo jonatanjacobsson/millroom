@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Millroom · Part bench</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1115;color:#edf5f5;margin:0;font:14px/1.5 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:60px;border-bottom:1px solid #304049;padding:0 22px;gap:22px}
+header a{font-weight:750;letter-spacing:1px}a{color:#8ce5dc;text-decoration:none}
+header small{margin-left:auto;color:#ffc377}main{display:grid;grid-template-columns:235px minmax(0,1fr) 300px;min-height:calc(100dvh - 60px)}
+aside,section{padding:20px;min-width:0}aside{background:#111b21}section{display:flex;flex-direction:column;gap:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,2.1vw,36px);letter-spacing:-.7px}h2,small{font:600 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px}
+h2{color:#90a7b3;margin-bottom:12px}p{color:#9eb3bd}button,select{background:#19262e;color:inherit;font:inherit;border:1px solid #31434d;border-radius:6px;padding:8px 11px;cursor:pointer}
+button:hover,select:hover{border-color:#8ce5dc}button.active{background:#17433f;border-color:#56cbbd;color:#c5fff9}
+nav button{display:block;width:100%;margin-bottom:6px;text-align:left;background:transparent;border-color:transparent;padding:9px}
+nav span{display:block;font:12px/1.7 ui-monospace,monospace;color:#9eb3bd}nav h2{margin-top:19px}
+#scene{position:relative;min-height:400px;flex:1;background:radial-gradient(ellipse at 45% 45%,#283c46,#10191f);border-radius:8px;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%;touch-action:none}
+#scene span{position:absolute;left:15px;top:14px;pointer-events:none;color:#b8d2da;font:12px monospace}
+#legend{position:absolute;bottom:15px;left:18px;background:#0b1115dd;padding:7px 10px;border-radius:4px;pointer-events:none}
+input{width:100%;accent-color:#69d9c9}b{color:#a7ece2}hr{border:none;border-top:1px solid #2a3943;margin:18px 0}
+#stages button{display:block;width:100%;text-align:left;margin-bottom:6px}
+#numbers div{display:flex;justify-content:space-between;margin:6px 0;color:#9eb3bd;font-size:13px}
+#numbers strong{font:13px monospace;color:#e3edef}summary{cursor:pointer;color:#ffc377}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;color:#bbcad0;font:12px/1.5 monospace}
+#run{margin-left:auto;color:#9de9df}footer{justify-content:space-between}#stats{font:12px/1.6 monospace;color:#aec6ce}
+@media(min-width:1101px){main{height:calc(100dvh - 60px);min-height:0}aside,section{overflow:auto}#scene{min-height:280px}}
+#suite{color:#92e7d8}#summary{font:12px monospace;color:#c3d7dd}
+@media(max-width:1100px){main{grid-template-columns:200px minmax(0,1fr)}aside:last-child{grid-column:1/-1}#scene{height:56vh;flex:none}}
+@media(max-width:730px){main{display:block}nav{display:flex;overflow:auto;gap:6px}nav button{min-width:165px}nav h2{display:none}header{height:auto;padding:12px}aside,section{padding:12px}}
+</style>
+<header><a href="/">← MILLROOM</a><strong>Part bench</strong><button id="suite">Run suite</button><span id="summary"></span><a id="results" hidden download="millroom-bench.json">Results ↓</a><small>Blocked · Simulation only</small></header>
+<main>
+<aside><h2 id="count">Loading cases</h2><nav></nav></aside>
+<section>
+<div><h1 id="title">Part bench</h1><p id="subtitle"></p></div>
+<div class="row"><select id="mode"><option value="cut">Machined stock</option><option value="target">Design target</option><option value="error">Surface deviation</option></select>
+<label style="display:inline-flex;gap:5px;align-items:center;white-space:nowrap"><input id="edges" type="checkbox" checked> Edges</label><button id="iso">Isometric</button><button id="top">Top</button><button id="side">Side</button>
+<button id="run">Read full NC</button></div>
+<div id="scene"><canvas></canvas><span id="status">Preparing mesh…</span><div id="legend" hidden>Blue · overcut &nbsp; / &nbsp; Green · ±0.05 mm &nbsp; / &nbsp; Orange · excess</div></div>
+<footer><button id="blank">Blank</button><b id="stage"></b><button id="finish">Finished cut</button></footer>
+<input id="time" type="range" min="0" max="4" value="4" aria-label="Cut stage">
+<p id="stats"></p>
+</section>
+<aside><h2>Operations</h2><div id="stages"></div><hr>
+<h2>Inspection</h2><div id="numbers"></div><p id="limits"></p><hr>
+<a id="stl" hidden>Simulated STL ↓</a> <a id="download">Download blocked NC ↓</a>
+<details><summary>Mill-review · BLOCKED</summary><pre id="report"></pre></details>
+<pre id="source"></pre>
+</aside>
+</main>
+<script type="module" src="/bench.mjs"></script>
+</html>

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "millroom": {
+      "command": "${CLAUDE_PROJECT_DIR:-.}/scripts/millroom",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "MILLROOM_URL": "http://127.0.0.1:8765"
+      }
+    }
+  }
+}

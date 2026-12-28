@@ -1,0 +1,40 @@
+[
+ {
+  "name": "look",
+  "series": [
+   "viaduct-1",
+   "viaduct-2",
+   "viaduct-3"
+  ],
+  "at": "#series/90/3"
+ },
+ {
+  "name": "check",
+  "live": "plate-clamp",
+  "at": "#live",
+  "do": [
+   "press('Show me line')"
+  ]
+ },
+ {
+  "name": "guide",
+  "at": "#do/ready.zero/series/90/3",
+  "do": [
+   "document.querySelector('article button[data-yes]').click()"
+  ]
+ },
+ {
+  "name": "follow",
+  "at": "#series/90/3",
+  "wait": "/About .* left/.test(document.querySelector('.panel h2').textContent)",
+  "do": [
+   "press('Send')",
+   "new Promise((r)=>{const w=()=>[...document.querySelectorAll('.panel button')].find((b)=>b.textContent==='Send the file'&&!b.disabled)?r():setTimeout(w,200);w()})",
+   "press('Send the file')"
+  ],
+  "run": {
+   "progress": 46,
+   "clock": 30
+  }
+ }
+]

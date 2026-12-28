@@ -1,0 +1,5 @@
+# SQLite is C code. For the static musl build it is compiled with the system gcc: these flags keep glibc-only
+# functions out. The build commands run from the project root, so the file is here and not in rust/.
+[env]
+CC_x86_64_unknown_linux_musl = "gcc"
+CFLAGS_x86_64_unknown_linux_musl = "-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -DSQLITE_DISABLE_LFS"

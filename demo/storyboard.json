@@ -1,0 +1,983 @@
+{
+ "title": "Millroom demo, v3: from a sentence to the machine, step by step",
+ "size": [
+  1920,
+  1080
+ ],
+ "fps": 30,
+ "series": [
+  "viaduct-1",
+  "viaduct-2",
+  "viaduct-3"
+ ],
+ "ready": {
+  "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
+ },
+ "chat": [
+  {
+   "scene": "prompt",
+   "t": 0.8,
+   "kind": "user",
+   "key": "prompt",
+   "cps": 40
+  },
+  {
+   "scene": "round1",
+   "t": 0.3,
+   "kind": "asst",
+   "key": "asst1"
+  },
+  {
+   "scene": "round1",
+   "t": 1.2,
+   "kind": "tool",
+   "call": "c1"
+  },
+  {
+   "scene": "round1",
+   "t": 3.4,
+   "kind": "result",
+   "call": "c1"
+  },
+  {
+   "scene": "round1",
+   "t": 4.0,
+   "kind": "tool",
+   "call": "c1p",
+   "compact": true
+  },
+  {
+   "scene": "round1",
+   "t": 5.2,
+   "kind": "result",
+   "call": "c1p"
+  },
+  {
+   "scene": "round1",
+   "t": 5.8,
+   "kind": "asst",
+   "key": "asst1b",
+   "after": "c1",
+   "cps": 60
+  },
+  {
+   "scene": "fix",
+   "t": 0.2,
+   "kind": "asst",
+   "key": "asst2",
+   "cps": 60
+  },
+  {
+   "scene": "fix",
+   "t": 0.8,
+   "kind": "tool",
+   "call": "c2"
+  },
+  {
+   "scene": "fix",
+   "t": 5.0,
+   "kind": "result",
+   "call": "c2"
+  },
+  {
+   "scene": "fix",
+   "t": 6.2,
+   "kind": "diff",
+   "call": "c2"
+  },
+  {
+   "scene": "fix",
+   "t": 9.0,
+   "kind": "asst",
+   "key": "asst3",
+   "after": "c2",
+   "cps": 60
+  }
+ ],
+ "poster": {
+  "scene": "collide",
+  "t": 6.4
+ },
+ "scenes": [
+  {
+   "id": "open",
+   "dur": 4.5,
+   "frame": "app",
+   "trans": 0.01,
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 250,
+     "cy": 430,
+     "z": 1.5,
+     "dur": 0.01
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.2,
+     "dur": 4.1,
+     "do": "orbit",
+     "host": true,
+     "sel": ".stage canvas",
+     "dx": 300,
+     "dy": 25
+    }
+   ],
+   "card": {
+    "kind": "title",
+    "t0": 0.2,
+    "t1": 4.1,
+    "lines": [
+     {
+      "tag": "h1",
+      "key": "title.h1"
+     },
+     {
+      "tag": "h2",
+      "key": "title.sub"
+     },
+     {
+      "tag": "div",
+      "cls": "tag",
+      "key": "title.tag"
+     }
+    ]
+   },
+   "caps": [
+    {
+     "t0": 0.9,
+     "t1": 4.3,
+     "key": "cap.open"
+    }
+   ]
+  },
+  {
+   "id": "prompt",
+   "dur": 8.5,
+   "frame": "app",
+   "layers": {
+    "chat": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 1,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "actions": [
+    {
+     "t": 1.5,
+     "do": "click",
+     "sel": ".name"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 8.3,
+     "key": "cap.prompt"
+    }
+   ]
+  },
+  {
+   "id": "round1",
+   "dur": 12,
+   "frame": "app",
+   "layers": {
+    "chat": {
+     "x": 0,
+     "o": 1
+    },
+    "app": {
+     "x": 880,
+     "y": 226,
+     "s": 0.53,
+     "o": 1,
+     "r": 14
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "actions": [
+    {
+     "t": 1.2,
+     "do": "mcp",
+     "host": true,
+     "id": "c1",
+     "tool": "draft_nc",
+     "job": "plate-clamp",
+     "jobBrief": "job.brief",
+     "readyAt": 3.4
+    },
+    {
+     "t": 4.0,
+     "do": "mcp",
+     "host": true,
+     "id": "c1p",
+     "tool": "preview_live",
+     "job": "plate-clamp",
+     "jobBrief": "job.brief",
+     "readyAt": 5.2
+    },
+    {
+     "t": 5.2,
+     "do": "wait",
+     "host": true,
+     "js": "/3 things to fix/.test(document.querySelector('.panel').textContent)&&!document.querySelector('.panel progress')",
+     "max": 60,
+     "required": true
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.4,
+     "t1": 4.6,
+     "key": "cap.r1a"
+    },
+    {
+     "t0": 5.8,
+     "t1": 11.8,
+     "key": "cap.r1b",
+     "vars": "c1"
+    }
+   ]
+  },
+  {
+   "id": "collide",
+   "dur": 13,
+   "frame": "app",
+   "trans": 0.8,
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    },
+    {
+     "t": 2.2,
+     "sel": ".panel",
+     "pad": 10,
+     "maxz": 1.9,
+     "dur": 1.1
+    },
+    {
+     "t": 5.6,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    },
+    {
+     "t": 12.8,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.9
+    }
+   ],
+   "pointer": [
+    {
+     "t": 1.6,
+     "sel": ".panel section h3"
+    },
+    {
+     "t": 3.8,
+     "sel": ".panel section button",
+     "text": "Show me line",
+     "click": true
+    },
+    {
+     "t": 6.6,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "sideView"
+    },
+    {
+     "t": 9.6,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "topView"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.4,
+     "t1": 3.5,
+     "key": "cap.c1a"
+    },
+    {
+     "t0": 3.9,
+     "t1": 6.6,
+     "key": "cap.c1b"
+    },
+    {
+     "t0": 7.0,
+     "t1": 9.5,
+     "key": "cap.c1c"
+    },
+    {
+     "t0": 9.9,
+     "t1": 12.8,
+     "key": "cap.c1d"
+    }
+   ]
+  },
+  {
+   "id": "fix",
+   "dur": 14,
+   "frame": "app",
+   "trans": 0.8,
+   "layers": {
+    "chat": {
+     "x": 0,
+     "o": 1
+    },
+    "app": {
+     "x": 880,
+     "y": 226,
+     "s": 0.53,
+     "o": 1,
+     "r": 14
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.8,
+     "do": "mcp",
+     "host": true,
+     "id": "c2",
+     "tool": "run_job",
+     "job": "plate-clamp",
+     "jobBrief": "job.brief",
+     "readyAt": 5.0
+    },
+    {
+     "t": 5.0,
+     "do": "wait",
+     "host": true,
+     "js": "/Nothing to fix/.test(document.querySelector('.panel').textContent)&&!document.querySelector('.panel progress')",
+     "max": 90,
+     "required": true
+    }
+   ],
+   "caps": [
+    {
+     "t0": 5.4,
+     "t1": 9.3,
+     "key": "cap.fix1",
+     "vars": "c2"
+    },
+    {
+     "t0": 9.7,
+     "t1": 13.8,
+     "key": "cap.fix2"
+    }
+   ]
+  },
+  {
+   "id": "round2",
+   "dur": 13,
+   "frame": "app",
+   "trans": 0.8,
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    },
+    {
+     "t": 2.0,
+     "sel": ".panel",
+     "pad": 10,
+     "maxz": 1.9,
+     "dur": 1.1
+    },
+    {
+     "t": 4.8,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.9
+    },
+    {
+     "t": 7.6,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.0
+    },
+    {
+     "t": 12.8,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.9
+    }
+   ],
+   "pointer": [
+    {
+     "t": 1.6,
+     "sel": ".panel h2"
+    },
+    {
+     "t": 5.0,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "sideView"
+    }
+   ],
+   "actions": [
+    {
+     "t": 5.9,
+     "do": "scrub",
+     "sel": ".track input",
+     "from": 0,
+     "to": 0.853,
+     "dur": 3.4
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.4,
+     "t1": 4.4,
+     "key": "cap.fix3"
+    },
+    {
+     "t0": 4.8,
+     "t1": 8.8,
+     "key": "cap.r2a"
+    },
+    {
+     "t0": 9.2,
+     "t1": 12.8,
+     "key": "cap.r2c",
+     "vars": "c2"
+    }
+   ]
+  },
+  {
+   "id": "stock",
+   "dur": 7,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 4.6,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.9,
+     "sel": "nav.steps button",
+     "text": "Look",
+     "click": true
+    },
+    {
+     "t": 2.0,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "pathView"
+    },
+    {
+     "t": 3.0,
+     "sel": ".panel button",
+     "text": "Show it finished",
+     "click": true
+    }
+   ],
+   "actions": [
+    {
+     "t": 4.4,
+     "dur": 2.4,
+     "do": "orbit",
+     "host": true,
+     "sel": ".stage canvas",
+     "dx": 240,
+     "dy": 0
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 6.8,
+     "key": "cap.stock"
+    }
+   ]
+  },
+  {
+   "id": "series",
+   "dur": 12.5,
+   "frame": "app",
+   "trans": 0.8,
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0.8,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.8
+    },
+    {
+     "t": 4.6,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    },
+    {
+     "t": 12.3,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 1.0
+    }
+   ],
+   "pointer": [
+    {
+     "t": 1.6,
+     "sel": "nav[aria-label='Job series'] button",
+     "text": "02"
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.1,
+     "do": "eval",
+     "js": "location.hash='series/90/3'"
+    },
+    {
+     "t": 0.5,
+     "do": "wait",
+     "host": true,
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/600/.test(document.querySelector('.panel').textContent)&&/20 min/.test(document.querySelector('.panel').textContent)",
+     "max": 60,
+     "required": true
+    },
+    {
+     "t": 3.4,
+     "do": "scrub",
+     "sel": ".track input",
+     "from": 0,
+     "to": 1,
+     "dur": 7.6
+    }
+   ],
+   "badges": [
+    {
+     "t0": 4.6,
+     "t1": 11.2,
+     "y": 130,
+     "key": "badge.fast"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 4.6,
+     "key": "cap.ser0"
+    },
+    {
+     "t0": 5.0,
+     "t1": 12.2,
+     "key": "cap.ser1"
+    }
+   ]
+  },
+  {
+   "id": "guide",
+   "dur": 9.5,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.9,
+     "sel": "nav.steps button",
+     "text": "Get ready",
+     "click": true
+    },
+    {
+     "t": 3.2,
+     "sel": ".panel .task",
+     "nth": 2,
+     "click": true
+    },
+    {
+     "t": 5.6,
+     "sel": "article button[data-yes]",
+     "click": true
+    },
+    {
+     "t": 7.6,
+     "sel": "article button[data-yes]",
+     "click": true
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 3.4,
+     "key": "cap.f8"
+    },
+    {
+     "t0": 3.8,
+     "t1": 9.3,
+     "key": "cap.f7"
+    }
+   ]
+  },
+  {
+   "id": "send",
+   "dur": 9,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.9,
+     "sel": "nav.steps button",
+     "text": "Send",
+     "click": true
+    },
+    {
+     "t": 4.6,
+     "sel": ".panel button",
+     "text": "Send the file",
+     "click": true
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.1,
+     "do": "machine",
+     "host": true,
+     "set": {
+      "connected": true
+     }
+    },
+    {
+     "t": 0.3,
+     "do": "wait",
+     "host": true,
+     "js": "/Machine connected/.test(document.querySelector('.badge').textContent)",
+     "max": 30,
+     "required": true
+    },
+    {
+     "t": 5.2,
+     "do": "wait",
+     "host": true,
+     "js": "/The file is on the machine/.test(document.querySelector('.panel').textContent)",
+     "max": 30,
+     "required": true
+    }
+   ],
+   "badges": [
+    {
+     "t0": 0.4,
+     "t1": 8.9,
+     "key": "badge.sim"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 4.8,
+     "key": "cap.send1"
+    },
+    {
+     "t0": 5.4,
+     "t1": 8.8,
+     "key": "cap.send2"
+    }
+   ]
+  },
+  {
+   "id": "follow",
+   "dur": 10,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    },
+    {
+     "t": 5.0,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    },
+    {
+     "t": 9.8,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.9
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.9,
+     "sel": ".panel button",
+     "text": "Follow the cut",
+     "click": true
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.1,
+     "do": "machine",
+     "host": true,
+     "set": {
+      "run": {
+       "progress": 46,
+       "clock": 30
+      }
+     }
+    },
+    {
+     "t": 1.4,
+     "do": "wait",
+     "host": true,
+     "js": "/About .* left/.test(document.querySelector('.panel h2').textContent)",
+     "max": 30,
+     "required": true
+    }
+   ],
+   "badges": [
+    {
+     "t0": 0,
+     "t1": 3.7,
+     "key": "badge.sim"
+    },
+    {
+     "t0": 4.4,
+     "t1": 8.8,
+     "y": 130,
+     "key": "badge.sim"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 5.0,
+     "key": "cap.fol1"
+    },
+    {
+     "t0": 5.4,
+     "t1": 9.8,
+     "key": "cap.fol2"
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "dur": 5,
+   "trans": 0.8,
+   "band": false,
+   "card": {
+    "kind": "end",
+    "t0": 0.3,
+    "t1": 6.2,
+    "lines": [
+     {
+      "tag": "h2",
+      "key": "end.h"
+     },
+     {
+      "tag": "p",
+      "key": "end.p"
+     },
+     {
+      "tag": "div",
+      "cls": "tag",
+      "key": "end.tag"
+     },
+     {
+      "tag": "p",
+      "key": "end.s"
+     }
+    ]
+   }
+  }
+ ],
+ "short": [
+  {
+   "scene": "prompt",
+   "from": 4.5,
+   "to": 7.0
+  },
+  {
+   "scene": "collide",
+   "from": 5.6,
+   "to": 8.6
+  },
+  {
+   "scene": "fix",
+   "from": 9.6,
+   "to": 12.2
+  },
+  {
+   "scene": "round2",
+   "from": 7.8,
+   "to": 10.6
+  },
+  {
+   "scene": "series",
+   "from": 4.6,
+   "to": 8.6
+  },
+  {
+   "scene": "guide",
+   "from": 4.0,
+   "to": 6.4
+  },
+  {
+   "scene": "follow",
+   "from": 3.0,
+   "to": 5.8
+  }
+ ],
+ "gif": {
+  "width": 800,
+  "fps": 8,
+  "segments": [
+   {
+    "scene": "prompt",
+    "from": 3.5,
+    "to": 7.0
+   },
+   {
+    "scene": "round1",
+    "from": 6.0,
+    "to": 9.0
+   },
+   {
+    "scene": "collide",
+    "from": 1.0,
+    "to": 8.6
+   },
+   {
+    "scene": "fix",
+    "from": 8.6,
+    "to": 11.6
+   },
+   {
+    "scene": "round2",
+    "from": 6.0,
+    "to": 10.6
+   },
+   {
+    "scene": "series",
+    "from": 4.8,
+    "to": 11.0
+   },
+   {
+    "scene": "guide",
+    "from": 2.6,
+    "to": 6.6
+   },
+   {
+    "scene": "send",
+    "from": 3.6,
+    "to": 6.8
+   },
+   {
+    "scene": "follow",
+    "from": 1.8,
+    "to": 6.4
+   }
+  ]
+ }
+}

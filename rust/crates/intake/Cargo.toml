@@ -1,0 +1,13 @@
+[package]
+name = "millroom-intake"
+description = "Plain-language part intake: brief to labeled spec to exact job, or NEEDS INPUT"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-draft = { path = "../draft" }
+millroom-py = { path = "../py" }
+serde_json.workspace = true
+# The patterns look ahead and behind, as in Python.
+fancy-regex = "0.22"

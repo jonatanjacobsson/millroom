@@ -1,0 +1,10 @@
+[package]
+name = "millroom-cutters"
+description = "What a cutter looks like: from its name and sizes to the outline that every calculation uses"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+millroom-geom = { path = "../geom" }
+serde_json.workspace = true

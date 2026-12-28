@@ -1,0 +1,60 @@
+:root {
+  /* Dark is the default for everyone, whatever the system says. Light is chosen under More (lib/theme.svelte.js). */
+  color-scheme: dark;
+  --ground: #0a1214; --bg: #111c20; --field: #18272c; --stage: #060d10;
+  --ink: #e8f0f1; --dim: #a5b8bd; --line: #2b3e44; --edge: #67828a;
+  --main: #63cdd8; --go: #63cdd8; --on-go: #04191d; --tint: #14343a; --was: #35727a;
+  --warn: #ffbe73; --warn-bg: #38260f; --fault: #a9743f;
+  --ok: #62d493; --ok-bg: #11301f; --yes: #1b7a45; --bad: #ff8a7a; --bad-bg: #3b1a16;
+  --focus: #ffa733; --shadow: rgb(0 0 0 / 0.6);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground: #eef1f0; --bg: #fff; --field: #fff;
+  --ink: #18262c; --dim: #52636a; --line: #d0d9d9; --edge: #74898c;
+  --main: #0b6470; --go: #0b6470; --on-go: #fff; --tint: #e0f0f1; --was: #8dbcc1;
+  --warn: #8f4500; --warn-bg: #fff0de; --fault: #c98b4b;
+  --ok: #14693a; --ok-bg: #e6f5ec; --yes: #177a43; --bad: #a3260d; --bad-bg: #fdebe7;
+  --focus: #c26500; --shadow: rgb(24 38 44 / 0.2);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
+#app { display: flex; flex-direction: column; height: 100dvh; }
+@media (max-width: 900px) { #app { height: auto; min-height: 100dvh; } }
+a { color: var(--main); }
+h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+h2:focus { outline: none; }
+h3 { margin: 18px 0 6px; font-size: 18px; }
+h4 { margin: 12px 0 4px; font-size: 15px; color: var(--dim); }
+p { margin: 8px 0; overflow-wrap: anywhere; }
+small, .dim { color: var(--dim); font-size: 15px; }
+.warn { color: var(--warn); }
+button, select, .button { min-height: 44px; max-width: 100%; padding: 9px 15px; border: 1px solid var(--edge); border-radius: 9px; background: var(--field); color: inherit; font: inherit; }
+button, .button { font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.button { display: inline-flex; align-items: center; text-decoration: none; }
+button:hover, .button:hover { border-color: var(--main); }
+button:disabled { opacity: 0.5; cursor: default; }
+button[aria-pressed="true"], button[aria-current="true"] { background: var(--tint); border-color: var(--main); }
+.go { background: var(--go); border-color: var(--go); color: var(--on-go); }
+.plain { padding: 4px 0; border: 0; background: none; color: var(--main); text-align: left; text-decoration: underline; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+/* A real file input, kept for the keyboard, under a label that looks like a button. */
+.pick { position: relative; overflow: hidden; }
+.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+input { accent-color: var(--main); }
+input:not([type="range"], [type="checkbox"], [type="file"]), textarea { display: block; width: 100%; min-height: 44px; padding: 9px; border: 1px solid var(--edge); border-radius: 9px; background: var(--field); color: inherit; font: inherit; }
+label > select { display: block; width: 100%; }
+.fields label { display: block; margin-bottom: 12px; font-size: 15px; font-weight: 600; }
+.fields abbr { margin-left: 4px; color: var(--dim); font: 600 12px ui-monospace, monospace; }
+.fields :is(input, select, textarea) { font-size: 16px; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 14px; align-items: end; }
+summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 600; }
+details { border-top: 1px solid var(--line); }
+progress { width: 100%; height: 12px; accent-color: var(--main); }
+.state { margin: 12px 0; padding: 10px 14px; border-radius: 9px; background: var(--warn-bg); }
+.state > b { display: block; color: var(--warn); }
+.state.calm { background: var(--tint); }
+.state.calm > b { color: var(--main); }
+:is(button, .button, input, select, textarea, a, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
