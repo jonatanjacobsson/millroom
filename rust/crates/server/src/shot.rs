@@ -20,6 +20,10 @@ fn io(e: std::io::Error) -> PyError {
     PyError::new(Kind::Os, os_text(&e))
 }
 
+/// The first start of a browser on a slow or busy computer takes this long. One that has ended gets START_S only.
+const SLOW_START_S: u64 = 45;
+const START_S: u64 = 8;
+
 struct Browser(Child);
 
 impl Drop for Browser {
@@ -149,16 +153,17 @@ pub fn capture(url: &str, dest: &Path, browser: &Path, wait: f64, expect_title: 
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| os_error(&e, browser))?;
-    let _browser = Browser(child);
+    let mut browser = Browser(child);
     let list = parse(&format!("http://127.0.0.1:{port}/json/list"), "http").ok_or("DevTools address")?;
-    let end = Instant::now() + Duration::from_secs(8);
+    let started = Instant::now();
     let socket = loop {
         let pages = request(&list, None, Duration::from_secs(2), "1.1").ok().and_then(|(_, raw)| loads(&raw).ok());
         let page = pages.as_ref().and_then(Value::as_array).and_then(|p| p.iter().find(|p| p["type"] == "page"));
         if let Some(url) = page.and_then(|p| get_true(p, "webSocketDebuggerUrl")) {
             break str(url);
         }
-        if Instant::now() > end {
+        let longest = if matches!(browser.0.try_wait(), Ok(None)) { SLOW_START_S } else { START_S };
+        if started.elapsed().as_secs() >= longest {
             return value("Headless Millroom page did not start");
         }
         std::thread::sleep(Duration::from_millis(150));
