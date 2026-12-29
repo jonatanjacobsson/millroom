@@ -37,7 +37,7 @@
 | Mac, Intel and Apple | `Millroom-0.1.0-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
 | Linux x86-64 | `Millroom-0.1.0-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
 
-The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The Windows file has been tried with Wine and the Mac file on an Intel Mac with macOS 13, not yet on a Windows computer or an Apple processor.
+The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The files have been started on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, where an agent made a part in each. Those are test computers: nobody has yet clicked through the warnings above on a home computer with them.
 
 The same file is the server and the MCP server too: `millroom serve` and `millroom mcp`.
 
