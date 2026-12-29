@@ -65,12 +65,12 @@ function buildStand(m, out, d, [front, back]) {
         out.add("anodised", m.slabY(plate, Math.min(a, b), Math.max(a, b), 0.5));
         // two through bolts, with a spacer between plate and leg
         for (const [p, u] of [[at(d.standBoltHigh), d.standBoltHigh], [d.standBoltLowOut, d.standBoltLow]]) {
-          out.add("steel", out1(m.rod(-(plateY - h), 0.05, 9, 20), p, u), out1(m.rod(0, 1.6, 9, 20), p, u));
-          out.add("bolt", out1(m.slab(hex, 1.6, 7.5, 0.5), p, u));
+          out.add("steel", out1(m.turned([[h - plateY, 9], [1.6, 9], [1.6, 0]], 12), p, u));
+          out.add("bolt", out1(m.slab(hex, 1.6, 7.5), p, u));
         }
       }
       // the screws that hold the brace, through the leg from outside
-      for (const k of [-14, 14]) bolt(m, out, (g) => (way < 0 ? m.toY(g.rotateZ(PI)) : m.toY(g)).translate(x + s * at(d.standBrace + k), y + way * h, d.lift - d.standBrace - k), 5, 4);
+      for (const k of [-14, 14]) out.add("screw", (way < 0 ? m.toY(m.turned([[0, 5], [4, 5], [4, 0]], 12).rotateZ(PI)) : m.toY(m.turned([[0, 5], [4, 5], [4, 0]], 12))).translate(x + s * at(d.standBrace + k), y + way * h, d.lift - d.standBrace - k));
     }
     const b = d.standBraceW / 2;
     out.add("anodised", m.slabY(m.rect(-b, -b, b, b), front + h, back - h, 1).rotateY(s * -turn).translate(x + s * at(d.standBrace), 0, d.lift - d.standBrace));

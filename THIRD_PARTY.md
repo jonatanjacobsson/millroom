@@ -13,6 +13,9 @@ Millroom itself is under the [MIT licence](LICENSE). These parts are not, and ke
 | Rust crates | MIT, Apache-2.0, Zlib, 0BSD or Unlicense, some with Unicode-3.0 data | `rust/Cargo.lock` lists them, `RUST_LICENSES.txt` in the release file has their texts |
 | WebView2 loader, by Microsoft | BSD-3-Clause, text below | `WebView2Loader.dll`, packed into the Windows program |
 | Open CASCADE through `occt-wasm` | LGPL 2.1 with the OCCT exception | Only when you build `rust/cad` yourself. Not in the release files |
+| Onefinity Journeyman model, by Anon E. Moose | [GrabCAD](https://grabcad.com/library/onefinity-journeyman-1), non-commercial use with the maker named. Its own text: "free to used and share" | `models/journeyman.step`, `models/reference.stl`, `web/reference.bin` |
+| Onefinity Elite Journeyman model, by michael lawrence after Anon E. Moose | [GrabCAD](https://grabcad.com/library/onefinity_elite_journeyman-1), non-commercial use with the maker named | `models/elite.stl`, `web/elite.bin` |
+| CNCTOPBAOS K11 rotary unit model, by Cody Bergeron | [GrabCAD](https://grabcad.com/library/cnctopbaos-k11-100mm-4th-axis-assembly-v4-1), non-commercial use with the maker named | `models/k11-rotary.step`. Not in the release files |
 | Onefinity Elite test files, by OnefinityCNC | CC BY-SA, as stated where they were published | `examples/open-gcode/onefinity-elite-test/` |
 | Spoilboard dog holes, by Brian Topping | Apache-2.0 | `examples/open-gcode/onefinity-spoilboard-dog/` |
 | Spindle programs, by Carl Slater | GPL-2.0 | `examples/open-gcode/masso-gcode/` |
@@ -21,7 +24,7 @@ Millroom itself is under the [MIT licence](LICENSE). These parts are not, and ke
 
 The G-code samples are test files. Their sources are in `examples/open-gcode/README.md`.
 
-Sizes and facts in `research/` come from the pages named there. The 3D machine is drawn by this project. MASSO, Onefinity and Makita are names of their owners.
+Sizes and facts in `research/` come from the pages named there. The 3D machine, its Makita router and the rotary unit are drawn by this project. `web/elite.bin` and `web/reference.bin` are in the release files too, for the collision scan. To sell Millroom, ask the makers of those models first or leave them out. MASSO, Onefinity and Makita are names of their owners.
 
 ## WebView2 loader
 

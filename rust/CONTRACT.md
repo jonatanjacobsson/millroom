@@ -46,7 +46,7 @@ Rust is the only engine. `millroom serve` refuses to start with another `MILLROO
 
 Build from the project root: `cargo build --release --target x86_64-unknown-linux-musl --manifest-path rust/Cargo.toml`. The binary is `rust/target/x86_64-unknown-linux-musl/release/millroom-core`.
 
-the server has no FreeCAD. It computes review and remaining stock with this binary. `scripts/deploy_millroom.sh` accepts the binary path above and installs it executable at the same path under /opt/millroom; ship it with `scripts/rust_core.py`, `scripts/cad_stock.py` and `scripts/masso_trace.py`.
+the server has no FreeCAD. It computes review and remaining stock with this binary. `scripts/deploy_millroom.sh` puts it in the image of the container.
 
 Review and simulation cannot authorize machining.
 

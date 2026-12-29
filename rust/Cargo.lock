@@ -1317,7 +1317,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-cam"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "i_overlay",
  "millroom-cutters",
@@ -1330,7 +1330,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-carve"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-geom",
  "serde",
@@ -1339,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-clearance"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-cutters",
  "millroom-geom",
@@ -1348,7 +1348,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-cam",
  "millroom-carve",
@@ -1362,7 +1362,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-cutters"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-geom",
  "serde_json",
@@ -1370,14 +1370,14 @@ dependencies = [
 
 [[package]]
 name = "millroom-dexel"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-geom",
 ]
 
 [[package]]
 name = "millroom-draft"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-cam",
  "millroom-py",
@@ -1387,21 +1387,21 @@ dependencies = [
 
 [[package]]
 name = "millroom-geom"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "millroom-heightfield"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-geom",
 ]
 
 [[package]]
 name = "millroom-inspect"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-py",
  "regex",
@@ -1410,7 +1410,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-intake"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fancy-regex",
  "millroom-draft",
@@ -1420,7 +1420,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-job-diplomat"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-py",
  "serde_json",
@@ -1428,7 +1428,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-job-plates"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-py",
  "serde_json",
@@ -1436,7 +1436,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-job-tops"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-model",
  "millroom-py",
@@ -1459,7 +1459,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-masso"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "millroom-py",
@@ -1469,7 +1469,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-model"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "flate2",
  "millroom-cutters",
@@ -1481,7 +1481,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-playbook"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-draft",
  "millroom-py",
@@ -1490,7 +1490,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-py"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "millroom-review",
@@ -1501,21 +1501,21 @@ dependencies = [
 
 [[package]]
 name = "millroom-replay"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-geom",
 ]
 
 [[package]]
 name = "millroom-review"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "millroom-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "flate2",
@@ -1549,7 +1549,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-stock"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "i_overlay",
  "i_triangle",
@@ -1563,7 +1563,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-validate"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "millroom-cutters",
  "millroom-geom",
@@ -1574,7 +1574,7 @@ dependencies = [
 
 [[package]]
 name = "millroom-window"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "muda",
  "png",

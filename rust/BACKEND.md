@@ -265,6 +265,8 @@ The live service is the server (`millroom`), application in `/opt/millroom`, sta
 
 Programs of half a million lines so need a guest with 4 GB. With less, Linux may stop the service in the middle of a review. Ordinary programs need far less.
 
+Done on 2026-12-23. Since 2026-12-29 the server is a container instead (docs/workshop.md, The workshop server), so the steps below are history.
+
 1. Allow these programs in `scripts/deploy_millroom.sh`, with mode 0755 as for `millroom-core`. The front-end session owns that file now.
    - `rust/target/x86_64-unknown-linux-musl/release/millroom`
    - `rust/cad/target/x86_64-unknown-linux-musl/release/millroom-cad`, to be placed beside `millroom`, or anywhere with `MILLROOM_CAD` in the drop-in of step 6

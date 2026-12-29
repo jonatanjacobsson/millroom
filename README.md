@@ -33,9 +33,9 @@
 
 | Computer | File | The first time |
 | --- | --- | --- |
-| Windows | `Millroom-0.1.0-windows.zip` | "Windows protected your PC": press **More info**, then **Run anyway** |
-| Mac, Intel and Apple | `Millroom-0.1.0-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
-| Linux x86-64 | `Millroom-0.1.0-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
+| Windows | `Millroom-0.1.1-windows.zip` | "Windows protected your PC": press **More info**, then **Run anyway** |
+| Mac, Intel and Apple | `Millroom-0.1.1-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
+| Linux x86-64 | `Millroom-0.1.1-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
 
 The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The files have been started on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, where an agent made a part in each. Those are test computers: nobody has yet clicked through the warnings above on a home computer with them.
 
@@ -44,14 +44,14 @@ The same file is the server and the MCP server too: `millroom serve` and `millro
 **Or in Docker,** on a server or a computer that should have nothing installed:
 
 ```bash
-curl -LO https://github.com/jonatanjacobsson/millroom/releases/download/v0.1.0/compose.yaml
+curl -LO https://github.com/jonatanjacobsson/millroom/releases/download/v0.1.1/compose.yaml
 ```
 
 ```bash
 docker compose up -d
 ```
 
-Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.0-docker-amd64.tar.gz`.
+Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.1-docker-amd64.tar.gz`.
 
 **There is no login**, so the page is open to this computer only. `compose.yaml` says what to change to reach it from others. The container and a real controller have not been tried together: if it does not connect over UDP on Linux, use `network_mode: host`.
 
@@ -182,6 +182,6 @@ node --test tests/*.mjs
 
 ## Licence
 
-[MIT](LICENSE) for the code of this project. Parts by others keep their own licences, see [THIRD_PARTY.md](THIRD_PARTY.md). That includes the G-code samples in `examples/open-gcode/`, some of which are GPL-2.0 and CC BY-SA.
+[MIT](LICENSE) for the code of this project. Parts by others keep their own licences, see [THIRD_PARTY.md](THIRD_PARTY.md). That includes the machine models from GrabCAD, which are for non-commercial use, and the G-code samples in `examples/open-gcode/`, some of which are GPL-2.0 and CC BY-SA.
 
 Parts by others are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Millroom is not made or approved by Onefinity, MASSO or Makita.

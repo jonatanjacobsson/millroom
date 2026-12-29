@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Millroom layout proposals</title>
+<style>
+:root{--ink:#18262c;--soft:#58686e;--line:#d5dcdc;--paper:#fff;--ground:#eef1f0;--main:#0b6470;--tint:#e0f0f1;--wood:#dba762;--warn:#9a4a00;--warnbg:#fff0de}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#dfe4e3;color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+button{min-height:44px;padding:9px 16px;border:1px solid #aab8b9;border-radius:9px;background:#fff;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+button:hover{border-color:var(--main)}button:focus-visible{outline:3px solid #e07a00;outline-offset:2px}
+.go{background:var(--main);border-color:var(--main);color:#fff}
+h1,h2,h3,p{margin:0}h2{font-size:27px;line-height:1.15}h3{font-size:17px}
+.soft{color:var(--soft);font-size:15px}
+#pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 18px;background:var(--ink);color:#fff}
+#pick h1{font-size:16px;margin-right:8px}#pick button{color:var(--ink)}#pick button[aria-pressed=true]{background:var(--wood);border-color:var(--wood)}
+#pick span{flex:1}
+#why{padding:10px 18px;max-width:1000px}
+#frame{container-type:inline-size;width:min(1280px,calc(100% - 24px));height:clamp(520px,calc(100vh - 130px),760px);margin:0 auto 24px;overflow:hidden;border:1px solid #b8c3c3;border-radius:14px;background:var(--ground)}
+#frame.phone{width:375px;max-width:100%;height:780px;border:8px solid var(--ink);border-radius:32px}
+.app{height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line)}
+.top b{font-size:19px}.top i{flex:1}
+.link{font-size:14px;font-weight:600;color:var(--soft)}.link::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:9px;background:var(--main)}
+.pic{display:block;width:100%;height:100%;background:#cfdcdd}
+.stack{display:grid;gap:13px;align-content:start}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.facts b{display:block;font-size:19px}
+.state{padding:10px 13px;border-radius:9px;background:var(--warnbg);color:var(--warn);font-weight:700}
+.state.man{background:var(--tint);color:#0a4d57}.state small{display:block;font-weight:400;font-size:15px;color:var(--ink)}
+.fix{padding:13px;border:1px solid #e2b27c;border-radius:9px;background:#fff}
+details{border-top:1px solid var(--line);padding-top:9px}summary{min-height:32px;font-weight:600;cursor:pointer}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.opts button{padding:15px;text-align:left}.opts small{display:block;font-weight:400;color:var(--soft)}
+label{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:#fff}label input{width:21px;height:21px;accent-color:var(--main)}
+progress{width:100%;height:12px;accent-color:var(--main)}
+/* A */
+.steps{display:flex;gap:4px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}
+.steps button{flex:1;padding:6px 4px;border:0;border-bottom:4px solid var(--line);border-radius:0;font-size:15px;color:var(--soft)}
+.steps [aria-current]{border-color:var(--main);color:var(--ink)}.steps .was{border-color:#8dbcc1}
+.a{flex:1;min-height:0;display:grid;grid-template-columns:1.35fr 1fr}.a.solo{display:block;max-width:760px;width:100%;margin:auto}.a .card{overflow:auto;padding:26px;background:#fff}.a.solo .card{flex:none;border-radius:14px}
+/* B */
+.b{position:relative;flex:1;min-height:0}.b .float{position:absolute;left:20px;bottom:20px;width:min(430px,calc(100% - 40px));max-height:calc(100% - 100px);overflow:auto;padding:20px;border-radius:16px;background:#fff;box-shadow:0 6px 26px #18262c33}
+.b .dock{position:absolute;top:14px;left:20px;right:20px;display:flex;flex-wrap:wrap;gap:6px}.b .dock button{border-radius:30px;font-size:15px}.b .dock [aria-current]{background:var(--ink);color:#fff}
+/* C */
+.c{flex:1;min-height:0;display:grid;grid-template-columns:230px 1fr}.c nav{padding:16px 12px;background:#fff;border-right:1px solid var(--line)}
+.c nav button{display:block;width:100%;margin-top:6px;border:0;text-align:left}.c nav [aria-current]{background:var(--tint)}.c nav small{display:block;font-weight:400;color:var(--soft)}
+.c main{overflow:auto;padding:20px}.hero{display:grid;grid-template-columns:1fr 1.2fr;gap:20px;margin-bottom:14px}.hero .pic{height:210px;border-radius:12px}
+.task{margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:#fff}.task>button{display:flex;width:100%;gap:12px;border:0;background:none;text-align:left}.task>button span{flex:1}.task>button em{font-style:normal;font-weight:400;color:var(--soft)}.task>button em.hot{color:var(--warn);font-weight:700}.task>div{padding:6px 16px 18px}
+.short{display:none}
+@container (max-width:700px){
+ h2{font-size:23px}.top{padding:8px 14px}.top .extra{display:none}
+ .steps{padding:6px}.steps button{font-size:13px;padding:4px 1px}
+ .a:not(.solo){display:flex;flex-direction:column}.a>.pic{flex:none;height:215px}.a .card{flex:1;padding:16px}.a.solo{margin:0}.a.solo .card{border-radius:0}
+ .b .dock{left:8px;right:8px;top:8px;gap:4px}.b .dock button{padding:6px 10px;font-size:14px}.b .float{left:8px;bottom:8px;width:calc(100% - 16px);max-height:56%;padding:15px}
+ .c{display:block;overflow:auto}.c nav{display:none}.c main{overflow:visible;padding:12px}.hero{grid-template-columns:1fr;gap:10px}.hero .pic{height:150px}
+}
+</style>
+</head>
+<body>
+<div id="pick" role="group" aria-label="Layout">
+ <h1>Millroom layouts</h1>
+ <button data-l="a">A · Step by step</button><button data-l="b">B · The picture first</button><button data-l="c">C · Job page</button><span></span>
+ <button data-w="">Computer</button><button data-w="phone">Phone</button>
+</div>
+<p id="why"></p>
+<div id="frame"></div>
+<script>
+{
+const WHY={a:"One question at a time, with all six steps in sight. Any step can be opened directly.",b:"The part fills the screen. Problems are pins on it, and one card says what comes next.",c:"Your jobs in a list. Each job is one page where every part shows its state, in any order."};
+const NAMES=[["open","Open"],["look","Look"],["check","Check"],["ready","Get ready"],["send","Send"],["follow","Follow"]];
+const s={l:"a",w:"",at:"open",fixed:false,sent:false,ticks:[]};
+const P=(x,y,z)=>[400+(x-150)*1.35-(y-90)*.95,300-(x-150)*.42-(y-90)*.72-z*1.6].map(n=>n.toFixed(1)).join(",");
+const poly=(pts,fill,more="")=>`<polygon points="${pts.map(p=>P(...p)).join(" ")}" fill="${fill}" ${more}/>`;
+const line=(pts,c,w,more="")=>`<polyline points="${pts.map(p=>P(...p)).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${more}/>`;
+function pic(at){
+ const t=18,edge=[[20,20,t],[280,20,t],[280,160,t],[20,160,t],[20,20,t]],jump=[[195,55,t],[235,125,t]],bad=at==="check"&&!s.fixed;
+ const tip=(at==="follow"?P(280,90,t):P(20,20,t+22)).split(",").map(Number);
+ return `<svg class="pic" viewBox="60 40 680 450" preserveAspectRatio="xMidYMid ${s.l==="b"?"slice":"meet"}" role="img" aria-label="The part in 3D">
+ ${poly([[-60,-50,-3],[360,-50,-3],[360,230,-3],[-60,230,-3]],"#a9bcbe")}
+ ${poly([[0,0,0],[300,0,0],[300,0,t],[0,0,t]],"#b57f3d")}${poly([[0,0,0],[0,180,0],[0,180,t],[0,0,t]],"#c48f4c")}${poly([[0,0,t],[300,0,t],[300,180,t],[0,180,t]],"#e3b574")}
+ ${poly([[80,55,t],[195,55,t],[195,125,t],[80,125,t]],"#b98345")}${poly([[80,55,t-9],[186,55,t-9],[195,125,t-9],[90,125,t-9]],"#cf9b58")}
+ ${line(edge,"#0b6470",4,at==="follow"?'opacity=".35"':"")}${at==="follow"?line([[20,20,t],[280,20,t],[280,90,t]],"#0b6470",8):""}
+ ${bad?line(jump,"#c22f12",9)+`<g transform="translate(${P(215,90,t+30)})"><path d="M0 32L-15 8A19 19 0 1 1 15 8Z" fill="#c22f12"/><text y="2" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">1</text></g>`:line(jump,"#58686e",2,'stroke-dasharray="7 7"')}
+ ${["ready","open"].includes(at)?line([[0,0,t],[85,0,t]],"#c22f12",6)+line([[0,0,t],[0,75,t]],"#1c7a3e",6)+`<circle cx="${P(0,0,t).split(",")[0]}" cy="${P(0,0,t).split(",")[1]}" r="9" fill="#18262c"/><text x="${+P(0,0,t).split(",")[0]-10}" y="${+P(0,0,t).split(",")[1]+62}" font-size="21" font-weight="700" fill="#18262c">Zero: front left, on top</text>`:""}
+ <g transform="translate(${tip})"><rect x="-5" y="-62" width="10" height="62" fill="#e9eeee" stroke="#6f8083"/><rect x="-17" y="-92" width="34" height="32" rx="4" fill="#4b5c60"/><rect x="-27" y="-165" width="54" height="75" rx="8" fill="#0e8492"/></g></svg>`;
+}
+const next=(id,text)=>`<button class="go" data-at="${id}">${text}</button>`;
+const BODY={
+ open:()=>`<h2>What do you want to cut?</h2><div class="opts"><button data-at="look">Open a program<small>A .nc file from your CAM software</small></button><button data-at="look">Make a simple part<small>Pocket, hole, or cut out a shape</small></button><button data-at="look">Continue: Shelf bracket<small>Opened yesterday, 1 thing to fix</small></button><button data-at="look">Try an example<small>Look around, nothing can go wrong</small></button></div>`,
+ look:()=>`<h2>Is this your part?</h2><div class="facts"><div><span class="soft">Board</span><b>300 × 180 × 18 mm</b></div><div><span class="soft">Cutter</span><b>6 mm, two flutes</b></div><div><span class="soft">Time, about</span><b>24 min</b></div><div><span class="soft">Deepest cut</span><b>18 mm</b></div></div><p class="soft">Play the cut and see that it does what you expect.</p><div class="row">${next("check","Yes, show the check")}<button>Play the cut</button><button>Change</button></div>`,
+ check:()=>s.fixed?`<h2>Nothing found in the program</h2><p class="state man">MANUAL REVIEW<small>That is not an approval. You decide at the machine.</small></p>${rest()}<div class="row">${next("ready","Get the machine ready")}</div>`
+  :`<h2>1 thing to fix</h2><p class="state">BLOCKED<small>The program needs a change before it goes to the machine.</small></p><div class="fix stack"><h3>The cutter moves fast through the wood</h3><p>At line 142 it goes sideways at full speed, 3 mm down in the board. Raise the travel height in your CAM software, then open the new file.</p><div class="row"><button class="go" data-fix>Open the new file</button><button>Show me line 142</button></div></div>${rest()}`,
+ ready:()=>`<h2>Get the machine ready</h2><p class="soft">For this job. Each one opens with pictures.</p>${["Switch on and let it find home","Fit the 6 mm cutter","Fasten the board","Set zero: front left corner, on top"].map((t,i)=>`<label><input type="checkbox" data-tick="${i}" ${s.ticks[i]?"checked":""}>${t}</label>`).join("")}<div class="row">${next("send","Go on to send")}</div>`,
+ send:()=>`<h2>${s.sent?"The file is on the machine":"Send it to the machine"}</h2>${s.fixed?"":'<p class="state">BLOCKED<small>1 thing in this program is not fixed.</small></p>'}<p>Name on the machine: <b>shelf-bracket.nc</b></p><p class="soft">${s.sent?"Load it on the MASSO screen and start it there. Millroom cannot start or stop the machine.":"This only stores the file. You load and start it at the machine."}</p><div class="row">${s.sent?next("follow","Follow the cut"):'<button class="go" data-send>Send the file</button><button>Save to a USB stick</button>'}</div>`,
+ follow:()=>`<h2>About 14 minutes left</h2><progress max="100" value="42" aria-label="Estimated progress"></progress><p>Cutting out the shape, around line 310 of 742.</p><p class="soft">The place is estimated. The machine does not tell where it is.</p><p class="state man">Pause and stop at the machine<small>Millroom only watches.</small></p><div class="row"><button>Camera</button><button>Something is wrong</button></div>`
+};
+const rest=()=>`<details><summary>2 things Millroom does not know about your machine</summary><p class="soft">Where zero is on the table, so it cannot tell if the job reaches past the machine's travel. The highest speed you allow. This is the same for every program.</p></details><details><summary>Details</summary><p class="soft">G-code, all lines, tool sizes, limits of this check, file checksum.</p></details>`;
+const HEAD=`<div class="top"><b>Millroom</b><i></i><span class="link">Machine connected</span><button class="extra">Help</button><button class="extra">More</button></div>`;
+const STATE={open:()=>"Shelf bracket.nc",look:()=>"300 × 180 × 18 mm, 24 min",check:()=>s.fixed?"Manual review":"Blocked, 1 to fix",ready:()=>s.ticks.filter(Boolean).length+" of 4",send:()=>s.sent?"On the machine":"Not sent",follow:()=>s.sent?"Running, about 42 %":"Not started"};
+const cur=id=>id===s.at?'aria-current="step"':"";
+const LAY={
+ a(){const n=NAMES.findIndex(x=>x[0]===s.at),solo=s.at==="open";
+  return `<div class="app">${HEAD}<nav class="steps">${NAMES.map(([id,t],i)=>`<button data-at="${id}" ${cur(id)} class="${i<n?"was":""}">${t}</button>`).join("")}</nav><div class="a ${solo?"solo":""}">${solo?"":pic(s.at)}<div class="card stack">${BODY[s.at]()}</div></div></div>`},
+ b(){return `<div class="app">${HEAD}<div class="b">${pic(s.at)}<nav class="dock">${NAMES.map(([id,t])=>`<button data-at="${id}" ${cur(id)}>${t}</button>`).join("")}</nav><div class="float stack">${BODY[s.at]()}</div></div></div>`},
+ c(){const open=s.at==="open"?"":s.at;
+  return `<div class="app">${HEAD}<div class="c"><nav><button class="go" style="text-align:center">New job</button><button aria-current="page">Shelf bracket<small>${STATE.check()}</small></button><button>Toolbox lid<small>Cut 19 Dec</small></button><button>Name sign<small>Draft</small></button></nav><main><div class="hero">${pic(s.at)}<div class="stack"><h2>Shelf bracket</h2><p>300 × 180 × 18 mm pine, 6 mm cutter, about 24 min</p><p class="state ${s.fixed?"man":""}">${s.fixed?"MANUAL REVIEW<small>Nothing found. You decide at the machine.</small>":"BLOCKED<small>1 thing to fix in the program.</small>"}</p></div></div>${NAMES.slice(1).map(([id,t])=>`<section class="task"><button data-at="${open===id?"open":id}" aria-expanded="${open===id}"><span>${t}</span><em class="${id==="check"&&!s.fixed?"hot":""}">${STATE[id]()}</em></button>${open===id?`<div class="stack">${BODY[id]()}</div>`:""}</section>`).join("")}</main></div></div>`}
+};
+const frame=document.getElementById("frame");
+function draw(){
+ frame.className=s.w;frame.innerHTML=LAY[s.l]();document.getElementById("why").textContent=WHY[s.l]+" Sample job. Buttons without a next step do nothing here.";
+ for(const b of document.querySelectorAll("#pick button"))b.setAttribute("aria-pressed",String(b.dataset.l?b.dataset.l===s.l:b.dataset.w===s.w));
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.l){s.l=d.l;s.at=d.l==="c"?"check":d.l==="b"?"look":"open"}else if("w" in d)s.w=d.w;else if(d.at)s.at=d.at;else if("fix" in d)s.fixed=true;else if("send" in d)s.sent=true;else return;
+ draw();
+});
+document.addEventListener("change",e=>{if(e.target.dataset.tick)s.ticks[e.target.dataset.tick]=e.target.checked;if(s.l==="c")draw()});
+draw();
+}
+</script>
+</body>
+</html>

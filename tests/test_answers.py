@@ -39,6 +39,7 @@ VOLATILE = [
     (re.compile(r"(-|\b)[0-9a-f]{8}\b(?=/|$)"), "<id>"),
     (re.compile(r"\bShown \d+ s ago\b"), "Shown <n> s ago"),
 ]
+VERSION = re.search(r'^version = "(.+)"', (ROOT / "rust/Cargo.toml").read_text(), re.M)[1]
 VOLATILE_KEYS = {"seconds", "elapsed_s", "ms", "timing_ms", "updated", "at", "created", "started", "finished", "time",
                  "last_seen", "first_seen", "quiet_s", "checked_at", "age_s", "mtime", "seen", "since", "calculation_ms",
                  "wall_s", "elapsed", "pid", "now"}
@@ -49,6 +50,8 @@ def clean(value, key=""):
         return None if value is None else f"<{key}>"
     if key == "id" and isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value):
         return "<id>"  # of a collision check: it names the version of the program
+    if key == "version" and value == VERSION:
+        return "0.1.0"  # what the program was called when the answers were recorded
     if isinstance(value, dict):
         return {k: clean(v, k) for k, v in value.items()}
     if isinstance(value, list):
