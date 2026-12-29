@@ -47,6 +47,21 @@ class StartGuide(unittest.TestCase):
             self.assertNotIn("Z plate reaches", found)
             self.assertIn("Z plate, Z reach and dust boot are not checked", limits)
 
+    def test_the_frame_is_shown_and_checked_only_for_who_has_it(self):
+        server = self.installed()
+        job = {**SMALL, "frame": {"middle_x": 40, "front_y": -100}, "screws": [{"x": 5, "y": 50, "length": 60}]}
+        journeyman = "Onefinity Journeyman 48 × 32"
+        for answers, drawn, checked in (
+            (None, False, False), ({"model": journeyman}, False, False), ({"model": journeyman, "frame": "other"}, False, False),
+            ({"model": "Onefinity Foreman 48 × 48", "frame": "qcw"}, True, False), ({"model": journeyman, "frame": "qcw"}, True, True),
+        ):
+            if answers:
+                server.api("/api/machine", answers)
+            self.assertEqual(server.api("/setup-geometry.json")["frame"], drawn, answers)
+            report = server.api("/api/review", job)["report"]
+            self.assertEqual("frame" in report, checked, answers)
+            self.assertEqual("What lies under the table's surface is not checked" in " ".join(report["limitations"]), not checked, answers)
+
     def test_the_long_check_says_what_it_left_out_and_uses_the_stated_area(self):
         server = self.installed()
         server.api("/api/machine", {"router": "makita", "area_mm": [60, 60], "controller": "masso6"})
@@ -102,7 +117,7 @@ class StartGuide(unittest.TestCase):
 
     def test_wrong_answers_are_refused_and_nothing_is_stored(self):
         server = self.installed()
-        for bad in ({"router": "other"}, {"area_mm": [1, 2]}, {"controller": "x"}, {"plate_height_mm": -1}, {"z_travel_mm": "133"}):
+        for bad in ({"router": "other"}, {"area_mm": [1, 2]}, {"controller": "x"}, {"frame": "x"}, {"plate_height_mm": -1}, {"z_travel_mm": "133"}):
             with self.assertRaises(ValueError):
                 server.api("/api/machine", bad)
         self.assertFalse((server.root / "my-machine.json").exists())
@@ -126,6 +141,7 @@ class StartGuide(unittest.TestCase):
         self.addCleanup(server.stop)
         self.assertFalse(server.api("/api/machine")["installed"])
         self.assertNotIn("unknown", server.api("/setup-geometry.json"))
+        self.assertNotIn("frame", server.api("/setup-geometry.json"))
         self.assertIn("Z plate reaches", findings(server)[0])
         server.api("/api/machine", {"router": "makita"})
         self.assertNotIn("Z plate reaches", findings(server)[0])

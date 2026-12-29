@@ -77,6 +77,24 @@ class Status(Case):
         self.assertEqual([e["text"] for e in got["events"]], ["Waits for a tool change", "Alarm: Z motor alarm", "The tool table of the machine was changed"])
         self.assertEqual((got["machine"]["alarm"]["code"], got["status"]["active"]), (3, 0))
 
+    def test_a_slow_answer_does_not_undo_a_newer_event(self):
+        self.connect()
+        self.assertTrue(until(lambda: self.fake.streams))
+        time.sleep(1.2)  # so that the next page asks the machine again
+        on_its_way, arrive = threading.Event(), threading.Event()
+        self.fake.slow.append((on_its_way, arrive))
+        page = threading.Thread(target=self.ask)
+        page.start()
+        self.assertTrue(on_its_way.wait(4))
+        self.fake.change(state="waiting", waiting={"reason": "tool_change"})
+        time.sleep(0.3)  # the event is there before the answer
+        arrive.set()
+        page.join()
+        for _ in range(5):
+            time.sleep(0.3)
+            got = self.ask()
+        self.assertEqual([e["text"] for e in got["events"]], ["Waits for a tool change"])
+
     def test_no_contact_is_said_in_words(self):
         for fields, words in [
             ({"connection": "offline"}, "off or not on the network"),

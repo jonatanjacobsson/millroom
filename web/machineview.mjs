@@ -5,6 +5,7 @@ import { dims, machineMaterials } from "./machineparts.mjs";
 import { buildHeadDrawing, buildSliderDrawing } from "./headview.mjs";
 import { buildGantryDrawing } from "./gantryview.mjs";
 import { buildFrameDrawing } from "./qcwview.mjs";
+import { buildTable } from "./frameunit.mjs";
 import { buildConsoleDrawing } from "./consoleview.mjs";
 
 // `home` is where the cutter stands in the drawing: [x, y] in the scene.
@@ -17,8 +18,9 @@ export function buildMachine(T, home, d = dims) {
   const head = buildHeadDrawing(T, d, materials);
   return {
     fixed, gantry: rails.gantry, carriage: rails.carriage, slider: slider.group, head,
-    frame(sunk) {
-      const group = buildFrameDrawing(T, d, materials, sunk);
+    // What the machine stands on: the QCW frame with its stand, or a plain table when `framed` is false.
+    frame(sunk, framed = true) {
+      const group = framed || sunk ? buildFrameDrawing(T, d, materials, sunk) : buildTable(T, false, false);
       group.userData.drawing = true;
       return group;
     },

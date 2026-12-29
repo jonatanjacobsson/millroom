@@ -38,12 +38,13 @@ from tests import core  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = ROOT / "research/masso/controller-settings-2026-12-22.json"
+AXES = ROOT / "docs/axis-limits.json"
 MACHINE = ROOT / "machine.json"
 TOOL_WORD = re.compile(r"(?<![A-Z0-9.])T\s*(\d+)\b", re.I)
 
 
-def controller_rapid_feed(path=SETTINGS):
-    """Per-axis maximum feeds of the photographed controller settings. Not a measured G0 rate."""
+def controller_rapid_feed(path=AXES):
+    """Per-axis maximum feeds that the checks use. Not a measured G0 rate."""
     axes = json.loads(Path(path).read_text())["axes"]
     return {
         "x": axes["X"]["max_feed_mm_min"],

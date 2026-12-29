@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alarmHelp, boardSize, cutterGaps, healthLines, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace, holdsNow } from "../frontend/src/lib/words.js";
+import { alarmHelp, boardSize, cutterGaps, healthLines, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace, holdsNow, noPicture } from "../frontend/src/lib/words.js";
 import { GEOMETRY_LABELS } from "../web/draft.mjs";
 
 const report = {
@@ -145,8 +145,13 @@ test("the plate and the Z travel that the user stated get plain words", () => {
 test("what is measured for one program is told apart from what is measured once", () => {
   const { machine } = sortFindings({ findings: [], missing: ["rpm_range", "installed_tool", "clearance_z_mm", "firmware"] });
   assert.deepEqual(machine.map(holdsNow), [false, true, true, false]);
-  for (const text of ["RPM outside setup", "max_feed_mm_min exceeded", "max_plunge_mm_min exceeded", "X outside tool-center bounds (g54_tool_center_bounds_mm)", "too deep (lowest_tip_z_mm)"]) {
+  for (const text of ["RPM outside setup", "max_feed_mm_min exceeded", "max_plunge_mm_min exceeded", "max_a_feed_deg_min exceeded", "X outside tool-center bounds (g54_tool_center_bounds_mm)", "too deep (lowest_tip_z_mm)"]) {
     const p = plain(text);
     assert.ok(p.group === "fix" && p.help && !/_mm|setup/.test(p.title), text);
   }
+});
+
+test("a computer without 3D graphics is told so, and that the checks still work", () => {
+  assert.match(noPicture(Error("Error creating WebGL context.")), /no 3D graphics.*virtual.*The checks/);
+  assert.equal(noPicture(Error("bad stock")), "No 3D view: bad stock");
 });

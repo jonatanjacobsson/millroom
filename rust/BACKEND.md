@@ -237,16 +237,17 @@ Deliberate messages, status codes, fields and files are the same. These differ:
 - **Controller.** Automatic connection keeps the link locked from its first question to the end, so that a disconnect cannot fall in between.
 - `rust/DIFFERENCES.md` lists where the review core differs from `masso_trace.py`. Both backends use that core, so it does not change with a switch. One more was found here: `py_float_repr` of the core rounds an exact tie in the 17th digit the other way than Python. It takes numbers far beyond any travel to see it, so the core is left as it is. The API uses `millroom_py::repr_float`, which agreed with Python for 2 million values.
 
-## Found in Python, kept the same
+## Found in Python
 
-These bugs came along from the Python backend. They can be mended now that nothing is compared with it.
+These bugs came along from the Python backend. Mended on 2026-12-29:
 
-- MCP `run_model` with only `model_path` calls `model_plan.plan_for`, which does not exist. Rust answers `NEEDS INPUT` for it.
-- After a loop ends, `state.json` keeps the state of its start, and a resume with all rounds used loses the open questions.
-- A planar part more than 65.5 mm from zero wraps in the loop's `mesh.gz` picture.
-- The planner stops with a type error for an ASCII STL and for `planar` as an answer, and its search over the jaws can pass a limit by about 1 mm.
-- A brief with `@` and a lowercase letter, such as an e-mail address, makes `intake` fail.
-- A camera address whose password contains `@` is not fully hidden in the answer of `/api/cameras`.
+- MCP `run_model` with only `model_path` answered `NEEDS INPUT`. Now it plans the model (STL or STEP), starts the loop with the first set-up, or `setup`, and says what it assumed. A plan with blocking questions is not started: they come back, and go in `answers`.
+- After a loop ended, `state.json` kept the state of its start, and a resume with all rounds used lost the open questions.
+- A brief with `@` and a lowercase letter, such as an e-mail address, made `intake` fail. The words in an address are left out too: `me@example.com` asked for example values.
+- A camera address whose password contains `@` was not fully hidden in the answer of `/api/cameras`.
+- The planner took the reach from a private file, which is not on the server, or 1250 x 816 mm. Now it uses `docs/axis-limits.json` or what the user stated, like the checks.
+
+Kept: a planar part more than 65.5 mm from zero wraps in the loop's `mesh.gz` picture. The planner allows no flat part that high.
 
 ## Switch over
 

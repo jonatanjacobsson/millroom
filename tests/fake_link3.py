@@ -64,6 +64,7 @@ class FakeLink3:
         self.sends = []
         self.send_code = 0  # how the next send ends, by the vendor's code
         self.mangle = None  # changes a row while the machine saves it
+        self.slow = []  # (Event, Event) for a status answer that is held back
         self.headless = None  # what POST /shutdown does; only the engine without a window has it
 
     # ------------------------------------------------ the engine
@@ -179,7 +180,12 @@ class FakeLink3:
             return web.answer(200, {k: machine[k] for k in ("id", "name", "ip", "connection")})
         if what == "status":
             short = ("id", "name", "ip", "connection", "state", "busy", "lastSeen", "pinWaitSec", "holderIp")
-            return web.answer(200, machine if machine["connection"] == "connected" else {k: machine[k] for k in short if k in machine})
+            now = copy.deepcopy(machine if machine["connection"] == "connected" else {k: machine[k] for k in short if k in machine})
+            if self.slow:  # this answer is made now and arrives later
+                on_its_way, arrive = self.slow.pop()
+                on_its_way.set()
+                arrive.wait(4)
+            return web.answer(200, now)
         if what == "tools":
             return web.answer(200, self.table())
         if what.startswith("tools/"):

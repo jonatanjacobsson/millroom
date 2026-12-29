@@ -270,11 +270,16 @@ pub fn initial_state(plan: &Value, threads: i64) -> Res<Value> {
 }
 
 impl App {
-    /// `{x, y, z, a}` feed limits of the controller export, or None when the export is missing.
+    /// `{x, y, z, a}` feed limits of the controller export, or None when the export is missing. A turns no faster than
+    /// the user allows, so that a program made here passes the review.
     fn controller_feed_limits(&self) -> Option<Value> {
         let limits = self.controller_limits().ok()?;
         let feed = limits["feed"].as_object()?;
-        Some(Value::Object(feed.iter().map(|(k, v)| (k.to_lowercase(), v.clone())).collect()))
+        let mut out = Value::Object(feed.iter().map(|(k, v)| (k.to_lowercase(), v.clone())).collect());
+        if let Some(own) = self.profile().ok().and_then(|p| p["max_a_feed_deg_min"].as_f64()) {
+            out["a"] = out["a"].as_f64().map_or(own, |a| a.min(own)).into();
+        }
+        Some(out)
     }
 
     pub fn carve_overrides(&self, state: &Value) -> Value {
@@ -980,14 +985,15 @@ impl<'a> Loop<'a> {
         }
         let catalog = self.app.json(INVENTORY)?;
         let (cutters, _) = load_cutters(&catalog, &tool_values(plan, "sku")?, &tool_values(plan, "number")?)?;
-        // `now` is what a save writes. The end of the loop writes `saved`: state, pending and tabu of the start.
-        let mut now = saved.clone();
+        let mut now = saved;
         self.saver.begin(&now);
         let mut tabu: BTreeSet<Signature> = BTreeSet::new();
-        for t in list(&saved, "tabu") {
+        for t in list(&now, "tabu") {
             tabu.insert(std::array::from_fn(|i| str(&t[i])));
         }
-        let (mut questions, mut reason) = (Vec::new(), format!("{} rounds", self.max_rounds));
+        // Those of the last round are still open when no round is left to run.
+        let asked = list(&now, "rounds").last().map(|r| list(r, "questions").to_vec());
+        let (mut questions, mut reason) = (asked.unwrap_or_default(), format!("{} rounds", self.max_rounds));
         let stop = || stop_file.exists();
         while list(&now, "rounds").len() < self.max_rounds {
             let n = list(&now, "rounds").len() + 1;
@@ -1067,9 +1073,7 @@ impl<'a> Loop<'a> {
                 break;
             }
         }
-        saved["rounds"] = now["rounds"].take();
-        saved["best"] = now["best"].take();
-        Ok(self.finish(&catalog, saved, &questions, &reason, &cutters)?)
+        Ok(self.finish(&catalog, now, &questions, &reason, &cutters)?)
     }
 
     fn finish(

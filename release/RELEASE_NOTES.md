@@ -2,6 +2,8 @@
 
 **New in 0.1.2.** **Try an example** opens an Onefinity sign as three jobs on one board, one for each cutter, with four clamps. The logo in it belongs to Onefinity. An `.nc` file shows its path at once, before you have told Millroom about the board and the cutter. The start guide also asks for the height of the Z plate and the Z travel. New measuring steps with pictures ask for the rest that the checks need to know: how far and how fast the machine goes, the speeds of the router, and, for each program, where the zero is and which cutter is fitted. A program with several cutters is judged with the right one at every line, and a cutter without sizes is named. The names of the CMT cutters are in English.
 
+Also: Claude can plan and run a 3D model from its STL file alone, and says what it had to assume. The planner uses the reach that you gave your machine. The rotary axis has a cutting speed limit of its own. A slow answer from MASSO Link no longer tells of a stop or an alarm twice. An e-mail address in a description no longer stops the reading, and the login of a camera is hidden also when the password has an @ in it.
+
 In 0.1.1: the Onefinity models by Anon E. Moose and michael lawrence are in the collision scan instead of plain boxes, the K11 rotary model by Cody Bergeron is in `models/`, and the stand is drawn with less work for a phone.
 
 Millroom shows, checks and follows CNC jobs for an Onefinity with a MASSO G3 controller. Jobs come from Claude or another agent over MCP, or from an `.nc` file you open.
@@ -54,6 +56,7 @@ Millroom runs on your own computer. The Claude app, Claude Code, Cursor and Code
 
 ## Known limits
 
+- The 3D view needs a computer with 3D graphics. A virtual Mac usually has none: the checks work there, but the picture stays empty.
 - The app asks for your machine, working area and router. What you leave out is not checked, and the check says so. The height of the Z plate and the Z travel are yours to measure: the app says how.
 - Of the Z plate only the height is known, so everything as high as the plate is pointed out, also where the plate never comes. The Z travel is compared with how far the program goes up and down in all. Whether the cutter reaches down to the work is checked only when you have also measured the height of the collet nut.
 - A program from a downloaded copy stays `BLOCKED` until you have gone through the measuring steps, for the machine and for that program. Those for the program hold for 12 hours at most, and Millroom cannot see if you set zero again in between. Then it is `MANUAL REVIEW`, which is no approval either. Sending works anyway, after a question.

@@ -23,6 +23,8 @@ pub struct Profile {
     pub lowest: Option<f64>,
     pub max_feed: Option<f64>,
     pub max_plunge: Option<f64>,
+    /// How fast A may turn while cutting, in degrees a minute. It may be left out: A then counts like X and Y.
+    pub max_a_feed: Option<f64>,
     pub rpm: Option<(f64, f64)>,
     /// The stated software is V6 or later, so its new codes are known.
     pub v6: bool,
@@ -161,6 +163,7 @@ pub fn validate(cfg: &Map<String, Value>, compat: bool) -> Res<(Vec<String>, Vec
         "max_plunge_mm_min",
         "lowest_tip_z_mm",
         "clearance_z_mm",
+        "max_a_feed_deg_min",
     ] {
         let v = cfg.get(key);
         if is_some(v) {
@@ -229,6 +232,7 @@ pub fn build(cfg: &Map<String, Value>) -> Profile {
         lowest: num("lowest_tip_z_mm"),
         max_feed: num("max_feed_mm_min"),
         max_plunge: num("max_plunge_mm_min"),
+        max_a_feed: num("max_a_feed_deg_min"),
         rpm: pair(cfg.get("rpm_range")),
         v6: cfg.get("firmware").and_then(Value::as_str).is_some_and(crate::firmware::is_v6),
     }

@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { rotaryUnit, rotaryUnitBodies, jawSeat, rotateAboutX, heightConflict, plateClearance, zPlateBox, jawOpening, dims, status, NOTICE, TO_MEASURE } from "../web/rotaryunit.mjs";
 import { material } from "../web/toolpath.mjs";
 import { scanCollisions } from "../web/collide.mjs";
@@ -125,13 +129,16 @@ test("fixed tailstock stays put while jaws turn with A in the scan", async () =>
   assert.ok(turned.findings.some((f) => f.includes("jaw")), "jaw 1 reached at +Z after a quarter turn");
 });
 
-test("STL source and model listing exist when built", () => {
-  const dir = new URL("../out/parts/rotary/", import.meta.url);
-  if (!existsSync(new URL("unit.json", dir))) return;
-  const listed = JSON.parse(readFileSync(new URL("unit.json", dir)));
-  const { parts } = rotaryUnit(listed.stock.length ? listed.stock : stock);
-  assert.equal(listed.parts.length, parts.length);
-  assert.ok(existsSync(new URL("rotary_unit_fixed.stl", dir)) && existsSync(new URL("rotary_unit_rotating.stl", dir)));
+test("the script writes the listing and both STL files of the unit as it is drawn now", () => {
+  const dir = mkdtempSync(join(tmpdir(), "millroom-rotary-"));
+  try {
+    execFileSync(process.execPath, [fileURLToPath(new URL("../scripts/rotary_model.mjs", import.meta.url)), "--out", dir]);
+    const listed = JSON.parse(readFileSync(join(dir, "unit.json")));
+    assert.deepEqual(listed.parts.map((p) => p.name), rotaryUnit(listed.stock).parts.map((p) => p.name));
+    assert.ok(existsSync(join(dir, "rotary_unit_fixed.stl")) && existsSync(join(dir, "rotary_unit_rotating.stl")));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test("Z plate conflict is computed from setup-geometry.json and stays not verified", () => {

@@ -402,7 +402,23 @@ impl<'a> Tracer<'a> {
         Ok(dest)
     }
 
-    fn check_profile(&mut self, points: &[Pose], rapid: bool, plunging: bool) {
+    /// How much of F goes to X, Y and Z and how much to A when a line turns A. The controller reads F along all of
+    /// them together, a degree as a millimetre. None: A stands still, or it cannot be told, and F counts as it is.
+    fn feed_shares(&self, dest: &Pose) -> Option<(f64, f64)> {
+        if self.units == Some(Units::Inch) {
+            return None;
+        }
+        let mut d = [0.0; 4];
+        for (a, to) in dest.iter() {
+            d[a as usize] = to - self.pos.get(a)?;
+        }
+        let line = d[0].hypot(d[1]).hypot(d[2]);
+        let turn = d[3].abs();
+        let all = line.hypot(turn);
+        (turn > 1e-9).then(|| (line / all, turn / all))
+    }
+
+    fn check_profile(&mut self, points: &[Pose], rapid: bool, plunging: bool, shares: Option<(f64, f64)>) {
         let prof = self.profile;
         let feed = self.feed_mm();
         if !rapid {
@@ -410,12 +426,16 @@ impl<'a> Tracer<'a> {
             if bad && (self.cycle.is_none() || !self.compat) {
                 self.issue("feed requires M3 and positive F");
             }
-            for (limit, name, applies) in [
-                (prof.max_feed, "max_feed_mm_min exceeded", true),
-                (prof.max_plunge, "max_plunge_mm_min exceeded", plunging),
+            // Without a limit of its own A counts like X and Y, as before.
+            let (line, turn) = shares.filter(|_| prof.max_a_feed.is_some()).unwrap_or((1.0, 0.0));
+            let slack = if turn > 0.0 { 1e-6 } else { 0.0 };
+            for (limit, name, applies, share) in [
+                (prof.max_feed, "max_feed_mm_min exceeded", true, line),
+                (prof.max_plunge, "max_plunge_mm_min exceeded", plunging, line),
+                (prof.max_a_feed, "max_a_feed_deg_min exceeded", turn > 0.0, turn),
             ] {
                 if let (true, Some(f), Some(l)) = (applies, feed, limit) {
-                    if f != 0.0 && self.feed_mode != Some(93) && f > l {
+                    if f != 0.0 && self.feed_mode != Some(93) && f * share > l + slack {
                         self.issue(name);
                     }
                 }
@@ -486,7 +506,8 @@ impl<'a> Tracer<'a> {
             Some(z) => z < self.pos.get(2).unwrap_or(f64::INFINITY),
             None => false,
         };
-        self.check_profile(std::slice::from_ref(dest), rapid, plunging);
+        let shares = self.feed_shares(dest);
+        self.check_profile(std::slice::from_ref(dest), rapid, plunging, shares);
         self.record_move(dest, rapid, None, Extra::None)
     }
 
@@ -619,7 +640,7 @@ impl<'a> Tracer<'a> {
             }
             pts.push(pt);
         }
-        self.check_profile(&pts, false, plunging);
+        self.check_profile(&pts, false, plunging, None);
         self.scratch = pts;
         let mut dest_full = self.pos;
         dest_full.set(u, end_u);

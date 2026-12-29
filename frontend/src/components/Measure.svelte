@@ -2,7 +2,7 @@
   // One measure at a time, with a picture, like the guide in Help. kind: "machine", once for the machine, or
   // "program", how it stands for the program that is open. Each answer is kept as it is given.
   import { MEASURE_ART } from "$web/measureart.mjs";
-  import { readFields, stepsFor } from "$web/measures.mjs";
+  import { missingOf, readFields, stepsFor } from "$web/measures.mjs";
   import { tick, untrack } from "svelte";
   import { measures } from "../lib/measures.svelte.js";
   import { session } from "../lib/session.svelte.js";
@@ -37,12 +37,12 @@
   let kept = $derived(kind === "machine" ? measures.machine : measures.open);
   let last = $derived(kind === "program" && !measures.open ? measures.program : null); // only to start from
   let earlier = $derived(!!step?.fields.length && !step.has(kept) && step.has(last));
-  let left = $derived(steps.filter((s) => !s.has(kept)).length);
+  let left = $derived(missingOf(steps, kept).length);
   let root = $state(null);
 
   const fill = () => (texts = step ? step.get(step.has(kept) ? kept : last) : []);
   measures.load().then(() => {
-    const first = steps.findIndex((s) => !s.has(kept));
+    const first = steps.indexOf(missingOf(steps, kept)[0]);
     at = first < 0 ? steps.length : first;
     fill();
     ready = true;
@@ -147,7 +147,7 @@
         <h3 tabindex="-1">{left ? t.some(left) : t.all}</h3>
         <div class="stepRows">
           {#each steps as s, n (s.id)}
-            <button type="button" data-state={s.has(kept) ? "ok" : "bad"} onclick={() => go(n)}>
+            <button type="button" data-state={s.has(kept) ? "ok" : s.optional ? "" : "bad"} onclick={() => go(n)}>
               <svg viewBox="0 0 400 240" aria-hidden="true">{@html MEASURE_ART[s.art](tr)}</svg>
               <span>{s[lang][0]}<br /><b>{s.has(kept) ? said(s) : t.left}</b></span>
             </button>

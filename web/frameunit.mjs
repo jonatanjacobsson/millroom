@@ -3,6 +3,7 @@
 // the coordinates of the 3D scene; `buildTable` makes the meshes. Illustrative, never authorizes machining.
 import { bed } from "./placement.mjs";
 import { preset } from "./look.mjs";
+import dims from "./machinedims.mjs";
 
 async function load(name) {
   if (typeof process !== "undefined" && process.versions?.node) {
@@ -69,12 +70,24 @@ export function frameParts(sunk = false) {
   return out;
 }
 
-const LOOK = { dark: ["paint", 0x55616a], aluminium: ["aluminium", 0xb9c2c9], board: ["wood", 0x8a8478], plywood: ["wood", 0xd9ab6c] };
+// For a machine that is not said to stand on the QCW frame: a table top under its feet with a board on it. A picture
+// only, as big as the drawn machine; nothing is checked against it.
+export function plainParts() {
+  const under = dims.lift.v, out = (pitch - wood) / 2 + end, a = middle(-half - 0.5) - out, b = middle(half + 0.5) + out;
+  return [
+    { kind: "bench", name: "table top", box: [dims.railLeft.v - 110, front - 25, under - 40, dims.railRight.v + 110, front + long + 145, under] },
+    { kind: "board", name: "table", box: [a, front, under, b, front + long, top] },
+  ];
+}
 
-export function buildTable(T, sunk = false) {
+const LOOK = { bench: ["wood", 0x9b8468], dark: ["paint", 0x55616a], aluminium: ["aluminium", 0xb9c2c9], board: ["wood", 0x8a8478], plywood: ["wood", 0xd9ab6c] };
+
+// `framed` false: the plain table. A job with the bar in the box says itself that the frame is there.
+export function buildTable(T, sunk = false, framed = true) {
   const group = new T.Group(), made = {};
-  group.name = "QCW frame";
-  for (const { kind, name, box: [a, b, c, d, e, f] } of frameParts(sunk)) {
+  const plain = !framed && !sunk;
+  group.name = plain ? "plain table" : "QCW frame";
+  for (const { kind, name, box: [a, b, c, d, e, f] } of plain ? plainParts() : frameParts(sunk)) {
     made[kind] ??= new T.MeshStandardMaterial(preset(...LOOK[kind]));
     const mesh = new T.Mesh(new T.BoxGeometry(d - a, e - b, f - c), made[kind]);
     mesh.name = name;

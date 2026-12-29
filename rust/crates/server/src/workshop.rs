@@ -574,6 +574,7 @@ impl App {
         let under = crate::frame::check(
             &j,
             read_json(&self.root.join("web/table-frame.json")).ok().as_ref(),
+            millroom_model::machine::frame_known(&self.root),
             &stock,
             &report,
             |line| fitted(line).radius,

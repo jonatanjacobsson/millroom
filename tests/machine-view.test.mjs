@@ -108,6 +108,17 @@ test("the drawn frame fills the same place as the bodies of the collision check,
   assert.equal(machine.fixed.userData.drawing, true);
 });
 
+test("a machine without the frame stands with its feet on a plain table, without the stand", () => {
+  const plain = machine.frame(false, false), box = boxOf(plain), feet = boxOf(named(machine.fixed, "Y rails · anodised"));
+  assert.equal(plain.userData.drawing, true);
+  assert.throws(() => named(plain, "QCW frame · rubber"));
+  assert.ok(box.min.z > dims.lift - 100);
+  const top = boxOf(named(plain, "table top"));
+  close(top.max.z, dims.lift, 1e-3);
+  for (const a of ["x", "y"]) assert.ok(top.min[a] <= feet.min[a] && top.max[a] >= feet.max[a], a);
+  assert.ok(named(machine.frame(true, false), "QCW frame · rubber"), "the box in its bay brings the frame");
+});
+
 test("the stand carries the four end blocks, stands level and leans outwards", () => {
   const drawn = machine.frame(false), floor = dims.lift - dims.standFloor, feet = named(drawn, "QCW frame · rubber"), box = boxOf(feet), p = feet.geometry.attributes.position;
   close(box.min.z, floor, 1e-3);

@@ -323,7 +323,12 @@ class Unchanged(unittest.TestCase):
             for doc in (a, b):
                 doc.pop("mesh", None)
             mv_a, mv_b = a.pop("meshVolume"), b.pop("meshVolume")
-            self.assertEqual(a, b, label or command)
+            self.assertEqual(a.keys(), b.keys(), label or command)
+            for key, was in a.items():
+                if isinstance(was, float):  # sums may round otherwise in the last digit after a new compiler
+                    self.assertAlmostEqual(was, b[key], delta=1e-12 * abs(was), msg=f"{label or command} {key}")
+                else:
+                    self.assertEqual(was, b[key], f"{label or command} {key}")
             self.assertAlmostEqual(mv_a, mv_b, delta=2e-6 * abs(mv_a), msg=str(label or command))
         else:
             self.assertEqual(old, new, label or command)

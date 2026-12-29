@@ -184,7 +184,12 @@ struct State {
     alerts: alerts::Alerts,
     /// Changes of the tool table that Millroom gave MASSO Link, and that may still wait there.
     leftover: bool,
+    /// While it is open the events tell what happened, in the right order.
     stream: Option<TcpStream>,
+    /// Counts the events about the status.
+    heard: u64,
+    /// What an answer said before any event did.
+    unsure: Option<String>,
     /// Counts the sessions, so that the event thread of an old one ends.
     turn: u64,
 }
@@ -211,8 +216,28 @@ impl State {
         self.answered = Some(Instant::now());
     }
 
+    /// An answer to a question can be older than an event that came meanwhile, or ahead of one that is on its way. Taken
+    /// at once it would tell of a stop or an alarm twice. So it is told only when the next answer says the same and no
+    /// event did.
+    fn asked(&mut self, status: Value, heard: u64) {
+        if self.heard != heard {
+            return;
+        }
+        let now = situation(&status);
+        if self.stream.is_some() && now != self.told && self.unsure.as_ref() != Some(&now) {
+            self.unsure = Some(now);
+            self.error = trouble(&status);
+            self.status = Some(status);
+            self.answered = Some(Instant::now());
+            return;
+        }
+        self.unsure = None;
+        self.answer(status);
+    }
+
     fn close(&mut self) {
         self.linked = false;
+        self.unsure = None;
         self.status = None;
         self.turn += 1;
         if let Some(stream) = self.stream.take() {
@@ -397,10 +422,16 @@ impl Session {
                         continue;
                     }
                     if matches!(name.as_str(), "machine.status" | "machine.connected" | "machine.offline" | "machine.pin_required") {
+                        s.heard += 1;
+                        s.unsure = None;
                         s.answer(data);
                     } else if let Some(text) = story(&name, &data) {
                         s.note(text);
                     }
+                }
+                let mut s = self.state();
+                if s.turn == turn {
+                    s.stream = None;
                 }
             }
             for _ in 0..25 {
@@ -451,12 +482,12 @@ impl Session {
 
     fn ask_status(&self, share: Duration) {
         let _one = crate::lock(&self.asking);
-        let (id, turn) = {
+        let (id, turn, heard) = {
             let s = self.state();
             if !s.linked || s.answered.is_some_and(|at| at.elapsed() < share) {
                 return;
             }
-            (s.id.clone(), s.turn)
+            (s.id.clone(), s.turn, s.heard)
         };
         let got = self.api.call("GET", &format!("/machines/{id}/status"), None, QUESTION);
         let mut s = self.state();
@@ -464,7 +495,7 @@ impl Session {
             return;
         }
         match got {
-            Ok(status) => s.answer(status),
+            Ok(status) => s.asked(status, heard),
             Err(e) if e.passing() && s.answered.is_some_and(|at| at.elapsed() < self.quiet_limit) => {}
             Err(e) => {
                 s.close();

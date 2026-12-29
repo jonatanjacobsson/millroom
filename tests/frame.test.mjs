@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "../web/vendor/three.module.js";
 import { bed } from "../web/placement.mjs";
 import { rotaryUnitBodies } from "../web/rotaryunit.mjs";
-import { BOX, FRAME, boardOrigin, buildTable, frameParts, front, sunkOrigin } from "../web/frameunit.mjs";
+import { BOX, FRAME, boardOrigin, buildTable, frameParts, plainParts, front, sunkOrigin } from "../web/frameunit.mjs";
 
 const meet = (a, b) => [0, 1, 2].every((k) => a[k] < b[k + 3] - 1e-6 && a[k + 3] > b[k] + 1e-6);
 const named = (parts, start) => parts.filter((p) => p.name.startsWith(start)).map((p) => p.box);
@@ -45,4 +45,15 @@ test("the rotary unit fits in the box: feet on the floor of the grooves, motor i
 test("a board lies where the job says, and meshes follow the parts", () => {
   assert.deepEqual(boardOrigin({ middle_x: 570, front_y: -60 }), [bed.cx - 570, front + 60]);
   assert.equal(buildTable(T, true).children.length, frameParts(true).length);
+});
+
+test("without the frame there is a plain table, and the box still brings the frame", () => {
+  const plain = buildTable(T, false, false);
+  assert.equal(plain.name, "plain table");
+  assert.equal(plain.children.length, plainParts().length);
+  const box = new T.Box3().setFromObject(plain), wood = plainParts()[1].box, boards = frameParts().filter((p) => p.kind === "board").map((p) => p.box);
+  assert.ok(Math.abs(box.max.z - bed.z) < 1e-6);
+  // its board covers what the boards of the frame cover
+  assert.ok(Math.abs(wood[0] - Math.min(...boards.map((b) => b[0]))) < 5 && Math.abs(wood[3] - Math.max(...boards.map((b) => b[3]))) < 5);
+  assert.equal(buildTable(T, true, false).children.length, frameParts(true).length);
 });

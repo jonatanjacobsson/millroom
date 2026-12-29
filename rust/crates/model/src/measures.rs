@@ -67,10 +67,11 @@ fn machine(d: &Value, now: f64) -> Res<Value> {
     let out = json!({
         "ends_mm": ends, "max_feed_mm_min": number(&d["max_feed_mm_min"], "max_feed_mm_min", 1.0, 100000.0)?,
         "max_plunge_mm_min": number(&d["max_plunge_mm_min"], "max_plunge_mm_min", 1.0, 100000.0)?,
+        "max_a_feed_deg_min": number(&d["max_a_feed_deg_min"], "max_a_feed_deg_min", 1.0, 100000.0)?,
         "rpm_range": pair(&d["rpm_range"], "rpm_range", 0.0, 100000.0)?,
         "nut_height_mm": number(&d["nut_height_mm"], "nut_height_mm", 1.0, 1000.0)?, "at": now,
     });
-    let any = !ends_empty(&out) || ["max_feed_mm_min", "max_plunge_mm_min", "rpm_range", "nut_height_mm"].iter().any(|k| !out[*k].is_null());
+    let any = !ends_empty(&out) || ["max_feed_mm_min", "max_plunge_mm_min", "max_a_feed_deg_min", "rpm_range", "nut_height_mm"].iter().any(|k| !out[*k].is_null());
     Ok(if any { out } else { Value::Null })
 }
 
@@ -153,7 +154,7 @@ fn source(cfg: &mut Value) {
 pub fn fill_machine(cfg: &mut Value, root: &Path) {
     let mut m = read(root)["machine"].take();
     let mut any = false;
-    for key in ["max_feed_mm_min", "max_plunge_mm_min", "rpm_range"] {
+    for key in ["max_feed_mm_min", "max_plunge_mm_min", "max_a_feed_deg_min", "rpm_range"] {
         any |= fill(cfg, key, m[key].take());
     }
     if any {

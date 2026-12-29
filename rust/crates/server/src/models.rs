@@ -4,10 +4,12 @@
 //! only starts it, reads its files under out/loop/NAME and answers briefly. Nothing here authorizes machining.
 use crate::app::App;
 use crate::archive::index;
+use crate::carve_job::sha256_file;
 use crate::util::{mkdirs, read_json, read_text, write};
 use millroom_py::{clip, dumps, get_true, os_error, str, strip, time::now, truthy, value, Res};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use millroom_model::plan::{self, Request};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 fn loop_name(v: Option<&Value>) -> Res<String> {
@@ -25,6 +27,78 @@ impl App {
         std::env::var_os("MILLROOM_LOOP_DIR")
             .filter(|p| !p.is_empty())
             .map_or_else(|| self.root.join("out/loop"), PathBuf::from)
+    }
+
+    /// Plans the model first, and starts the loop when nothing that decides the plan is open.
+    pub fn plan_and_run(&self, model: &Path, args: &Value) -> Res<Value> {
+        let mut request = Request::new(model);
+        let word = |key: &str, known: &[&str]| match args.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(s)) if known.contains(&s.as_str()) => Ok(Some(s.clone())),
+            _ => value(format!("{key} must be one of {}", known.join(", "))),
+        };
+        request.units = word("units", &["mm", "cm", "m", "inch"])?;
+        request.mode = word("mode", &["auto", "planar", "rotary"])?.unwrap_or(request.mode);
+        if let Some(v) = get_true(args, "stock") {
+            let sizes: Option<Vec<f64>> = v.as_array().map(|a| a.iter().filter_map(Value::as_f64).collect());
+            match sizes.as_deref() {
+                Some(&[x0, y0, z0, x1, y1, z1]) if x0 < x1 && y0 < y1 && z0 < z1 => request.stock = Some([x0, y0, z0, x1, y1, z1]),
+                _ => return value("stock must be six numbers: x min, y min, z min, x max, y max, z max"),
+            }
+        }
+        match args.get("answers") {
+            None | Some(Value::Null) => {}
+            Some(v @ Value::Object(_)) => request.answers = v.clone(),
+            _ => return value("answers must be an object: the id of the question and the answer"),
+        }
+        let stem = model.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let name = match get_true(args, "name") {
+            Some(name) => loop_name(Some(name))?,
+            // submit_model calls every file model.stl
+            None if stem == "model" => format!("model{}", &sha256_file(model)?[..8]),
+            None => loop_name(Some(&stem.into()))?,
+        };
+        let out = self.root.join("out/plan").join(&name);
+        request.name = Some(name);
+        request.out = Some(out.clone());
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(4);
+        let full = plan::plan(&request, &plan::Context { root: &self.root, step: &crate::cad::read_step, threads })?;
+        let view = plan::loop_view(&full, Some(&out.join("plan.json")))?;
+        let mut questions = view["questions"].as_array().cloned().unwrap_or_default();
+        questions.sort_by_key(|q| q["blocking"] != true); // those that stop the plan first
+        if full["status"] != "READY" {
+            return Ok(json!({
+                "started": false, "status": "NEEDS DECISION", "reason": full.get("reason"), "questions": questions,
+                "authorizes_machining": false,
+                "note": "Put the blocking questions to the user. Then call run_model again with answers: the id of each question and the chosen value.",
+            }));
+        }
+        // The loop takes one set-up at a time, with the model placed as it lies there.
+        let setups: Vec<String> = full["setups"].as_array().into_iter().flatten().map(|s| str(&s["id"])).collect();
+        let setup = match get_true(args, "setup").map(str).or_else(|| setups.first().cloned()) {
+            Some(id) if setups.contains(&id) => id,
+            _ => return value(format!("setup must be one of {}", setups.join(", "))),
+        };
+        let mut own = crate::model_loop::from_millroom_plan(&full, Some(&setup))?;
+        let name = str(&full["name"]);
+        own["part"]["name"] = if setups.len() > 1 { format!("{name}{setup}") } else { name }.into();
+        let mut started = self.run_model(&json!({"plan": own, "rounds": args.get("rounds"), "coarse": args.get("coarse")}))?;
+        started["mode"] = own["mode"].clone();
+        started["stock"] = own["stock"].clone();
+        started["tools"] = own["tools"].clone();
+        // What was not asked for has a default. The user must hear of it, also when the loop goes well.
+        started["assumed"] = questions.into();
+        started["setup"] = setup.into();
+        if setups.len() > 1 {
+            started["setups"] = setups.into();
+        }
+        if started["started"] == true {
+            started["note"] = "Running in the background. Call model_status with this id until it says finished, then read answer and \
+                               questions. Tell the user what is in assumed: it was not stated. Other values go in stock and answers. \
+                               Speeds and feeds are synthetic examples."
+                .into();
+        }
+        Ok(started)
     }
 
     pub fn run_model(&self, args: &Value) -> Res<Value> {

@@ -93,7 +93,8 @@ fn redact(url: &Value) -> Value {
     let Some(text) = url.as_str() else { return Value::Null };
     match text.split_once("://") {
         Some((scheme, rest)) if text.contains('@') => {
-            format!("{scheme}://***@{}", rest.split_once('@').map_or(rest, |(_, host)| host)).into()
+            // A password may hold an @ of its own, also one that is written as it is with a / in it.
+            format!("{scheme}://***@{}", rest.rsplit_once('@').map_or(rest, |(_, host)| host)).into()
         }
         _ => url.clone(),
     }
@@ -226,4 +227,20 @@ pub fn handle_with(config: &Config, route: &str, data: Option<&Value>) -> Res<Va
     }
     let scan = data.get("scan").is_none_or(truthy);
     discover(config, scan, &extra)
+}
+
+#[cfg(test)]
+mod login {
+    use super::*;
+
+    #[test]
+    fn nothing_of_a_password_is_shown() {
+        for (url, shown) in [
+            ("rtsp://me:se@cr@et@10.0.0.5/a", "rtsp://***@10.0.0.5/a"),
+            ("rtsp://me:secret@10.0.0.5:554/a", "rtsp://***@10.0.0.5:554/a"),
+            ("rtsp://10.0.0.5/a", "rtsp://10.0.0.5/a"),
+        ] {
+            assert_eq!(redact(&url.into()), shown);
+        }
+    }
 }

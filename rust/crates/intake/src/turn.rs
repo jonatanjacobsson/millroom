@@ -270,10 +270,18 @@ fn read_allowance(t: &mut Text) -> Option<Match> {
     ])
 }
 
+/// The words in an e-mail address say nothing of the part: me@example.com asks for no example.
+pub fn without_addresses(lower: &str) -> String {
+    re!(r"[\w.+-]+@[a-z][\w-]*(?:\.[\w-]+)*\.[a-z]{2,}").sub(lower, |_| " ".into())
+}
+
 /// Read one user message.
 pub fn parse_turn(raw: &str, toolbox: bool) -> Turn {
     let mut out = Turn::default();
     let mut lower = normalize(raw);
+    // An address is no measure, and @ with a letter marks a coordinate further down.
+    lower = without_addresses(&lower);
+    lower = re!(r"@(?=[a-z])").sub(&lower, |_| " ".into());
     // "Ask about tolerance ..." asks a question. It does not request a feature.
     lower = re!(r"\b(?:ask (?:me )?(?:about|for)|fråga(?: mig)? (?:om|efter))\b[^.!?]*").sub(&lower, |_| " ".into());
     out.each = re!(concat!(
@@ -715,4 +723,24 @@ fn attributes(t: &mut Text, kind: &str, coords: &Coords) -> Feature {
         feature.set("count", count);
     }
     feature
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    #[test]
+    fn an_address_in_the_text_changes_nothing() {
+        let words = "Pocket 40 x 20 mm, 5 mm deep at x10 y20 in pine.";
+        let of = |text: &str| crate::intake(Some(&json!(text)), None, None, false).unwrap();
+        let plain = of(words);
+        for more in ["me@example.com", "demo@oak.se", "kalle.p+cnc@firma-ab.se", "@kalle"] {
+            let got = of(&format!("{words} {more}"));
+            for key in ["missing", "questions"] {
+                assert_eq!(got[key], plain[key], "{more}");
+            }
+        }
+        // no space before the coordinates
+        assert_eq!(of("Pocket 40 x 20 mm, 5 mm deep @x10.5 y20 in pine.")["missing"], plain["missing"]);
+    }
 }

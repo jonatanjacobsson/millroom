@@ -603,6 +603,8 @@ pub fn plan(request: &Request, ctx: &Context) -> Res<Value> {
     n.unchecked("work offsets and probing", "not recorded; G54 stays unset");
     if part.machine.source.starts_with("defaults") {
         n.unchecked("travel limits", "the controller export was not found; default numbers used");
+    } else if !part.machine.assumed.is_empty() {
+        n.unchecked("machine limits", format!("not stated: {}; those of an Elite Journeyman used", part.machine.assumed.join(", ")));
     }
 
     let missed = round(best.unreachable(), 1);

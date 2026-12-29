@@ -244,7 +244,9 @@ const origin = new T.Vector3();
 const inScene = (p) => new T.Vector3(p[0], p[1], p[2]).applyQuaternion(seat.quaternion).add(origin);
 const onMachine = ([a, b, c]) => (sunk ? [b, -a, c] : [a, b, c]);
 let table = [], tableSunk = null;
-// The QCW frame under the machine. With the rotary unit in its box the bay to the right is open.
+// False when the machine is not said to stand on the QCW frame (rust/crates/model/src/machine.rs, drawing).
+const framed = baseGeometry.frame !== false;
+// The QCW frame under the machine, or a plain table. With the rotary unit in its box the bay to the right is open.
 function setTable(sunk) {
   if (sunk === tableSunk) return;
   tableSunk = sunk;
@@ -252,9 +254,9 @@ function setTable(sunk) {
     old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     old.removeFromParent();
   }
-  table = [buildTable(T, sunk)];
+  table = [buildTable(T, sunk, framed)];
   bodies.add(table[0]);
-  if (drawing) base.add(table[1] = drawing.frame(sunk));
+  if (drawing) base.add(table[1] = drawing.frame(sunk, framed));
   const shownTable = table.at(-1);
   shownTable.traverse((m) => { if (m.isMesh) m.receiveShadow = true; });
   machineEdgesOf(shownTable);
@@ -932,7 +934,7 @@ export function preview(result, path = null) {
     layout.oversized = false;
   } else {
     seat.rotation.z = 0;
-    if (!rotary && job.frame) {
+    if (!rotary && job.frame && framed) {
       [origin.x, origin.y] = boardOrigin(job.frame);
       layout.outside = undefined; // where the machine reaches on the frame has not been measured
     }

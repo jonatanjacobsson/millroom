@@ -7,7 +7,7 @@ import { api } from "./api.js";
 import { cutterChanges, cutterList, gapsOf, jobOf, stateOf } from "./cutters.js";
 import { loading, painted } from "./loading.svelte.js";
 import { keepSetup } from "./remember.js";
-import { sortFindings } from "./words.js";
+import { noPicture, sortFindings } from "./words.js";
 import { validation } from "./validation.svelte.js";
 import { viewer } from "./viewer.svelte.js";
 
@@ -139,7 +139,7 @@ class Session {
       // What you get is the first question, so the part is shown cut. Play starts over from the beginning.
       if (tab === "look" && !result.bare && !result.report.rotary && motion.length < 50000) viewer.finished();
     } catch (e) {
-      if (current()) this.error = (this.result ? "No 3D view: " : "Could not check this: ") + e.message;
+      if (current()) this.error = this.result ? noPicture(e) : "Could not check this: " + e.message;
     } finally {
       run.end(shown);
       if (current()) this.busy = "";

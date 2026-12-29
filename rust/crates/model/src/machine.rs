@@ -47,6 +47,21 @@ pub fn blank() -> Value {
     out
 }
 
+/// Whether the machine is stated to stand on the QCW frame.
+fn on_frame(setup: &Value) -> bool {
+    setup["frame"] == "qcw"
+}
+
+/// The frame of web/table-frame.json is the one for the Journeyman. Those for other sizes have not been measured.
+fn frame_measured(setup: &Value) -> bool {
+    on_frame(setup) && setup["model"].as_str().is_some_and(|m| m.to_lowercase().contains("journeyman"))
+}
+
+/// Whether web/table-frame.json holds for what this machine stands on.
+pub fn frame_known(root: &Path) -> bool {
+    if root.join(OWN).is_file() { frame_measured(&setup(root)) } else { !is_installed(root) }
+}
+
 /// Sizes of the router and the Z assembly for the checks. None: none are known.
 pub fn geometry(root: &Path) -> Res<Option<Value>> {
     let author = root.join("web/setup-geometry.json");
@@ -108,7 +123,7 @@ fn stated(setup: &Value, author: &Value) -> Option<Value> {
 }
 
 /// The sizes the 3D picture is drawn with. It always shows the author's kind of machine; `unknown` names the parts
-/// that are only drawn, so that nothing is reported as hitting them.
+/// that are only drawn, so that nothing is reported as hitting them. `frame` false: it stands on a plain table.
 pub fn drawing(root: &Path) -> Res<Value> {
     let mut out = read(&root.join("web/setup-geometry.json"))?;
     if !is_installed(root) && !root.join(OWN).is_file() {
@@ -118,6 +133,7 @@ pub fn drawing(root: &Path) -> Res<Value> {
     out["source"] = "Drawn as an Onefinity Elite Journeyman with a Makita router. Parts in `unknown` are not this machine's.".into();
     let router = known.as_ref().is_some_and(|g| g.get("body").is_some());
     out["unknown"] = if router { json!(["plate", "z", "clamp"]) } else { json!(["plate", "z", "clamp", "router"]) };
+    out["frame"] = on_frame(&setup(root)).into();
     if let (Some(g), Some("other")) = (known, setup(root)["router"].as_str()) {
         // the shape stays the Makita's, as wide as stated; the check of the server takes the whole length as wide
         out["body"]["diameter"] = g["body"]["diameter"].clone();
@@ -185,6 +201,7 @@ pub fn from_guide(data: &Value) -> Res<Value> {
         return value("router_diameter_mm is needed for another router. Choose unknown to leave the router out of the check");
     }
     let controller = choice("controller", &["masso5", "masso6", "other"])?;
+    let frame = choice("frame", &["qcw", "other"])?;
     let model = text("model")?;
     let mut out = blank();
     out["controller"] = match controller.as_deref() {
@@ -205,7 +222,7 @@ pub fn from_guide(data: &Value) -> Res<Value> {
         _ => Value::Null,
     };
     out["setup"] = json!({
-        "model": model, "area_mm": area, "router": router, "controller": controller,
+        "model": model, "area_mm": area, "router": router, "controller": controller, "frame": frame,
         "router_diameter_mm": diameter.filter(|_| router.as_deref() == Some("other")),
         "plate_height_mm": plate, "z_travel_mm": z_travel,
     });
@@ -241,12 +258,21 @@ mod tests {
     }
 
     #[test]
+    fn only_the_frame_of_the_journeyman_is_checked() {
+        let of = |model: Value, frame: Value| frame_measured(&from_guide(&json!({"model": model, "frame": frame})).unwrap()["setup"]);
+        assert!(of(json!("Onefinity Journeyman 48 × 32"), json!("qcw")));
+        assert!(!of(json!("Onefinity Foreman 48 × 48"), json!("qcw")) && !of(Value::Null, json!("qcw")));
+        assert!(!of(json!("Onefinity Journeyman 48 × 32"), json!("other")) && !of(json!("Onefinity Journeyman 48 × 32"), Value::Null));
+        assert!(!frame_measured(&Value::Null));
+    }
+
+    #[test]
     fn answers_may_be_left_out_but_not_be_wrong() {
         let empty = from_guide(&json!({})).unwrap();
         assert!(empty["controller"].is_null() && empty["nominal_cut_area_mm"].is_null());
         assert_eq!(from_guide(&json!({"controller": "masso6", "area_mm": [813, 813]})).unwrap()["firmware"], "v6");
         for bad in [
-            json!([]), json!({"router": "other"}), json!({"router": "x"}), json!({"area_mm": [1, 2]}),
+            json!([]), json!({"router": "other"}), json!({"router": "x"}), json!({"frame": "x"}), json!({"area_mm": [1, 2]}),
             json!({"area_mm": [800]}), json!({"model": "a\nb"}), json!({"router": "other", "router_diameter_mm": "80"}),
             json!({"plate_height_mm": 0}), json!({"plate_height_mm": "64"}), json!({"z_travel_mm": 5}),
         ] {

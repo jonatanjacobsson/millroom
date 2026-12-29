@@ -78,6 +78,17 @@ class Measures(unittest.TestCase):
             self.assertIn(found, " ".join(report["errors"]))
             self.assertEqual(report["status"], "BLOCKED")
 
+    def test_a_has_a_limit_of_its_own_that_may_be_left_out(self):
+        server = self.installed()
+        nc = "G21\nG90\nG17\nG40\nG54\nM3 S12000\nG0 Z10\nG0 X10 Y10 A0\nG1 Z-1 F300\nG1 {}\nG0 Z10\nM5\nM30\n"
+        job = {k: v for k, v in JOB.items() if k not in ("rectangle", "shape", "operations", "source")}
+        for limit, move, found in ((None, "A90 F6000", "max_feed_mm_min"), (4000, "A90 F4000", None), (4000, "A90 F6000", "max_a_feed_deg_min"),
+                                   (4000, "X20 F6000", "max_feed_mm_min")):
+            server.api("/api/measures", {"machine": {**MACHINE, "max_a_feed_deg_min": limit}})
+            report = self.review(server, {**job, "source": nc.format(move)})
+            self.assertEqual([e.split(" ")[1] for e in report["errors"] if "exceeded" in e], [found] if found else [], (limit, move))
+            self.assertNotIn("max_a_feed_deg_min", report["missing"])
+
     def test_they_hold_for_that_program_and_for_twelve_hours(self):
         server = self.installed()
         server.api("/api/measures", {"machine": MACHINE, "program": self.standing(server)})

@@ -16,6 +16,7 @@ import math
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import unittest
@@ -52,6 +53,10 @@ def clean(value, key=""):
         return "<id>"  # of a collision check: it names the version of the program
     if key == "version" and value == VERSION:
         return "0.1.0"  # what the program was called when the answers were recorded
+    if key in ("freecad", "solidcraft") and isinstance(value, dict) and "available" in value:
+        return "<this computer>"  # another computer has other CAD programs, or none
+    if key == "host" and value == socket.gethostname():
+        return "<this computer>"
     if isinstance(value, dict):
         return {k: clean(v, k) for k, v in value.items()}
     if isinstance(value, list):

@@ -588,7 +588,7 @@ impl Mcp {
     }
 
     /// An STL inside the project, outside its private folders.
-    fn allowed_path(&self, path: &str) -> Res<PathBuf> {
+    fn allowed_path(&self, path: &str, kinds: &[&str]) -> Res<PathBuf> {
         let full = resolve(&self.app.root.join(path));
         let Ok(rel) = full.strip_prefix(&self.app.root) else {
             return value("Model path must stay inside the Millroom project");
@@ -598,18 +598,18 @@ impl Mcp {
         if blocked || format!("/{rel}/").contains("/private/") {
             return value("That path is not available to the MCP server");
         }
-        if !full.extension().is_some_and(|e| e.eq_ignore_ascii_case("stl")) {
-            return value("Submit an STL model");
+        if !full.extension().is_some_and(|e| kinds.iter().any(|k| e.eq_ignore_ascii_case(k))) {
+            return value(if kinds.len() > 1 { "Give an STL or STEP model" } else { "Submit an STL model" });
         }
         if !full.is_file() {
-            return value("STL file not found");
+            return value(if kinds.len() > 1 { "Model file not found" } else { "STL file not found" });
         }
         Ok(full)
     }
 
     fn submit_model(&self, path: Option<&Value>, stl: Option<&Value>) -> Res<Value> {
         let (raw, origin) = if let Some(path) = path.filter(|p| truthy(p)) {
-            let from = self.allowed_path(&str(path))?;
+            let from = self.allowed_path(&str(path), &["stl"])?;
             (read(&from)?, self.relative(&from))
         } else if let Some(text) = stl.and_then(Value::as_str).filter(|s| !strip(s).is_empty()) {
             (text.as_bytes().to_vec(), "inline-stl".into())
@@ -1065,7 +1065,10 @@ impl Mcp {
             "render_tests" => self.app.render_suite(args.get("cases")),
             "run_job" => self.run_job(args),
             "plan_job" => self.plan_job(args),
-            "run_model" => self.app.run_model(args),
+            "run_model" => match args.get("model_path").filter(|p| truthy(p) && get_true(args, "plan").is_none()) {
+                Some(path) => self.app.plan_and_run(&self.allowed_path(&str(path), &["stl", "step", "stp"])?, args),
+                None => self.app.run_model(args),
+            },
             "model_status" => self.app.model_status(args),
             "job_series" => self.job_series(args),
             "lua_events" => Ok(crate::lua::events_answer()),

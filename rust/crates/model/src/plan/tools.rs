@@ -5,12 +5,14 @@ use serde_json::{json, Map, Value};
 use std::f64::consts::PI;
 use std::path::Path;
 
+const AXIS_LIMITS: &str = "docs/axis-limits.json";
+
 pub fn read_json(path: &Path) -> Res<Value> {
     loads(&std::fs::read(path).map_err(|e| os_error(&e, path))?)
 }
 
-/// Numbers of the controller export and the owner. The defaults are only used when that file is missing, and are
-/// then listed under `not_checked`.
+/// The reach is the one the checks use: what the user stated, or docs/axis-limits.json. An old controller export
+/// gives it only where that file is missing. Defaults are listed under `not_checked`.
 pub struct Machine {
     pub x: [Num; 2],
     pub y: [Num; 2],
@@ -21,6 +23,8 @@ pub struct Machine {
     pub axis_height: f64,
     pub grip: f64,
     pub source: &'static str,
+    /// What nobody stated, so that a default is used.
+    pub assumed: Vec<&'static str>,
     /// Largest radius that keeps the part off the Z plate with the cutter at the silhouette.
     pub rotary_r_max: f64,
     pub planar_height_max: f64,
@@ -39,16 +43,51 @@ impl Machine {
             axis_height: 65.0,
             grip: 10.0,
             source: "defaults (controller export not found)",
+            assumed: vec![],
             rotary_r_max: 0.0,
             planar_height_max: 0.0,
         };
         if m.controller(root).is_some() {
             m.source = "research/masso/controller-settings-2026-12-22.json (settings and owner statements, not measured by this tool)";
         }
+        if let Some(own) = crate::machine::limits(root) {
+            m.stated(root, &own["travel"]);
+        } else {
+            m.reach_of_the_checks(root);
+        }
         m.unit(root);
         m.rotary_r_max = round((m.plate_front - 1.0) / 2.0, 2);
         m.planar_height_max = round(m.plate_height - 2.0, 2);
         m
+    }
+
+    /// A copy of the program for somebody else's machine, or one that the start guide has described.
+    fn stated(&mut self, root: &Path, travel: &Value) {
+        self.source = "the start guide and the measuring steps, as stated by the user";
+        let mut assumed = vec![];
+        let ends = |axis: &str| Some([number(&travel[axis][0])?, number(&travel[axis][1])?]);
+        for (axis, to) in [("X", &mut self.x), ("Y", &mut self.y), ("Z", &mut self.z)] {
+            match ends(axis) {
+                Some(v) => *to = v,
+                None => assumed.push(axis),
+            }
+        }
+        match crate::machine::geometry(root).ok().flatten().and_then(|g| g["plate"]["height"].as_f64()) {
+            Some(h) => self.plate_height = h,
+            None => assumed.push("the height of the Z plate"),
+        }
+        self.assumed = assumed;
+    }
+
+    fn reach_of_the_checks(&mut self, root: &Path) -> Option<()> {
+        let d = read_json(&root.join(AXIS_LIMITS)).ok()?;
+        let ends = |axis: &str| {
+            let v = &d["axes"][axis]["travel_mm"];
+            Some([number(&v[0])?, number(&v[1])?])
+        };
+        (self.x, self.y, self.z) = (ends("X")?, ends("Y")?, ends("Z")?);
+        self.source = "docs/axis-limits.json (stated by the owner, not measured by this tool)";
+        Some(())
     }
 
     fn controller(&mut self, root: &Path) -> Option<()> {
@@ -210,4 +249,34 @@ pub fn stickout(asked: Option<f64>, row: &Value) -> Num {
     let flute = get_true(row, "flute").and_then(number);
     let own = asked.unwrap_or_else(|| round(flute.map_or(10.0, Num::f) + 3.0, 1));
     Num::F(own).max(flute.unwrap_or(Num::I(0)) + Num::I(1))
+}
+
+#[cfg(test)]
+mod reach_tests {
+    use super::*;
+
+    #[test]
+    fn the_plan_uses_the_same_reach_as_the_checks() {
+        let root = std::env::temp_dir().join(format!("millroom-reach-{}", std::process::id()));
+        let write = |path: &str, v: Value| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, v.to_string()).unwrap();
+        };
+        let axes = |x: f64| json!({"axes": {"X": {"travel_mm": [0, x]}, "Y": {"travel_mm": [0, 815]}, "Z": {"travel_mm": [-160, 0]}}});
+        write("research/masso/controller-settings-2026-12-22.json", axes(1250.0));
+        assert_eq!(Machine::read(&root).travel_x(), 1250.0);
+        write(AXIS_LIMITS, axes(1220.0));
+        let m = Machine::read(&root);
+        assert_eq!((m.travel_x(), m.area(), m.assumed.len()), (1220.0, [1220.0, 815.0], 0));
+        // Somebody else's machine: never the owner's reach where theirs is stated, and said where it is not.
+        write("web/setup-geometry.json", json!({"plate": {"height": 64}}));
+        write(crate::machine::OWN, json!({"setup": {"area_mm": [813, 813], "plate_height_mm": 90}}));
+        let m = Machine::read(&root);
+        assert_eq!((m.area(), m.planar_height_max, m.assumed), ([813.0, 813.0], 88.0, vec!["Z"]));
+        write(crate::measures::FILE, json!({"machine": {"ends_mm": {"X": [0, 800], "Z": [-133, 0]}}}));
+        let m = Machine::read(&root);
+        assert_eq!((m.travel_x(), m.z[0].f(), m.assumed.len()), (800.0, -133.0, 0));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }

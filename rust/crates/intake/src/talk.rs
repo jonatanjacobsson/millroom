@@ -1,6 +1,6 @@
 //! The conversation: what holds after every message. The latest correction wins.
 use crate::rx::{r, re, scale, Match, Pat};
-use crate::turn::{parse_turn, Feature, Said, Stock, Turn, Unsupported, UNSUPPORTED_PATTERNS};
+use crate::turn::{parse_turn, without_addresses, Feature, Said, Stock, Turn, Unsupported, UNSUPPORTED_PATTERNS};
 use millroom_draft::sheet::read_float;
 use millroom_py::{get, str, strip, truthy, type_error, Kind, Num, PyError, Res};
 use serde_json::{Map, Value};
@@ -66,7 +66,7 @@ pub fn wants_sheet(text: &str) -> bool {
 }
 
 fn wants_example(text: &str) -> bool {
-    let lower = re!(r"\b(?:for example|till exempel|e\.g\.)").sub(&text.to_lowercase(), |_| " ".into());
+    let lower = re!(r"\b(?:for example|till exempel|e\.g\.)").sub(&without_addresses(&text.to_lowercase()), |_| " ".into());
     re!(r"\b(?:example|synthetic|demo|exempel|syntetisk\w*)\b").is(&lower)
 }
 

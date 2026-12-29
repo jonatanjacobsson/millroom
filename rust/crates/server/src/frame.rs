@@ -118,16 +118,26 @@ fn point(v: &Value) -> Option<[f64; 3]> {
     Some([v.get("X")?.as_f64()?, v.get("Y")?.as_f64()?, v.get("Z")?.as_f64()?])
 }
 
-/// `sizes` is web/table-frame.json; `radius` the cutter that is fitted at a line.
-pub fn check(job: &Value, sizes: Option<&Value>, stock: &[f64; 6], report: &Value, radius: impl Fn(u64) -> f64) -> Res<Found> {
+/// `sizes` is web/table-frame.json; `known` whether it holds for this machine; `radius` the cutter that is fitted at a line.
+pub fn check(
+    job: &Value, sizes: Option<&Value>, known: bool, stock: &[f64; 6], report: &Value, radius: impl Fn(u64) -> f64,
+) -> Res<Found> {
     let mut out = Found::default();
     let screws = screws(job)?;
     let place = get(job, "frame").filter(|f| truthy(f));
     let frame = match (place, sizes) {
+        (Some(_), _) if !known => None,
         (Some(p), Some(s)) => Some(Frame::new(p, s)?),
         (Some(_), None) => return value("web/table-frame.json is missing, so job.frame cannot be checked"),
         _ => None,
     };
+    if !known && (place.is_some() || !screws.is_empty()) {
+        out.limits.push(
+            "What lies under the table's surface is not checked: only the QCW frame of the Journeyman has been measured, \
+             and this machine is not stated to stand on it (More, Your machine)"
+                .into(),
+        );
+    }
     if frame.is_none() && screws.is_empty() {
         return Ok(out);
     }
@@ -191,7 +201,7 @@ pub fn check(job: &Value, sizes: Option<&Value>, stock: &[f64; 6], report: &Valu
             "free_x": f.free, "free_y": f.free_y, "wood_x": f.wood, "screws": screws.len(),
             "longest_screw_mm": top - table + f.thick - SAFE, "deepest_z_over_track": table - f.track + SAFE, "deepest_z": table - f.thick + SAFE,
         }));
-    } else {
+    } else if known {
         out.limits.push("job.frame is not stated: the screws are checked against the cutter, not against T-tracks and bearers under the table".into());
     }
     Ok(out)
@@ -206,7 +216,7 @@ mod tests {
     }
     fn run(job: Value, moves: Value) -> Found {
         // 12 mm board, zero at its corner, the middle bay under its middle
-        check(&job, Some(&sizes()), &[0.0, 0.0, -12.0, 1000.0, 600.0, 0.0], &json!({"moves": moves}), |_| 3.0).unwrap()
+        check(&job, Some(&sizes()), true, &[0.0, 0.0, -12.0, 1000.0, 600.0, 0.0], &json!({"moves": moves}), |_| 3.0).unwrap()
     }
     fn screw(x: f64, y: f64, length: f64) -> Vec<String> {
         run(json!({"frame": {"middle_x": 500, "front_y": -100}, "screws": [{"x": x, "y": y, "length": length}]}), json!([])).issues
@@ -250,6 +260,17 @@ mod tests {
     fn nothing_changes_for_a_job_that_states_neither() {
         let f = run(json!({}), json!([at(622.0, 300.0, -40.0)]));
         assert!(f.issues.is_empty() && f.limits.is_empty() && f.summary.is_none());
-        assert!(check(&json!({"frame": true}), Some(&sizes()), &[0.0; 6], &json!({"moves": []}), |_| 3.0).is_err());
+        assert!(check(&json!({"frame": true}), Some(&sizes()), true, &[0.0; 6], &json!({"moves": []}), |_| 3.0).is_err());
+    }
+    #[test]
+    fn a_machine_without_the_frame_is_not_checked_against_it() {
+        let run = |job: Value| check(&job, Some(&sizes()), false, &[0.0, 0.0, -12.0, 1000.0, 600.0, 0.0], &json!({"moves": [at(622.0, 300.0, -40.0)]}), |_| 3.0).unwrap();
+        let frame = json!({"middle_x": 500, "front_y": -100});
+        let f = run(json!({"frame": frame, "screws": [{"x": 622, "y": 100, "length": 25}]}));
+        assert!(f.issues.is_empty() && f.summary.is_none(), "{:?}", f.issues);
+        assert!(f.limits.len() == 1 && f.limits[0].contains("not checked"));
+        assert_eq!(run(json!({"frame": frame})).limits, f.limits);
+        assert_eq!(run(json!({"screws": [{"x": 622, "y": 300, "length": 25}]})).issues, ["L1 Cutter reaches screw 1"]);
+        assert!(run(json!({})).limits.is_empty());
     }
 }

@@ -57,5 +57,7 @@ test("measures of another program, or of yesterday, do not hold", () => {
 });
 
 test("what the workshop has measured already is not asked for", () => {
-  assert.deepEqual(stepsFor("machine", { reach: false }).map((s) => s.id), ["feed", "plunge", "rpm"]);
+  assert.deepEqual(stepsFor("machine", { reach: false }).map((s) => s.id), ["feed", "plunge", "turn", "rpm"]);
+  // the rotary axis may be left out without being missed
+  assert.deepEqual(missingOf(stepsFor("machine", { reach: false }), {}).map((s) => s.id), ["feed", "plunge", "rpm"]);
 });

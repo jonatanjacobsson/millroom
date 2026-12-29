@@ -6,7 +6,7 @@ const CYAN = "#20e2ed";
 const settings = (title, rows) => screen(40, 14, 320, 206, rect(56, 30, 288, 28, "#0f4c52", 3) + text(68, 49, title, 15, CYAN, "start") +
   rows.map(([name, v], i) => text(68, 96 + i * 54, name, 15, C.line, "start") + rect(228, 74 + i * 54, 116, 34, "#0b262a", 4, `stroke="${C.warn}" stroke-width="3" class="stepBlink"`) + text(286, 97 + i * 54, v, 17, C.warn)).join(""));
 const ends = (axis) => (tr, v) => settings("F1 · " + tr("Axel ", "Axis ") + axis, [[tr("Lägsta läge", "Lowest place"), v?.[0] || "?"], [tr("Högsta läge", "Highest place"), v?.[1] || "?"]]);
-const speed = (axis) => (tr, v) => settings("F1 · " + tr("Axel ", "Axis ") + axis, [[tr("Högsta fart", "Highest speed"), v?.[0] || "?"]]) + arrow(80, 176, 300, 176, C.ok, 6) + text(190, 160, "mm/min", 15, C.dim);
+const speed = (axis, unit = "mm/min") => (tr, v) => settings("F1 · " + tr("Axel ", "Axis ") + axis, [[tr("Högsta fart", "Highest speed"), v?.[0] || "?"]]) + arrow(80, 176, 300, 176, C.ok, 6) + text(190, 160, unit, 15, C.dim);
 // The screen at the machine: big digits for the place in the work, small ones for the place in the machine.
 const places = (big, small, lit) => screen(150, 20, 236, 190, rect(162, 32, 212, 24, "#0f4c52", 3) + text(172, 49, "G54", 14, CYAN, "start") +
   big.map(([a, n], i) => text(172, 90 + i * 34, a, 22, C.dim, "start") + text(364, 90 + i * 34, n, 24, lit === "both" ? C.warn : C.line, "end")).join("") +
@@ -14,7 +14,7 @@ const places = (big, small, lit) => screen(150, 20, 236, 190, rect(162, 32, 212,
   small.map(([a, n], i) => text(172 + i * 104, 189, `${a} ${n}`, 15, C.warn, "start")).join(""));
 
 export const MEASURE_ART = {
-  endsX: ends("X"), endsY: ends("Y"), endsZ: ends("Z"), speedXY: speed("X, Y"), speedZ: speed("Z"),
+  endsX: ends("X"), endsY: ends("Y"), endsZ: ends("Z"), speedXY: speed("X, Y"), speedZ: speed("Z"), speedA: speed("A", "°/min"),
   dialEnds: (tr, v) => circle(200, 124, 62, C.dark, `stroke="${C.steelDark}" stroke-width="9"`) + path("M200 124L160 164", C.warn, 7) + path("M200 124L240 164", C.warn, 7, 'opacity=".45"') +
     text(116, 196, tr("Lägst", "Lowest"), 15, C.dim) + text(116, 220, v?.[0] || "?", 20, C.warn) + text(284, 196, tr("Högst", "Highest"), 15, C.dim) + text(284, 220, v?.[1] || "?", 20, C.warn) + text(200, 34, tr("Varv per minut", "Turns per minute"), 15),
   nutHeight: (tr, v) => table(206) + router(150, 96, 30) + measure(206, 96, 206, 206, v?.[0] ? `${v[0]} mm` : tr("mät här", "measure here")) + path("M168 96h44", C.warn, 2, 'stroke-dasharray="5 5"') +

@@ -15,7 +15,9 @@
   let x = $state(s.area_mm ? String(s.area_mm[0]) : ""), y = $state(s.area_mm ? String(s.area_mm[1]) : "");
   let router = $state(s.router ?? ""), diameter = $state(s.router_diameter_mm ? String(s.router_diameter_mm) : "");
   let plate = $state(s.plate_height_mm ? String(s.plate_height_mm) : ""), travel = $state(s.z_travel_mm ? String(s.z_travel_mm) : "");
-  let controller = $state(s.controller ?? "");
+  let controller = $state(s.controller ?? ""), frame = $state(s.frame ?? "");
+  // Only the frame of this size has been measured (frame_measured in rust/crates/model/src/machine.rs).
+  let measured = $derived(/journeyman/i.test(model === "other" ? name : model));
   let busy = $state(false), problem = $state("");
   measures.load().catch(() => {});
 
@@ -44,6 +46,7 @@
       model: (model === "other" ? name.trim() || "Another machine" : model) || null, area_mm: x ? [Number(x), Number(y)] : null,
       router: router || null, router_diameter_mm: router === "other" ? Number(diameter) : null,
       plate_height_mm: plate ? Number(plate) : null, z_travel_mm: travel ? Number(travel) : null, controller: controller || null,
+      frame: frame || null,
     });
   }
 </script>
@@ -69,6 +72,17 @@
       <Field number min="50" max="10000" label="Working area, front to back (mm)" bind:value={y} />
     </div>
     {#if AREAS[model]}<p class="dim">Worked out from the size in inches. Change it if your machine reaches less.</p>{/if}
+  {/if}
+  <label>
+    What does the machine stand on?
+    <select bind:value={frame}>
+      <option value="">I do not know</option>
+      <option value="qcw">Onefinity QCW frame</option>
+      <option value="other">Something else</option>
+    </select>
+  </label>
+  {#if frame === "qcw" && !measured}
+    <p class="dim">The frame is shown in the picture. Only the one for the Journeyman 48 × 32 has been measured, so the check leaves yours out.</p>
   {/if}
   <label>
     Router or spindle
@@ -98,7 +112,7 @@
   {#if controller === "other"}
     <p class="dim">You can open, look at and check programs. Sending and following work only with MASSO, and the check knows the codes of MASSO.</p>
   {/if}
-  <p class="dim">The 3D picture always shows an Onefinity Elite Journeyman with a Makita, whatever you choose here.</p>
+  <p class="dim">The 3D picture always shows an Onefinity Elite Journeyman with a Makita, whatever you choose here. Only what it stands on follows your answer.</p>
   {#if problem}<p class="warn" role="alert">{problem}</p>{/if}
   <div class="row">
     <button class="go" disabled={busy}>Save</button>

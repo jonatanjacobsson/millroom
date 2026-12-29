@@ -11,6 +11,7 @@ const MACHINE = {
   lowest_tip_z_mm: "How low the cutter may go",
   max_feed_mm_min: "The highest cutting speed you allow",
   max_plunge_mm_min: "The highest speed straight down you allow",
+  max_a_feed_deg_min: "The fastest the rotary axis may turn while it cuts",
   rpm_range: "The lowest and highest speed of the router",
 };
 
@@ -44,6 +45,7 @@ const FINDINGS = [
   [/^final clearance missing/, "fix", "The program ends without lifting the cutter clear", "Add a lift at the end, before M30."],
   [/^RPM outside setup/, "fix", "The program asks for a speed your router does not have", "Change the router speed in the program to one between its lowest and highest."],
   [/^max_feed_mm_min exceeded/, "fix", "The program cuts faster than you allow", "Lower the cutting speed in the program."],
+  [/^max_a_feed_deg_min exceeded/, "fix", "The rotary axis turns faster than you allow", "Lower the speed of the moves that turn A in the program."],
   [/^max_plunge_mm_min exceeded/, "fix", "The program goes down into the wood faster than you allow", "Lower the speed straight down in the program."],
   [/^([XYZ]) outside tool-center bounds/, "fix", "The cutter would go further in $1 than the machine reaches", "Move the board and set zero again, then tell how the machine stands. Or make the part smaller."],
   [/^too deep/, "fix", "The cutter goes deeper than you allow", "Cut less deep. Or measure again how deep it may go."],
@@ -132,6 +134,7 @@ const NOT_CHECKED = [
   [/^collet nut, router body and clamp/, "The router. You can choose yours under More, Your machine"],
   [/^feed against the axis limits/, "If the program asks for more speed than the machine has"],
   [/^X, Y, Z and A travel limits/, "If the job fits inside the machine's reach. You can give the working area under More, Your machine"],
+  [/What lies under the table's surface/, "What is under the table top, because Millroom only knows the QCW frame of the Journeyman 48 × 32"],
   [/against the travel limits/, "If the job fits inside the machine's reach, because Millroom does not know where your zero is"],
   [/moves? before X, Y and Z were all known/, "The very first move, because Millroom does not know where the cutter starts"],
 ];
@@ -336,3 +339,8 @@ export function cutterGaps(tool) {
   const names = { stickout: "how far it sticks out", holder: "width of the nut", rpm_limit: "highest speed", center_cut: "if it cuts in the centre" };
   return tool ? Object.keys(names).filter((k) => tool[k] == null).map((k) => names[k]) : [];
 }
+
+// Three.js says "Error creating WebGL context." when the system draws no 3D at all, as on most virtual Macs.
+export const noPicture = (e) => /webgl/i.test(e.message)
+  ? "No 3D view: this computer gives the app no 3D graphics. That is common on a virtual computer or over remote desktop. The checks and everything else work."
+  : "No 3D view: " + e.message;

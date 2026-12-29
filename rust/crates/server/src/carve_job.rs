@@ -436,7 +436,7 @@ fn pack(path: &Path, data: &[u8]) -> Res<()> {
     Ok(())
 }
 
-fn sha256_file(path: &Path) -> Res<String> {
+pub fn sha256_file(path: &Path) -> Res<String> {
     Ok(sha256(&read(path)?))
 }
 

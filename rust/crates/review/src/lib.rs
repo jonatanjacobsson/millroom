@@ -1110,6 +1110,28 @@ mod tests {
     }
 
     #[test]
+    fn a_has_a_feed_limit_of_its_own() {
+        let found = |line: &str, a: Value| {
+            let mut cfg = profile();
+            cfg["max_feed_mm_min"] = 2500.into();
+            cfg["max_a_feed_deg_min"] = a;
+            let r = run(&format!("{HEAD}G0 A0\n{line}\nM5\nM30\n"), cfg, false);
+            errors(&r).into_iter().filter(|e| e.contains("max_")).map(|e| e.split(' ').nth(1).unwrap().to_string()).collect::<Vec<_>>()
+        };
+        let (line, turn) = ("max_feed_mm_min", "max_a_feed_deg_min");
+        assert_eq!(found("G1 A90 F4000", 4000.into()), [""; 0]);
+        assert_eq!(found("G1 A90 F4001", 4000.into()), [turn]);
+        assert_eq!(found("G1 X60 F4000", 4000.into()), [line]); // X and Y keep theirs
+        // 30 mm and 40 degrees: 0.6 of F goes to X and 0.8 to A
+        assert_eq!(found("G1 X40 A40 F4000", 4000.into()), [""; 0]);
+        assert_eq!(found("G1 X40 A40 F4500", 4000.into()), [line]);
+        assert_eq!(found("G1 X40 A40 F5100", 4000.into()), [line, turn]);
+        // not stated: A counts like X and Y
+        assert_eq!(found("G1 A90 F4000", Value::Null), [line]);
+        assert_eq!(found("G1 A90 F100", json!(0)), ["max_a_feed_deg_min"]);
+    }
+
+    #[test]
     fn profile_blocked_shape() {
         let r = run("G0 X1\n", json!({"max_feed_mm_min": -1}), false);
         assert_eq!(r["status"], "BLOCKED");

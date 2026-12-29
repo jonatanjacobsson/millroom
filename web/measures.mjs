@@ -33,6 +33,10 @@ export const MACHINE_STEPS = [
     ["Högsta fart rakt ner", "Läs av den högsta farten (max feed) på F1, på sidan för Z. Vill du aldrig gå ner så fort i trä, skriv en lägre fart.", "Farten är den högsta du vill tillåta rakt ner.", "Står farten i tum per minut? Gånga med 25,4."],
     ["The highest speed straight down", "Read the highest speed (max feed) on F1, on the page for Z. If you never want to go down into wood that fast, write a lower speed.", "It is the highest speed you want to allow straight down.", "Is it in inches per minute? Multiply by 25.4."],
     { fields: [field("Högsta fart", "Highest speed", "mm/min")], check: positive, ...one("max_plunge_mm_min") }),
+  step("turn", "speedA",
+    ["Högsta fart för rotationsaxeln", "Skriv hur fort axel A får vridas när den fräser, i grader per minut. Den får inte vara högre än farten (max feed) på F1, på sidan för A.", "Farten är den högsta du vill tillåta när den vrider och fräser.", "Har du ingen rotationsaxel? Hoppa över."],
+    ["The highest speed of the rotary axis", "Write how fast axis A may turn while it cuts, in degrees per minute. It must not be higher than the speed (max feed) on F1, on the page for A.", "It is the highest speed you want to allow while it turns and cuts.", "No rotary axis? Leave this out."],
+    { optional: true, fields: [field("Högsta fart", "Highest speed", "°/min")], check: positive, ...one("max_a_feed_deg_min") }),
   step("rpm", "dialEnds",
     ["Routerns lägsta och högsta varvtal", "Läs på skylten på routern eller i dess manual. Där står hur många varv i minuten den går på lägsta och högsta läget (rpm).", "Du har båda talen, från just din router.", "Slitet märke? Sök på modellnumret hos tillverkaren."],
     ["The router's lowest and highest speed", "Read the label on the router or its manual. It says how many turns per minute it makes at the lowest and the highest setting (rpm).", "You have both numbers, for your very router.", "Is the label worn? Look up the model number at the maker."],
@@ -83,4 +87,5 @@ export function readFields(s, texts) {
 
 /** Only the measures of this very program that are not too old count. The others are shown to start from. */
 export const holds = (program, sha, now) => !!program && program.sha256 === sha && now - program.at < 12 * 3600;
-export const missingOf = (steps, answers) => steps.filter((s) => !s.has(answers));
+/** An optional step is not missed: not every machine has a rotary axis. */
+export const missingOf = (steps, answers) => steps.filter((s) => !s.optional && !s.has(answers));

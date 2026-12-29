@@ -475,7 +475,7 @@
  },
  {
   "name": "run_model",
-  "description": "Start the correction loop for a 3D model in the background: carve, post, review, validate, compare with the design, correct, repeat. Returns at once with an id. Give a plan (part, mode, stock, tolerance_mm, tools, setups) or a model_path. Poll model_status. A finished loop never authorizes machining.",
+  "description": "Start the correction loop for a 3D model in the background: carve, post, review, validate, compare with the design, correct, repeat. Returns at once with an id. Give a model_path (STL or STEP in the project, such as the path that submit_model answers) and Millroom plans it, or a plan of your own (part, mode, stock, tolerance_mm, tools, setups). When the plan needs a decision it does not start: put the questions to the user and call again with answers. What it assumed is in assumed: tell the user. Poll model_status. A finished loop never authorizes machining.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -487,6 +487,41 @@
     },
     "model_path": {
      "type": "string"
+    },
+    "stock": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "The wood the user has, with model_path: x min, y min, z min, x max, y max, z max in mm, the top at z 0."
+    },
+    "units": {
+     "type": "string",
+     "enum": [
+      "mm",
+      "cm",
+      "m",
+      "inch"
+     ]
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "auto",
+      "planar",
+      "rotary"
+     ]
+    },
+    "answers": {
+     "type": "object",
+     "description": "Answers to the questions of the plan, by question id."
+    },
+    "name": {
+     "type": "string"
+    },
+    "setup": {
+     "type": "string",
+     "description": "Which set-up of the plan to run, such as S2, when the part needs several. The first one without it."
     },
     "rounds": {
      "type": "integer"
