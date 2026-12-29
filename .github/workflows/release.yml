@@ -37,12 +37,14 @@ jobs:
           - { os: macos-15-intel, file: mac.zip }
           - { os: ubuntu-latest, file: linux.tar.gz }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     permissions: { contents: read }
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: "${{ env.TAG }}" }
+      - uses: actions/checkout@v4 # the tag at a release, the newest test when started by hand
       - shell: bash
         run: |
           gh release download "$TAG" -p "*-${{ matrix.file }}"
-          case "${{ matrix.file }}" in *.gz) tar -xzf Millroom-*;; *) unzip -q Millroom-*.zip;; esac
+          case "${{ matrix.file }}" in *.gz) tar -xzf Millroom-*;;
+            windows.zip) powershell -NoProfile -Command 'Expand-Archive (Get-Item Millroom-*.zip) .';; # no unzip there
+            *) unzip -q Millroom-*.zip;; esac
           python3 scripts/try_app.py "$(ls -d Millroom-*/millroom Millroom-*/Millroom.exe Millroom-*/Millroom.app/Contents/MacOS/Millroom 2>/dev/null | head -1)"

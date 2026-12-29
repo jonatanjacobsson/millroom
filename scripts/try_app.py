@@ -70,11 +70,23 @@ def make_a_part(url, command, env):
         mcp.close()
 
 
+def press_the_button(url, user):
+    """Lets the app add itself to an agent, and gives the entry that the agent will start."""
+    done = get(url + "/api/connect", {"client": "cursor"})
+    assert next(c for c in done["clients"] if c["id"] == "cursor")["added"], done
+    entry = json.loads(Path(user, ".cursor", "mcp.json").read_text("utf-8"))["mcpServers"]["millroom"]
+    print("The button wrote", json.dumps(entry))
+    return entry
+
+
 def main(args):
     if args[0] == "--at":
         return make_a_part(args[1].rstrip("/"), args[3:], None)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
-        env = {**os.environ, "MILLROOM_HOME": home}
+        # A user folder of its own, so the button never touches the settings of the one who runs this.
+        user = Path(home, "user")
+        (user / ".cursor").mkdir(parents=True)
+        env = {**os.environ, "MILLROOM_HOME": home, "HOME": str(user), "USERPROFILE": str(user)}
         env.pop("MILLROOM_URL", None)
         app = subprocess.Popen([*args, "start"], env=env)
         try:
@@ -87,7 +99,7 @@ def main(args):
             print(f"Millroom {said['version']} is open at {url}")
             time.sleep(8)
             print("It has a window of its own" if get(url + "/api/front", {})["shown"] else "It is shown in the browser")
-            command = get(url + "/api/connect")["command"]
+            command = press_the_button(url, user)
             make_a_part(url, [command["command"], *command["args"]], {**env, **command.get("env", {})})
         finally:
             app.terminate()
