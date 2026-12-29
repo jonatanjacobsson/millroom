@@ -1,10 +1,12 @@
 //! The Millroom backend: HTTP API, MCP server, review hooks and command line. Offline calculation and local storage;
 //! nothing here authorizes machining.
 pub mod agent_hook;
+pub mod agents;
 pub mod app;
 mod archive;
 mod bar_picture;
 mod blank;
+pub mod bundle;
 pub mod cad;
 pub mod carve_job;
 pub mod carve_mesh;
@@ -27,6 +29,7 @@ pub mod model_loop;
 mod models;
 mod picture;
 pub mod runs;
+pub mod os;
 pub mod plan;
 mod playbook;
 mod process;
@@ -42,6 +45,7 @@ pub mod sunk;
 pub mod util;
 mod validate_loop;
 pub mod validate_service;
+pub mod window;
 mod workshop;
 
 use serde_json::{json, Value};

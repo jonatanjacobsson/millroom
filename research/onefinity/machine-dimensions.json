@@ -1,5 +1,5 @@
 {
-  "_note": "Sizes for the drawing of the machine in the 3D view, millimetres. status: owner-measured | photo (read from photos) | drawing (from the maker's manual or CAD) | listed (published) | estimated | unknown (a guess that only fills the picture). Heights are above the underside of the feet for the rails, above the table for the Z slider and above the collet nut for the router. Never used by the collision check, never travel limits. node scripts/machine_dims.mjs --sync writes web/machinedims.mjs.",
+  "_note": "Sizes for the drawing of the machine in the 3D view, millimetres. status: owner-measured | photo (read from photos) | drawing (from the maker's manual or CAD) | listed (published) | estimated | unknown (a guess that only fills the picture). Heights are above the underside of the feet for the rails, above the table for the Z slider, above the collet nut for the router and below the top of the end blocks for the stand. Never used by the collision check, never travel limits. node scripts/machine_dims.mjs --sync writes web/machinedims.mjs.",
   "lift": { "v": 7.1, "status": "estimated", "src": "from the slider screws: hole 3 of the flange against the holes of the carriage in the STEP" },
   "railLeft": { "v": 53.85, "status": "drawing", "src": "Elite Woodworker owner's manual, dimension drawing, with 16 in more in X, centred on the bed of the scene" },
   "railRight": { "v": 1477.65, "status": "drawing", "src": "Elite Woodworker owner's manual, dimension drawing, with 16 in more in X, centred on the bed of the scene" },
@@ -101,5 +101,15 @@
   "boxY": { "v": 247, "status": "unknown", "src": "guess" },
   "qcwBlockW": { "v": 101.6, "status": "drawing", "src": "QCW Frame Owner's Manual, drawing" },
   "qcwBlockD": { "v": 58.7, "status": "drawing", "src": "QCW Frame Owner's Manual, drawing" },
-  "qcwTubeR": { "v": 21, "status": "drawing", "src": "QCW Frame Owner's Manual, drawing" }
+  "qcwTubeR": { "v": 21, "status": "drawing", "src": "QCW Frame Owner's Manual, drawing" },
+  "standFloor": { "v": 827, "status": "estimated", "src": "fitted to the picture on page 11 of the Fixed Stand User Manual with the known corners of the frame, about 15 mm; a seller lists 68.5 x 42.5 x 32 in over all" },
+  "standFootOut": { "v": 127.3, "status": "estimated", "src": "fitted to the picture on page 11 of the Fixed Stand User Manual with the known corners of the frame, about 15 mm; a seller lists 68.5 x 42.5 x 32 in over all" },
+  "standBoltLow": { "v": 143, "status": "estimated", "src": "fitted to the picture on page 11 of the Fixed Stand User Manual with the known corners of the frame, about 15 mm; a seller lists 68.5 x 42.5 x 32 in over all" },
+  "standBoltLowOut": { "v": 11.6, "status": "estimated", "src": "fitted to the picture on page 11 of the Fixed Stand User Manual with the known corners of the frame, about 15 mm; a seller lists 68.5 x 42.5 x 32 in over all" },
+  "standBoltHigh": { "v": 79, "status": "estimated", "src": "fitted to the picture on page 11 of the Fixed Stand User Manual with the known corners of the frame, about 15 mm; a seller lists 68.5 x 42.5 x 32 in over all" },
+  "standBrace": { "v": 614, "status": "estimated", "src": "fitted to the picture on page 11 of the Fixed Stand User Manual with the known corners of the frame, about 15 mm; a seller lists 68.5 x 42.5 x 32 in over all" },
+  "standLeg": { "v": 50, "status": "estimated", "src": "Fixed Stand User Manual, pictures on pages 11, 15 and 16" },
+  "standBraceW": { "v": 40, "status": "estimated", "src": "Fixed Stand User Manual, pictures on pages 11, 15 and 16" },
+  "standPlateT": { "v": 5, "status": "estimated", "src": "Fixed Stand User Manual, pictures on pages 11, 15 and 16" },
+  "standPlateLow": { "v": 170, "status": "estimated", "src": "Fixed Stand User Manual, pictures on pages 11, 15 and 16" }
 }

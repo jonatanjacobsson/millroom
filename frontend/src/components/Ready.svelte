@@ -3,6 +3,8 @@
   import { nav } from "../lib/nav.svelte.js";
   import { session } from "../lib/session.svelte.js";
   import { cutterName, zeroPlace } from "../lib/words.js";
+  import { machine } from "../lib/machine.svelte.js";
+  import MachineCutters from "./MachineCutters.svelte";
 
   let { show } = $props();
   // The ticks of the guide (web/steps.mjs), which keeps them in this browser.
@@ -41,6 +43,7 @@
   <p>The program asks for them in this order. After each change the length must be measured again at the machine.</p>
   <ol>{#each session.changes as c (c.line)}<li>{fitted(c)}<small>from line {c.line}</small></li>{/each}</ol>
 {/if}
+{#if machine.link3 && cutters.some((c) => c.n)}<MachineCutters />{/if}
 <p class="dim">Your ticks are your own notes. They approve nothing.</p>
 <div class="row">
   {#if next}<button type="button" class="go" onclick={() => nav.help("ready", next.id)}>Next: {next.title}</button>{/if}

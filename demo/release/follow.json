@@ -1,0 +1,282 @@
+{
+ "title": "Millroom release video: follow",
+ "size": [
+  1920,
+  1080
+ ],
+ "fps": 30,
+ "series": [
+  "viaduct-1",
+  "viaduct-2",
+  "viaduct-3"
+ ],
+ "ready": {
+  "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
+ },
+ "scenes": [
+  {
+   "id": "title",
+   "dur": 4,
+   "frame": "app",
+   "trans": 0.01,
+   "layers": {
+    "app": {
+     "o": 0.12
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "card": {
+    "kind": "title",
+    "t0": 0.1,
+    "t1": 3.6,
+    "lines": [
+     {
+      "tag": "h1",
+      "key": "rel.follow.h"
+     },
+     {
+      "tag": "h2",
+      "key": "rel.follow.s"
+     },
+     {
+      "tag": "div",
+      "cls": "tag",
+      "key": "rel.tag"
+     }
+    ]
+   }
+  },
+  {
+   "id": "send",
+   "dur": 9,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.9,
+     "sel": "nav.steps button",
+     "text": "Send",
+     "click": true
+    },
+    {
+     "t": 4.6,
+     "sel": ".panel button",
+     "text": "Send the file",
+     "click": true
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.02,
+     "do": "eval",
+     "js": "location.hash='series/90/3'"
+    },
+    {
+     "t": 0.05,
+     "do": "wait",
+     "host": true,
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/600/.test(document.querySelector('.panel').textContent)&&/20 min/.test(document.querySelector('.panel').textContent)",
+     "max": 60,
+     "required": true
+    },
+    {
+     "t": 0.1,
+     "do": "machine",
+     "host": true,
+     "set": {
+      "connected": true
+     }
+    },
+    {
+     "t": 0.3,
+     "do": "wait",
+     "host": true,
+     "js": "/Machine connected/.test(document.querySelector('.badge').textContent)",
+     "max": 30,
+     "required": true
+    },
+    {
+     "t": 5.2,
+     "do": "wait",
+     "host": true,
+     "js": "/The file is on the machine/.test(document.querySelector('.panel').textContent)",
+     "max": 30,
+     "required": true
+    }
+   ],
+   "badges": [
+    {
+     "t0": 0.1,
+     "t1": 8.9,
+     "y": 130,
+     "key": "badge.sim"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 4.8,
+     "key": "rel.cap.send1"
+    },
+    {
+     "t0": 5.4,
+     "t1": 8.8,
+     "key": "cap.send2"
+    }
+   ]
+  },
+  {
+   "id": "follow",
+   "dur": 18,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    },
+    {
+     "t": 5.0,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    },
+    {
+     "t": 11.4,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.9
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.9,
+     "sel": ".panel button",
+     "text": "Follow the cut",
+     "click": true
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.1,
+     "do": "machine",
+     "host": true,
+     "set": {
+      "run": {
+       "progress": 46,
+       "clock": 30
+      }
+     }
+    },
+    {
+     "t": 1.4,
+     "do": "wait",
+     "host": true,
+     "js": "/About .* left/.test(document.querySelector('.panel h2').textContent)",
+     "max": 30,
+     "required": true
+    },
+    {
+     "t": 12.0,
+     "do": "machine",
+     "host": true,
+     "set": {
+      "more": {
+       "state": "waiting",
+       "alarm": null,
+       "waiting": {
+        "reason": "tool_change"
+       },
+       "tool_in_spindle": 4
+      }
+     }
+    },
+    {
+     "t": 12.2,
+     "do": "wait",
+     "host": true,
+     "js": "/change the cutter/i.test(document.body.textContent)",
+     "max": 30,
+     "required": true
+    }
+   ],
+   "badges": [
+    {
+     "t0": 0,
+     "t1": 17.8,
+     "y": 130,
+     "key": "badge.sim"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 5.0,
+     "key": "rel.cap.fol1"
+    },
+    {
+     "t0": 5.4,
+     "t1": 11.2,
+     "key": "cap.fol2"
+    },
+    {
+     "t0": 12.4,
+     "t1": 17.6,
+     "key": "rel.follow.v6"
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "dur": 4,
+   "trans": 0.8,
+   "band": false,
+   "card": {
+    "kind": "end",
+    "t0": 0.3,
+    "t1": 5,
+    "lines": [
+     {
+      "tag": "h2",
+      "key": "rel.end.h"
+     },
+     {
+      "tag": "p",
+      "key": "rel.end.p"
+     }
+    ]
+   }
+  }
+ ],
+ "chat": []
+}

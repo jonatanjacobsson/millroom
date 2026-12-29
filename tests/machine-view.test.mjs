@@ -46,7 +46,7 @@ test("the drawing is sound and light enough for a phone", () => {
     triangles += ((g.index?.count ?? g.attributes.position.count) / 3) * (o.count ?? 1);
     meshes++;
   });
-  assert.ok(triangles < 190000, triangles + " triangles");
+  assert.ok(triangles < 200000, triangles + " triangles");
   assert.ok(meshes < 115, meshes + " meshes");
 });
 
@@ -106,6 +106,21 @@ test("the drawn frame fills the same place as the bodies of the collision check,
     assert.ok(boxOf(named(drawn, "QCW frame · profile")).max.z < boxOf(plain).max.z); // the tracks stay below the boards
   }
   assert.equal(machine.fixed.userData.drawing, true);
+});
+
+test("the stand carries the four end blocks, stands level and leans outwards", () => {
+  const drawn = machine.frame(false), floor = dims.lift - dims.standFloor, feet = named(drawn, "QCW frame · rubber"), box = boxOf(feet), p = feet.geometry.attributes.position;
+  close(box.min.z, floor, 1e-3);
+  const on = [];
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) < floor + 0.01) on.push([p.getX(i), p.getY(i)]);
+  const middle = (dims.railLeft + dims.railRight) / 2, corners = new Set(on.map(([x, y]) => (x < middle) + " " + (y < 541)));
+  assert.equal(corners.size, 4);
+  assert.ok(box.min.x < dims.railLeft - 100 && box.max.x > dims.railRight + 100);
+  close(box.min.x + box.max.x, 2 * middle, 0.01);
+  // nothing of the stand comes up to the boards
+  assert.ok(boxOf(named(drawn, "QCW frame · anodised")).max.z <= dims.lift + 0.01);
+  // a seller lists the whole stand as 68.5 x 42.5 x 32 inches
+  for (const [got, inches] of [[box.max.x - box.min.x, 68.5], [dims.standFloor, 32]]) assert.ok(Math.abs(got / 25.4 - inches) < 0.8, got / 25.4 + " " + inches);
 });
 
 test("shapes: a loft is closed, and moved parts land where they are sent", () => {

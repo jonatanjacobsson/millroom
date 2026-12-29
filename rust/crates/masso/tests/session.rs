@@ -277,3 +277,10 @@ fn only_the_controllers_own_valid_answers_count() {
     assert_eq!((&s["firmware"], &s["serial"]), (&json!("@5-Axis v5.09"), &json!("G3-12345")));
     assert_eq!(s["status"]["progress"], 0);
 }
+
+#[test]
+fn the_serial_number_comes_from_the_profile() {
+    for (stated, said) in [("G3-Touch-7", Some("G3-7")), ("G3-21044", Some("G3-21044")), ("MASSO G3", None), ("masso6", None), ("G3-Touch-", None), ("", None)] {
+        assert_eq!(millroom_masso::serial_of(stated).as_deref(), said, "{stated}");
+    }
+}

@@ -29,6 +29,8 @@ const FINDINGS = [
   [/^Tip above the top of Z travel/, "fix", "The cutter would have to go higher than the machine reaches", "Lower the travel height, or let the cutter stick out less."],
   [/^Tip below the reach of Z travel/, "fix", "The cutter would have to go lower than the machine reaches", "Cut less deep, or let the cutter stick out more if it is long enough."],
   [/Tool RPM limit exceeded/, "fix", "The program asks for more speed than this cutter takes", "Lower the router speed in the program."],
+  [/^A in an inch program/, "fix", "A program in inches would turn the rotary axis wrong", "Make the program in mm. It must start with G21."],
+  [/^A (-?[\d.]+) is outside the A travel/, "fix", "The rotary axis would turn farther than the machine allows", "Keep A between -36000 and 36000 degrees, which is 100 turns each way."],
   [/^units unset/, "fix", "The program does not say if it is in mm or inches", "Use the MASSO post in your CAM program. It writes G21 for mm."],
   [/^(G90\/G91|G17\/G18\/G19) unset/, "fix", "The program depends on what the machine did before", "Use the MASSO post in your CAM program. It sets everything at the start."],
   [/^feed requires M3/, "fix", "It cuts before the router is started, or without a cutting speed", "The program needs M3 and a feed before the first cut."],
@@ -111,6 +113,29 @@ const NOT_CHECKED = [
 export const plainNotChecked = (text) => NOT_CHECKED.find(([p]) => p.test(text))?.[1] ?? text;
 
 // "Cutter number 2", and by its name when it is known.
+// What to do about an alarm of the machine. Only what is known; the MASSO screen always has the whole text.
+const ALARMS = [
+  [/e-?stop|emergency/i, "The emergency stop is pressed. See that everything stands still, then release the button."],
+  [/door/i, "The machine believes a door or guard is open. Close it, or look at its switch."],
+  [/tool setter|tool zero|tool length/i, "The length of the cutter was not measured. Look at the cutter, the tool setter and its cable, then measure again."],
+  [/prob/i, "The measuring did not work. Look at the probe, its clip and its cable, then measure again."],
+  [/limit|travel/i, "An axis would go further than the machine reaches. Look at the zero and the place of the board. Do not change the limits."],
+  [/motor|drive|servo/i, "A motor reports a fault. Look at the lamp on that motor before you switch anything off."],
+  [/hom(e|ing)/i, "The machine did not find home. See that nothing is in the way, then home it again."],
+];
+export const alarmHelp = (text) => ALARMS.find(([find]) => find.test(text))?.[1] ?? "Read the whole text on the MASSO screen before you clear it.";
+const SIGNAL = { excellent: "very good", good: "good", fair: "just enough", weak: "weak. The machine may lose contact" };
+// The Wi-Fi and the hours of use, one line each. What the machine did not tell is left out.
+export function healthLines({ wifi, spindle_hours: spindle, lubrication }) {
+  const hours = (n) => (Number.isFinite(n) ? Math.round(n) + " h" : "");
+  const oil = hours(lubrication?.hours), remind = lubrication?.remind_hours > 0 ? hours(lubrication.remind_hours) : "";
+  return [
+    wifi?.quality && ["Wi-Fi", (SIGNAL[wifi.quality] ?? wifi.quality) + (Number.isFinite(wifi.dbm) ? " (" + wifi.dbm + " dBm)" : ""), wifi.quality === "weak"],
+    spindle > 0 && ["Spindle has run", hours(spindle), false],
+    oil && ["Since it was lubricated", oil + (remind ? " of " + remind : "") + (lubrication.due ? ". Time to lubricate" : ""), !!lubrication.due],
+  ].filter(Boolean);
+}
+
 export const cutterName = ({ n, tool }) => (n ? "Number " + n + ": " : "") + (tool?.name ?? "not known");
 
 const PARTS = { "Cutter flutes": "The cutter", "Cutter shank": "The smooth part of the cutter", "Collet nut": "The router's nut", "Router body": "The router", "Z plate": "The plate that holds the router", "Tool holder": "The router's nut", Clamp: "The router clamp" };

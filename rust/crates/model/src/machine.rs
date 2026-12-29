@@ -1,0 +1,207 @@
+//! Whose machine it is. In the workshop's own project folder that is machine.json with web/setup-geometry.json. The
+//! start guide of the app writes my-machine.json, which then takes the place of both: what the user did not state is
+//! absent, never taken from the author's machine, and the checks say that they left it out.
+use millroom_py::{loads, value, Res};
+use serde_json::{json, Map, Value};
+use std::path::{Path, PathBuf};
+
+pub const OWN: &str = "my-machine.json";
+/// Written beside the files of an installed copy, where the author's sizes must never be used in a check.
+pub const INSTALLED: &str = "installed.json";
+/// Fields of the profile that need measuring at the machine. The guide does not ask for them.
+const LATER: [&str; 9] = [
+    "lua_enabled", "setup_source", "g54_tool_center_bounds_mm", "clearance_z_mm", "lowest_tip_z_mm", "max_feed_mm_min",
+    "max_plunge_mm_min", "rpm_range", "installed_tool",
+];
+/// Taken for a router whose length is not known, in mm above its nut. Longer than those in common use.
+const TALL: f64 = 300.0;
+
+fn read(path: &Path) -> Res<Value> {
+    loads(&std::fs::read(path).map_err(|e| millroom_py::os_error(&e, path))?)
+}
+
+pub fn is_installed(root: &Path) -> bool {
+    root.join(INSTALLED).is_file()
+}
+
+/// The file with the machine profile that the reviews use.
+pub fn profile_path(root: &Path) -> PathBuf {
+    let own = root.join(OWN);
+    if own.is_file() { own } else { root.join("machine.json") }
+}
+
+/// What the user stated in the guide, or null.
+pub fn setup(root: &Path) -> Value {
+    read(&root.join(OWN)).map_or(Value::Null, |mut p| p["setup"].take())
+}
+
+/// The profile of a machine that nobody has described.
+pub fn blank() -> Value {
+    let mut out = json!({"controller": null, "type": "Mill", "dashboard_level": null, "firmware": null});
+    for key in LATER {
+        out[key] = Value::Null;
+    }
+    for key in ["model", "nominal_cut_area_mm", "router"] {
+        out[key] = Value::Null;
+    }
+    out
+}
+
+/// Sizes of the router and the Z assembly for the checks. None: none are known.
+pub fn geometry(root: &Path) -> Res<Option<Value>> {
+    let author = root.join("web/setup-geometry.json");
+    if !root.join(OWN).is_file() {
+        return if is_installed(root) { Ok(None) } else { Ok(read(&author).ok()) };
+    }
+    Ok(stated(&setup(root), &read(&author)?))
+}
+
+/// Only what `setup` states. The Makita is a product with fixed sizes, so those of the author's hold for it.
+fn stated(setup: &Value, author: &Value) -> Option<Value> {
+    let mut out = Map::new();
+    match setup["router"].as_str() {
+        Some("makita") => {
+            out.insert("nut".into(), author["nut"].clone());
+            out.insert("body".into(), author["body"].clone());
+            let v = &author["visual"];
+            out.insert(
+                "visual".into(),
+                json!({"nut_height": v["nut_height"], "router_total_above_nut": v["router_total_above_nut"]}),
+            );
+        }
+        Some("other") => {
+            let d = setup["router_diameter_mm"].as_f64()?;
+            let how = "diameter stated in the start guide; taken to begin at the collet nut, which is the widest it can be";
+            out.insert("nut".into(), json!({"diameter": d, "status": how}));
+            out.insert("body".into(), json!({"diameter": d, "start_above_nut": 0, "status": how}));
+            out.insert("visual".into(), json!({"nut_height": 0, "router_total_above_nut": {"value": TALL}}));
+        }
+        _ => return None,
+    }
+    Some(Value::Object(out))
+}
+
+/// The sizes the 3D picture is drawn with. It always shows the author's kind of machine; `unknown` names the parts
+/// that are only drawn, so that nothing is reported as hitting them.
+pub fn drawing(root: &Path) -> Res<Value> {
+    let mut out = read(&root.join("web/setup-geometry.json"))?;
+    if !is_installed(root) && !root.join(OWN).is_file() {
+        return Ok(out);
+    }
+    let known = geometry(root)?;
+    out["source"] = "Drawn as an Onefinity Elite Journeyman with a Makita router. Parts in `unknown` are not this machine's.".into();
+    out["unknown"] = if known.is_some() { json!(["plate", "z", "clamp"]) } else { json!(["plate", "z", "clamp", "router"]) };
+    if let (Some(g), Some("other")) = (known, setup(root)["router"].as_str()) {
+        // the shape stays the Makita's, as wide as stated; the check of the server takes the whole length as wide
+        out["body"]["diameter"] = g["body"]["diameter"].clone();
+        out["visual"]["housing"]["diameter"] = g["body"]["diameter"].clone();
+    }
+    Ok(out)
+}
+
+/// Travel and feed limits. None: use those of the author's controller. Otherwise only what the user stated.
+pub fn limits(root: &Path) -> Option<Value> {
+    if !is_installed(root) && !root.join(OWN).is_file() {
+        return None;
+    }
+    let setup = setup(root);
+    let mut travel = json!({});
+    for (i, axis) in ["X", "Y"].into_iter().enumerate() {
+        if let Some(mm) = setup["area_mm"][i].as_f64() {
+            travel[axis] = json!([0.0, mm]);
+        }
+    }
+    Some(json!({"feed": {}, "travel": travel, "manual": {}, "source": "the start guide: working area as stated by the user"}))
+}
+
+/// The answers of the start guide as the content of my-machine.json. Every answer may be left out.
+pub fn from_guide(data: &Value) -> Res<Value> {
+    if !data.is_object() {
+        return value("The machine must be an object");
+    }
+    let text = |key: &str| match &data[key] {
+        Value::Null => Ok(None),
+        Value::String(s) if s.trim().is_empty() => Ok(None),
+        Value::String(s) if s.chars().count() <= 80 && !s.chars().any(char::is_control) => Ok(Some(s.trim().to_string())),
+        _ => value(format!("{key} must be a text of at most 80 characters")),
+    };
+    let choice = |key: &str, known: &[&str]| match text(key)? {
+        Some(s) if !known.contains(&s.as_str()) => value(format!("{key} must be one of {}", known.join(", "))),
+        other => Ok(other),
+    };
+    let area = match &data["area_mm"] {
+        Value::Null => Value::Null,
+        v => match v.as_array().map(|a| a.iter().map(Value::as_f64).collect::<Vec<_>>()).as_deref() {
+            Some([Some(x), Some(y)]) if [x, y].iter().all(|n| (50.0..=10000.0).contains(*n)) => json!([x, y]),
+            _ => return value("area_mm must be two numbers from 50 to 10000, X and Y"),
+        },
+    };
+    let router = choice("router", &["makita", "other", "unknown"])?;
+    let diameter = match &data["router_diameter_mm"] {
+        Value::Null => None,
+        v => match v.as_f64() {
+            Some(d) if (20.0..=200.0).contains(&d) => Some(d),
+            _ => return value("router_diameter_mm must be a number from 20 to 200"),
+        },
+    };
+    if router.as_deref() == Some("other") && diameter.is_none() {
+        return value("router_diameter_mm is needed for another router. Choose unknown to leave the router out of the check");
+    }
+    let controller = choice("controller", &["masso5", "masso6", "other"])?;
+    let model = text("model")?;
+    let mut out = blank();
+    out["controller"] = match controller.as_deref() {
+        Some("masso5" | "masso6") => "MASSO G3".into(),
+        Some(_) => "Not a MASSO".into(),
+        None => Value::Null,
+    };
+    out["firmware"] = match controller.as_deref() {
+        Some("masso5") => "v5".into(),
+        Some("masso6") => "v6".into(),
+        _ => Value::Null,
+    };
+    out["model"] = json!(model);
+    out["nominal_cut_area_mm"] = area.clone();
+    out["router"] = match (router.as_deref(), diameter) {
+        (Some("makita"), _) => "Makita RT0700 / RT0701 family".into(),
+        (Some("other"), Some(d)) => format!("Router with a body of {} mm", millroom_py::format_g(d)).into(),
+        _ => Value::Null,
+    };
+    out["setup"] = json!({
+        "model": model, "area_mm": area, "router": router, "controller": controller,
+        "router_diameter_mm": diameter.filter(|_| router.as_deref() == Some("other")),
+    });
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn author() -> Value {
+        read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../web/setup-geometry.json")).unwrap()
+    }
+
+    #[test]
+    fn the_authors_plate_and_height_are_never_passed_on() {
+        for setup in [json!({"router": "makita"}), json!({"router": "other", "router_diameter_mm": 80})] {
+            let g = stated(&setup, &author()).unwrap();
+            assert!(g.get("plate").is_none() && g.get("z").is_none() && g.get("clamp").is_none());
+        }
+        assert!(stated(&json!({"router": "unknown"}), &author()).is_none());
+        assert!(stated(&Value::Null, &author()).is_none());
+    }
+
+    #[test]
+    fn answers_may_be_left_out_but_not_be_wrong() {
+        let empty = from_guide(&json!({})).unwrap();
+        assert!(empty["controller"].is_null() && empty["nominal_cut_area_mm"].is_null());
+        assert_eq!(from_guide(&json!({"controller": "masso6", "area_mm": [813, 813]})).unwrap()["firmware"], "v6");
+        for bad in [
+            json!([]), json!({"router": "other"}), json!({"router": "x"}), json!({"area_mm": [1, 2]}),
+            json!({"area_mm": [800]}), json!({"model": "a\nb"}), json!({"router": "other", "router_diameter_mm": "80"}),
+        ] {
+            assert!(from_guide(&bad).is_err(), "{bad}");
+        }
+    }
+}

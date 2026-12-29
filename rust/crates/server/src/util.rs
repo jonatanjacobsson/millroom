@@ -57,19 +57,22 @@ pub fn rename(from: &Path, to: &Path) -> Res<()> {
     fs::rename(from, to).map_err(|e| os_error(&e, from))
 }
 
+/// The value of a mutex, also after a thread panicked while it held it.
+pub fn lock<T>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn random_name() -> String {
-    let mut raw = [0u8; 8];
-    // SAFETY: getrandom writes at most raw.len() bytes into raw.
-    unsafe { libc::getrandom(raw.as_mut_ptr().cast(), raw.len(), 0) };
+    // std seeds every RandomState from the random numbers of the system.
+    let raw = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), std::process::id()).to_le_bytes();
     raw.iter().map(|b| b"abcdefghijklmnopqrstuvwxyz0123456789_"[*b as usize % 37] as char).collect()
 }
 
 /// `tempfile.mkdtemp(prefix=prefix, dir=base)`
 pub fn mkdtemp(base: &Path, prefix: &str) -> Res<PathBuf> {
-    use std::os::unix::fs::DirBuilderExt;
     loop {
         let path = base.join(format!("{prefix}{}", random_name()));
-        match fs::DirBuilder::new().mode(0o700).create(&path) {
+        match crate::os::private_dir(&path, false) {
             Ok(()) => return Ok(path),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(os_error(&e, &path)),
@@ -93,7 +96,8 @@ pub fn unique_dir(base: &Path, name: &str) -> Res<PathBuf> {
 
 /// `str(path.relative_to(root))`, or the whole path outside root.
 pub fn relative(path: &Path, root: &Path) -> String {
-    path.strip_prefix(root).unwrap_or(path).to_string_lossy().into_owned()
+    let text = path.strip_prefix(root).unwrap_or(path).to_string_lossy().into_owned();
+    if cfg!(windows) { text.replace('\\', "/") } else { text }
 }
 
 /// `v[key]` as a number.

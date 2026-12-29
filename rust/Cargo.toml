@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/*"]
+members = ["crates/*", "window"]
+# The window needs the web view of the desktop, so it is only built when asked for (release/bundle.sh).
+default-members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"

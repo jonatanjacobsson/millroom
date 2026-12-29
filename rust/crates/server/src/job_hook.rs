@@ -133,7 +133,7 @@ impl App {
     }
 
     pub fn profile_path(&self) -> PathBuf {
-        self.root.join("machine.json")
+        millroom_model::machine::profile_path(&self.root)
     }
 
     /// `mill.py review`: writes review.json and preview.svg to the new folder `out`.

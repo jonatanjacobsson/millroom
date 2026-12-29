@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boardSize, cutterGaps, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace } from "../frontend/src/lib/words.js";
+import { alarmHelp, boardSize, cutterGaps, healthLines, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace } from "../frontend/src/lib/words.js";
 import { GEOMETRY_LABELS } from "../web/draft.mjs";
 
 const report = {
@@ -111,4 +111,17 @@ test("a square pipe is told by its sides and walls, not by its corners", () => {
   assert.equal(boardSize(box, { width: 50, height: 50, wall: 4 }), "220 mm long, 50 × 50 mm, 4 mm thick walls");
   assert.equal(boardSize([0, -30, -30, 220, 30, 30]), "220 mm long, 60 mm across");
   assert.equal(boardSize([0, 0, -12, 300, 200, 0]), "300 × 200 × 12 mm");
+});
+
+test("alarms say what to do, and an unknown one points at the screen", () => {
+  assert.match(alarmHelp("Tool setter alarm"), /length of the cutter/);
+  assert.match(alarmHelp("E-STOP Input"), /everything stands still/);
+  assert.match(alarmHelp("X axis soft limit"), /Do not change the limits/);
+  assert.match(alarmHelp("Something new"), /MASSO screen/);
+});
+
+test("the machine's signal and hours are told as far as they are known", () => {
+  const all = { wifi: { quality: "weak", dbm: -77 }, spindle_hours: 12.4, lubrication: { hours: 30, remind_hours: 50, due: false } };
+  assert.deepEqual(healthLines(all), [["Wi-Fi", "weak. The machine may lose contact (-77 dBm)", true], ["Spindle has run", "12 h", false], ["Since it was lubricated", "30 h of 50 h", false]]);
+  assert.deepEqual(healthLines({ wifi: null, spindle_hours: null, lubrication: null }), []);
 });

@@ -135,8 +135,8 @@ PROGRAMS = {
 
 
 def static(step):
-    for path in ["/", "/old", "/old/", "/old?x=1", "/guide", "/app.mjs", "/bench.html", "/export.mjs", "/index.html", "/nope", "/web/app.mjs", "/../machine.json", "/%2e%2e/machine.json",
-                 "/vendor/../app.mjs", "/app.mjs?x=1", "/app.mjs#x", "//app.mjs", "/api/bench/none.nc", "/api/bench/../x.nc",
+    for path in ["/", "/old", "/old/", "/old?x=1", "/guide", "/look.mjs", "/bench.html", "/export.mjs", "/index.html", "/nope", "/web/look.mjs", "/../machine.json", "/%2e%2e/machine.json",
+                 "/vendor/../look.mjs", "/look.mjs?x=1", "/look.mjs#x", "//look.mjs", "/api/bench/none.nc", "/api/bench/../x.nc",
                  "/machine.json", "/private/x", "/api/nope", "/api/bench/x.txt"]:
         step("GET " + path, path)
     host = f"127.0.0.1:{PORT}"

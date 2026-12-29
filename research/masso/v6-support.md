@@ -1,32 +1,109 @@
 # MASSO V6 in Millroom · 2026-12-28
 
-What the app and the MCP server can use from MASSO G3 software V6, what each part needs, and what
-nobody knows before V6 is on this controller. Everything here comes from the vendor pages listed at
-the end, read on 2026-12-28, and from a simulator built from their examples (tests/fake_link3.py). No controller was asked,
-and MASSO Link was first started later the same day, without a machine.
-
-The controller here ran 5-Axis v5.09, level Advanced, when this was written. Its screen showed v6.00.04B,
-kernel v3.20 and still Advanced at 15:55 that day. V6 is a public beta, 6.00.04b of 2026-12-21.
+What the app and the MCP server use from MASSO G3 software V6, and what has been seen on the real machine.
+The controller runs 5-Axis v6.00.04B, a public beta, kernel v3.20, level Advanced, since 2026-12-28. MASSO Link 3.00
+runs on the Millroom server since the same day. The rest comes from the vendor pages at the end, and from a simulator
+built from their examples (tests/fake_link3.py).
 
 ## What is useful
 
-| Feature | Use in Millroom | Needs | State |
-| --- | --- | --- | --- |
-| MASSO Link 3 API: status | Alarm text, the cutter in the spindle, waiting for a tool change, full run time | MASSO Link 3.00 on the server | Built, simulator only |
-| Live events | A short log: alarms, tool changes, sent files | The same | Built, simulator only |
-| Sending with progress | Percent while a file is sent | The same | Built, simulator only |
-| Check a program's cutters | Warns before the cut when a T number is not in the machine's table | The same | Built, simulator only |
-| Tool table | Type, diameter, Z offset and life besides the name | V6 for more than names | Built, simulator only |
-| Picture of the screen | See what the machine shows, also for Claude over MCP | V6 | Built, simulator only |
-| Lua API 2.0 | Checks a script against the version of the controller | Professional level | Check built |
-| G38.3, G38.4, G38.5, G210, G54.1 | Known by the review when the profile says V6 | V6 | Built |
-| Maintenance hours | Reminder to lubricate | V6 | Not built, small |
-| Writing the tool table | Cutters from Millroom to the machine | V6 | Not built: changes the machine's table |
-| Folder sync | Not needed: Millroom sends single programs, and a sync deletes files on the drive | V6 | Left out |
-| QR codes | A label on a job sheet that loads the file | V6 and a scanner | Left out, no scanner |
+| Feature | Use in Millroom | State |
+| --- | --- | --- |
+| Status | Alarm text, the cutter in the spindle, waiting for a tool change, run time | Seen on the machine, not yet during a cut |
+| Position and line | X, Y, Z, A, work offset, feed and program line, read from the picture of the screen | Read from real pictures, not yet during a cut |
+| Follow a run | The 3D picture goes to the real place at each reading, estimated in between | Simulator only |
+| Picture of the screen | Live view in the app, one picture for all viewers, one switch that turns it off | Seen on the machine |
+| Wi-Fi and hours | Signal, spindle hours, lubrication hours | Seen on the machine |
+| Live events | A short log: alarms, tool changes, sent files | Alarms and tool change seen on the machine |
+| Sending with progress | Percent while a file is sent | One upload of 44 bytes worked |
+| A program's cutters | Beside the machine's list, and a warning when a number has no name | Seen on the machine |
+| Lua API 2.0 | Checks a script against the version of the controller | Professional level needed |
+| G38.3, G38.4, G38.5, G210, G54.1 | Known by the review when the profile says V6 | Built |
+| A on V6 | The review tells when A stands in a G20 program or goes outside -36000 to 36000 | Built |
+| Writing the tool table | From the app and from an MCP client, after a list of the changes and the person's yes | Simulator only. The same steps by hand worked on the machine |
+| Run alerts | An MCP client waits for a tool change, an alarm, the end of the program or lost contact | Simulator only |
+| Folder sync, QR codes | Not needed: a sync deletes files on the drive, and there is no scanner | Left out |
 
-The API has no jog, Cycle Start, stop or MDI, and it has no axis positions. The positions in Millroom
-therefore stay simulated also with V6.
+The API has no jog, Cycle Start, stop or MDI.
+
+## The position from the screen
+
+The API has no axis positions. The MASSO screen draws a character the same way every time, so
+`rust/crates/masso/src/link3/screen.rs` compares each one with a cut-out of the real digit (`digits.txt`). There is no
+text recognition and no guess: what does not match exactly, or is covered, is null, "not known" in the app.
+
+| Read | Where on the screen | Not known |
+| --- | --- | --- |
+| Work position | The big digits on F2 and F3 | A with a 5, a 6 or a minus. A long A, such as 308.480, is drawn with smaller digits, and of those only 0, 3, 4 and 8 are known. The machine position of A has all digits |
+| Work offset | The name at the top | Only G54 has been seen. G55 to G59 use the same digits and should work |
+| Machine position or distance to go | The small panel, and which of the two is lit | To go has not been seen on the machine |
+| Feed and its percent | Beside A | A feed with an 8 or a 9 |
+| Program line | The marked row of the list on F2 | 0 and 7 are found from the rows above and below, else null |
+
+- Only an upright screen, 768 x 1024, with software 6.00.04B. Another size gives "not known". Another version may draw
+  differently, and then the same happens.
+- The spindle speed is not read. The router has no readout.
+- The line on the screen is the line in the file, counted from 1. Whether the marked line is the one that cuts or the
+  one that was read ahead is not known before a real run. `placeOf` in web/follow.mjs therefore lets the position
+  decide among the lines before it.
+- The big and the small numbers are not updated at the same moment, so they may differ a little while it moves.
+- Pictures with digits that are not known are kept on the server in `out/controller/unread`, at most 12 per start, so
+  that the digits can be cut out later. They may show file names, so keep them private.
+
+**Load on the controller.** The screen froze on 2026-12-28 at continuous jog of A. The travel limits look like the
+cause, but pictures were fetched every 4 s at the time. A picture is therefore asked for only while someone has the live
+view open or follows a run: 3 s after the last one, 6 s while it cuts, 15 s after an error or a slow picture. The vendor
+allows 2 s and 5 s. The switch in the app stops all of it, also after a restart.
+
+| Route | Gives |
+| --- | --- |
+| GET /api/controller/live | The last reading with `at` and `age_s`, and asks for a new picture when it is due |
+| POST /api/controller/live `{on}` | The switch |
+| GET /api/controller/picture | The last picture. The machine is not asked |
+| GET /api/controller/screen | A picture, new when it is due |
+| GET /api/controller/health | Wi-Fi and hours, asked for at most every 30 s |
+
+## Changing the tool table
+
+Two steps, the same code for the app (Your cutters, The list in the machine) and for `controller_tools_plan` and
+`controller_tools_write`.
+
+| Route | Gives |
+| --- | --- |
+| POST /api/controller/tools/plan `{tools: [{index, name, diameter, …}]}` | Each change with the old and the new value, warnings, and `plan`: a digest of the changes and of the table they were made from. Changes nothing |
+| POST /api/controller/tools/write `{plan}` | Writes exactly that list, once, and reads the table back. `verified` is false when it is not as wanted |
+
+- Refused: while the machine runs or waits in a program, when the serial number is not the one in the machine profile,
+  when MASSO Link holds changes that Millroom did not make, for T105 to T118 (and T101 to T104 when the machine does not allow
+  it), and when the table has changed since the list was made.
+- Offsets, wear and the place on the tool setter are measured at the machine. They change only when they are named, and
+  the list marks them. The app does not offer them. A tool is emptied only by `clear` with its number.
+- The order on the machine: PATCH each tool, look that MASSO Link holds these changes and no others, look once more that
+  no program runs, send, wait for code 0, read the table again and compare all tools. What goes wrong before the send
+  takes the changes back.
+- Sizes come back as 32-bit numbers, 34.900002 for 34.9. They are compared with 0.0002 mm to spare and shown with four
+  decimals.
+- Names and notes with å, ä or ö are refused: it is not known what the machine makes of them. The vendor's text does not
+  list the names of the types, so a type that the machine does not know is refused first at the write, before the send.
+
+## Run alerts
+
+POST /api/controller/alerts `{cursor, seconds}`, and `controller_wait_alert`. It answers at once when something is there
+and else after at most 50 s with `nothing_yet`. With the `cursor` of the last answer nothing between two calls is
+missed; `missed` is true when the server was restarted in between. It uses the event stream and the status only: no
+pictures, and nothing more is asked of the controller.
+
+| Kind | When |
+| --- | --- |
+| `tool_change`, `operator` | The machine waits. `operator` when it does not say for what |
+| `estop`, `alarm` | One alert, with every alarm of the same stop in `alarms`. After code 129 also those within 10 s |
+| `lost_contact` | Once, until there is contact again |
+| `finished` | The program was at 100 % |
+| `stopped` | It stands still before its end for 3 s. A pause looks the same |
+| `rewound` | It is back at an earlier percent, and had not passed 95 % |
+| `ended` | It no longer runs, and how it ended is not known |
+
+An alert is information. It starts, stops and approves nothing.
 
 ## Where MASSO Link 3 can run
 
@@ -52,7 +129,7 @@ the vendor's SHA256SUMS.txt.
 a port and a token that are new at each start. Millroom reads the file again for every request, so a
 restart of MASSO Link needs nothing here.
 
-A proposal for the guest, not installed:
+Installed on the guest on 2026-12-28:
 
     # /etc/systemd/system/masso-link.service
     [Unit]
@@ -130,7 +207,7 @@ files are never sent: Millroom sends only text, under the names it already allow
 ## Lua
 
 Scripts need the **Professional** level in both versions, and in v5 software 5.13 or newer. This
-controller has 5.09 and Advanced, so it runs no scripts today, and V6 alone does not change that. The
+controller is Advanced, so it runs no scripts, and V6 does not change that. The
 vendor's pages do not say whether an Advanced controller can open the V6 script page.
 
 API 2.0 can move the machine: `M.job.cycle_start`, `M.axis.move_to_…` and `M.axis.probe_to_…` are new.
@@ -153,27 +230,30 @@ The version is read from `firmware` in `machine.json`. An unknown version counts
 series, and so does the G10 page. It stays refused for 5.09 because that was the order, and because it
 was never tried here. The message therefore does not claim that 5.09 lacks it.
 
-## Unknown until V6 is installed
+## Seen on the real machine, 2026-12-28
 
-- Whether the UDP client works with V6. The vendor describes an access code for every client, which
-  speaks against it.
-- Whether MASSO Link 3.00 works with 5.09 at all, and which fields it then fills. The vendor marks
-  several as needing software from 29 November 2026 or later.
-- The exact `firmware` text that the API gives. The examples say `v5.110`; the machine profile says
-  `5-Axis v5.09`. The check before a send compares the version number, not the text.
-- Whether a pause for M0 or a feed hold counts as `waiting`. The vendor names the tool change only.
-  Until that is seen, a program paused in another way is shown as running.
+- The old UDP client gets no answer from V6: 5 tries. MASSO Link 3 is the only way.
+- The API gives the firmware as `5-Axis v6.00.04B`.
+- Alarm codes 156 (tool setter), 130 (door open) and 129 (emergency stop): 128 and MASSO's own number.
+- `wifi` in the status stays null until somebody asks for it. The signal was -77 dBm, weak.
+- `files/check` says that T101 is missing although the table names it, "Multi-Spindle 1". MASSO Link does that with the
+  heads of F1. Millroom looks such numbers up in the table before it calls them missing.
+- A picture took 0.5 to 0.9 s.
+- One picture through the deployed server gave X, Y and Z 0.000, machine A 308.480, G54 and feed 6000 at 100 %, as the
+  picture shows. The work position of A was "not known" until its smaller digits were cut out of that picture.
+- With no program loaded the status says `file` empty and `percent` 100. `finished` therefore needs the name of the program too.
+- A list of changes was made against the real tool table through the deployed MCP server, 2026-12-28 in the evening. Nothing was written, and
+  the table and its revision were the same after it. T101 to T104 can be changed on this machine, T105 to T118 cannot.
+- `spindleHours` is 0, since the router is not switched by the controller. Zero hours are not shown.
+
+## Still unknown
+
+- Everything during a real cut: the marked line, the pace of the pictures, and how close the 3D picture stays.
+- Whether a pause for M0 or a feed hold counts as `waiting`. Until that is seen, such a program is shown as running.
+- The first write of the tool table through Millroom, and an alert from a real run. How the percent and the state look in
+  the last seconds of a real program decides whether `finished` is always told, or sometimes `ended`.
 - Whether `partsCounter` is the same number as the job counter that names new job series.
-- How often `machine.status` comes while a job runs. Millroom asks once per second as well.
 - File format and names of the `.mcs` scripts in V6.
-
-## When V6 is on the machine
-
-1. Set the access code in F1 > Network, and stop the UDP client by setting the variables above.
-2. Compare `controller_status` with the screen: idle, in a tool change, at an M0 and after an alarm.
-3. Send a small file, and read it on F6. Check its cutters against the table.
-4. Correct `firmware` in `machine.json` to the text on the About screen. Only then does the review
-   accept the V6 codes.
 
 ## Sources
 

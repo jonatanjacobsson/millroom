@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makePlan, timeOfLine, indexAt, timeOfPercent, createTracker, STEER, AXES, READ_AHEAD, RATE, clockText, overtime } from "../web/follow.mjs";
+import { makePlan, timeOfLine, indexAt, timeOfPercent, placeOf, createTracker, STEER, AXES, READ_AHEAD, RATE, clockText, overtime } from "../web/follow.mjs";
 
 // 2000 lines of 10 mm at 600 mm/min: one second each.
 const moves = Array.from({ length: 2000 }, (_, i) => ({ from: [i * 10, 0, 0], to: [i * 10 + 10, 0, 0], line: i + 1, feed: 600, rapid: false }));
@@ -111,4 +111,49 @@ test("a run that takes too long is told, one that waited is not", () => {
   assert.equal(Math.round(overtime(run(2300), plan, 2100)), 200);
   assert.equal(overtime(run(2600), plan, 2550), 0);
   assert.equal(overtime(null, plan), 0);
+});
+
+test("a reading of the machine's screen gives the place, and the percent does not pull it away", () => {
+  const k = createTracker(plan);
+  k.update(status(100), 0);
+  k.fix({ line: 700, work: { x: 6995, y: 0, z: 0 } }, 1, 0); // the middle of the move of line 700, one second ago
+  const r = k.read(0);
+  assert.ok(Math.abs(r.time - 700.5) < 0.1, String(r.time));
+  assert.deepEqual([r.line, r.real.kind, r.real.age_s], [701, "position", 1]);
+  for (let i = 1; i < 10; i++) k.update(status(100 + i), i * 1000);
+  assert.ok(Math.abs(k.read(9000).time - 709.5) < 1.5);
+  assert.equal(k.read(9000).real.age_s, 10);
+});
+
+test("the position tells how far behind a line that was read ahead the cutter is", () => {
+  const near = 480;
+  assert.ok(Math.abs(placeOf(plan, { line: 700, work: { x: 5005, y: 0, z: 0 } }, near).time - 500.5) < 0.1);
+  assert.equal(placeOf(plan, { line: 700, work: { x: 5005, y: 40, z: 0 } }, near).kind, "line"); // not on the path
+  assert.equal(placeOf(plan, { line: 700, work: null }, near).kind, "line");
+  assert.equal(placeOf(plan, { line: null, work: { x: 5005, y: 40, z: 0 } }, near), null);
+  assert.equal(placeOf(plan, { line: null, work: { x: 5005, y: null, z: 0 } }, near), null); // an axis is not known
+  assert.equal(placeOf(plan, { line: null, work: { x: 15005, y: 0, z: 0 } }, near), null); // far from where it can be
+  assert.ok(Math.abs(placeOf(plan, { line: null, work: { x: 5005, y: 0, z: 0 } }, near).time - 500.5) < 0.1);
+});
+
+test("a place that is cut many times is told apart by the depth, the line or the time", () => {
+  const laps = Array.from({ length: 40 }, (_, i) => ({ from: [i % 2 ? 100 : 0, 0, -1 - (i >> 2)], to: [i % 2 ? 0 : 100, 0, -1 - (i >> 2)], line: i + 1, feed: 600, rapid: false }));
+  const p = makePlan(laps, 40), at = (line) => (timeOfLine(p, line) + timeOfLine(p, line + 1)) / 2;
+  const mid = (over) => ({ line: null, work: { x: 50, y: 0, z: -3 }, ...over });
+  assert.ok(Math.abs(placeOf(p, mid({ line: 11 }), 0).time - at(11)) < 0.5);
+  assert.ok(Math.abs(placeOf(p, mid(), at(10)).time - at(10)) < 0.5);
+  assert.equal(placeOf(p, mid({ work: { x: 50, y: 0, z: -30 } }), at(10)), null);
+});
+
+test("a turned part needs A, and the speed set at the machine is followed", () => {
+  const turn = Array.from({ length: 100 }, (_, i) => ({ from: [0, 0, 5], to: [0, 0, 5], a0: i * 10, a1: i * 10 + 10, line: i + 1, feed: 600, rapid: false }));
+  const p = makePlan(turn, 100);
+  assert.ok(Math.abs(placeOf(p, { line: null, work: { x: 0, y: 0, z: 5, a: 505 } }, 40).time - 50.5) < 0.1);
+  assert.equal(placeOf(p, { line: null, work: { x: 0, y: 0, z: 5 } }, 40), null);
+  const k = createTracker(plan);
+  k.update(status(100), 0);
+  k.fix({ line: 700, work: { x: 6995, y: 0, z: 0 }, feed_percent: 50 }, 0, 0);
+  k.read(0);
+  for (let i = 1; i < 10; i++) { k.update(status(100 + i), i * 1000); k.read(i * 1000); }
+  assert.ok(Math.abs(k.read(9000).time - 699.5 - 4.5) < 1, String(k.read(9000).time));
 });

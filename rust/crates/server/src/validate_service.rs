@@ -5,6 +5,7 @@
 //! or interrupted check reports exactly that.
 use crate::app::App;
 use crate::core::binary;
+use crate::os::kill_group;
 use crate::util::{read_json, rename, without, write};
 use millroom_py::{
     dumps, dumps_as, format_g as g, get_true, item, json, loads, os_text, round, sha256, strip, time::now, truthy,
@@ -15,8 +16,6 @@ use serde_json::{json, Map, Value};
 use std::collections::{HashMap, VecDeque};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
-use std::os::unix::fs::MetadataExt;
-use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard};
@@ -67,16 +66,10 @@ pub fn seconds(name: &str, default: f64) -> f64 {
     std::env::var(name).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(default)
 }
 
-fn kill_group(pid: u32) {
-    // SAFETY: plain signal to the process group the check runs in.
-    unsafe { libc::killpg(pid as libc::pid_t, libc::SIGKILL) };
-}
-
 /// A core left running by a server that went away is stopped: its answer would never be collected.
 fn stop_orphan(pid: &Value) {
     let Some(pid) = pid.as_u64().filter(|p| (2..=i32::MAX as u64).contains(p)) else { return };
-    let line = fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
-    if line.split(|b| *b == 0).any(|word| word == b"validate") {
+    if crate::os::runs_with(pid as u32, "validate") {
         kill_group(pid as u32);
     }
 }
@@ -203,14 +196,7 @@ impl Service {
         let stdout = open(File::create(folder.join("result.json")), "result.json")?;
         let mut command = Command::new(&path);
         command.arg("validate").stdin(stdin).stdout(stdout).stderr(Stdio::piped());
-        // SAFETY: only async-signal-safe calls between fork and exec.
-        unsafe {
-            command.pre_exec(|| {
-                libc::setsid();
-                libc::nice(19);
-                Ok(())
-            })
-        };
+        crate::os::background(&mut command, 19);
         let mut child = match command.spawn() {
             Ok(child) => child,
             Err(e) => return Ok(("error", json!({"error": format!("Rust core could not start · {}", os_text(&e))}))),
@@ -430,7 +416,8 @@ fn core_version() -> Res<String> {
         strip(&String::from_utf8_lossy(&out.stdout)).to_string()
     };
     let st = fs::metadata(&path).map_err(|e| failed(os_text(&e)))?;
-    Ok(format!("{}|{}|{}", millroom_py::clip(&text, 120), st.size(), st.mtime()))
+    let changed = st.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+    Ok(format!("{}|{}|{}", millroom_py::clip(&text, 120), st.len(), changed))
 }
 
 impl App {
@@ -451,6 +438,9 @@ impl App {
     /// Feed and travel limits of the controller, as set now. The work offset of a job is never
     /// taken from there: without it the travel limits are reported as not checked.
     pub fn controller_limits(&self) -> Res<Value> {
+        if let Some(own) = millroom_model::machine::limits(&self.root) {
+            return Ok(own);
+        }
         const LIMITS: &str = "docs/axis-limits.json";
         let file = self.json(LIMITS)?;
         let axes = item(&file, "axes")?;
@@ -495,7 +485,7 @@ impl App {
         }
         Ok(json!({
             "nc": crate::sunk::seen(&job, nc)?, "job": own, "rotary": rotary,
-            "geometry": self.json("web/setup-geometry.json")?, "machine": self.profile()?, "index": self.gcodes(),
+            "geometry": millroom_model::machine::geometry(&self.root)?, "machine": self.profile()?, "index": self.gcodes(),
             "limits": limits, "options": all,
         }))
     }

@@ -57,7 +57,7 @@ class Status(Case):
         got = self.connect()
         udp = Server(project()).api("/api/controller/status")
         self.assertEqual(set(udp) - set(got), set())
-        self.assertEqual(set(got) - set(udp), {"backend", "link", "machine", "transfer", "events"})
+        self.assertEqual(set(got) - set(udp), {"backend", "link", "machine", "transfer", "events", "screen"})
         self.assertEqual((got["connected"], got["host"], got["serial"], got["firmware"]), (True, IP, "G3-12345", FIRMWARE))
         s = got["status"]
         self.assertEqual((s["active"], s["prompt"], s["progress"], s["file"], s["job_count"], s["clock_s"]), (2, 1, 42, "Plate 4 holes.nc", 12, 372 % 256))
@@ -142,17 +142,17 @@ class Errors(Case):
 
     def test_a_busy_answer_is_asked_again(self):
         self.connect()
-        self.rule("GET", f"/machines/{ID}/screen", 503, "masso_busy", times=2)
-        self.assertEqual(self.ask("/screen")["width"], 4)
-        self.rule("GET", f"/machines/{ID}/screen", 503, "masso_busy", times=9)
-        self.refused("busy. Try again", "/screen")
+        self.rule("GET", f"/machines/{ID}/tools", 503, "masso_busy", times=2)
+        self.assertEqual(len(self.ask("/tools")["tools"]), 2)
+        self.rule("GET", f"/machines/{ID}/tools", 503, "masso_busy", times=9)
+        self.refused("busy. Try again", "/tools")
 
     def test_old_software_and_refusals(self):
         self.connect()
         for status, error, words in [(501, "firmware_too_old", "It needs V6"), (422, "not_supported", "It needs V6"),
                                      (409, "pin_required", "needs its access code"), (409, "not_connected", "off or not on")]:
-            self.rule("GET", f"/machines/{ID}/screen", status, error)
-            self.refused(words, "/screen")
+            self.rule("GET", f"/machines/{ID}/tools", status, error)
+            self.refused(words, "/tools")
 
     def test_a_queue_that_is_full_is_not_asked_twice(self):
         self.connect()
@@ -208,9 +208,75 @@ class Files(Case):
 
     def test_cutters_without_a_name_are_found(self):
         self.connect()
+        got = self.ask("/check", {"name": "a.nc", "content": "T105 M6\nM30\n"})
+        self.assertEqual((got["missing"], got["tools"][0]["name"]), ([], "Knife 1"))  # MASSO Link calls a head missing
         got = self.ask("/check", {"name": "a.nc", "content": "T1 M6\nT11 M6\nM30\n"})
         self.assertEqual((got["missing"], [t["name"] for t in got["tools"]]), ([11], ["6 mm flat end mill", None]))
         self.assertEqual(self.fake.transfers, {})
+
+
+class Screen(Case):
+    PLACE = {"x": 41.683, "y": 70.836, "z": -6.007, "a": 9.728}
+
+    def pictures(self):
+        return len([a for a in self.fake.asked if a[1].split("?")[0].endswith("/screen")])
+
+    def seen(self):
+        return until(lambda: (lambda n: n if n["id"] else None)(self.ask("/live")))
+
+    def test_the_place_is_read_and_all_viewers_share_a_picture(self):
+        self.connect()
+        self.assertIsNone(self.ask("/status")["screen"]["id"])
+        self.refused("no picture yet", "/picture")
+        self.assertEqual(self.pictures(), 0)  # status and the last picture never ask the machine
+        got = self.seen()
+        read = got["reading"]
+        self.assertEqual((read["work"], read["machine"], read["offset"], read["line"], read["feed"]), (self.PLACE, self.PLACE, "G54", 122, 1000))
+        self.assertLess(got["age_s"], 5)
+        self.assertGreater(got["at"], time.time() - 10)
+        for path in ("/live", "/live", "/screen", "/picture", "/live"):
+            self.assertEqual(self.ask(path)["id"], got["id"])
+        self.assertEqual(self.pictures(), 1)
+        self.assertTrue(until(lambda: self.ask("/live")["id"] == got["id"] + 1))  # some seconds later
+        self.assertEqual(self.pictures(), 2)
+
+    def test_the_switch_stops_every_picture_and_lasts(self):
+        self.connect()
+        self.seen()
+        self.assertFalse(self.ask("/live", {"on": False})["on"])
+        before = self.pictures()
+        time.sleep(3.5)
+        self.assertFalse(self.ask("/live")["on"])
+        self.refused("turned off in Millroom", "/screen")
+        self.refused("must be true or false", "/live", {"on": 1})
+        self.server.stop()
+        self.server = Server(self.server.root, env=self.env)
+        self.connect()
+        self.assertFalse(self.ask("/live")["on"])
+        time.sleep(0.3)
+        self.assertEqual(self.pictures(), before)
+        self.assertTrue(self.ask("/live", {"on": True})["on"])
+        self.assertTrue(self.seen())
+
+    def test_after_a_failure_the_machine_is_left_alone(self):
+        self.connect()
+        self.rule("GET", f"/machines/{ID}/screen", 422, "not_supported", times=9)
+        got = until(lambda: (lambda n: n if n["error"] else None)(self.ask("/live")))
+        self.assertIn("It needs V6", got["error"])
+        self.assertIsNone(got["reading"])
+        before = self.pictures()
+        time.sleep(3.5)
+        self.ask("/live")
+        self.refused("It needs V6", "/screen")
+        self.assertEqual(self.pictures(), before)
+
+    def test_signal_and_hours(self):
+        self.connect()
+        got = self.ask("/health")
+        self.assertEqual((got["wifi"]["dbm"], got["wifi"]["quality"], got["spindle_hours"], got["lubrication"]["due"], got["problem"]), (-77, "weak", 12.5, False, None))
+        asked = len(self.fake.asked)
+        self.ask("/health")
+        self.assertEqual([a[1] for a in self.fake.asked[asked:] if "wifi" in a[1]], [])
 
 
 class Tools(Case):
@@ -221,6 +287,10 @@ class Tools(Case):
         self.assertEqual((first["index"], first["name"], first["diameter"], first["in_spindle"]), (1, "6 mm flat end mill", 6, True))
         self.assertEqual(self.tool("controller_status")["machine"]["state"], "ready")
         self.assertEqual(self.tool("controller_check_tools", {"source": "T11 M6\nM30\n"})["missing"], [11])
+        place = self.tool("controller_position")
+        self.assertEqual((place["reading"]["work"], place["reading"]["line"], place["file"]), (Screen.PLACE, 122, "Plate 4 holes.nc"))
+        self.assertIn("age_s", place)
+        self.assertEqual(self.tool("controller_health")["spindle_hours"], 12.5)
         sent = self.tool("controller_upload", {"name": "timing.nc", "source": PROGRAM})
         self.assertEqual((sent["loaded"], sent["uploaded"]["bytes"]), (False, len(PROGRAM)))
         self.assertIn("missing", sent["tool_check"])
@@ -236,12 +306,214 @@ class Tools(Case):
         self.assertTrue((self.server.root / json.loads(content[0]["text"])["picture"]).is_file())
 
 
+class Table(Case):
+    """Changes of the tool table: a list first, then the write of exactly that list."""
+
+    WANTED = [{"index": 1, "name": "Planfras", "diameter": 34.9}, {"index": 6, "name": "6mm downcut", "type": "End mill", "diameter": 6}]
+
+    def plan(self, tools=None):
+        return self.ask("/tools/plan", {"tools": tools or self.WANTED})
+
+    def changed(self):
+        """What was asked of MASSO Link beside questions."""
+        return [(m, p) for m, p, _ in self.fake.asked if m != "GET"]
+
+    def test_the_list_changes_nothing(self):
+        self.connect()
+        got = self.plan()
+        self.assertCountEqual([(c["index"], c["field"], c["from"], c["to"]) for c in got["changes"]],
+                              [(1, "name", "6 mm flat end mill", "Planfras"), (1, "diameter", 6, 34.9), (6, "name", None, "6mm downcut"), (6, "type", None, "End mill"),
+                               (6, "diameter", None, 6)])
+        self.assertFalse(any(c["measured"] for c in got["changes"]) or got["written"])
+        self.assertTrue(any("T1 is the cutter in the spindle" in w for w in got["warnings"]))
+        self.assertEqual((self.changed(), self.fake.staged), ([], {}))
+
+    def test_write_and_read_back(self):
+        self.connect()
+        plan = self.plan()["plan"]
+        got = self.ask("/tools/write", {"plan": plan})
+        self.assertEqual((got["written"], got["verified"], got["problem"]), (True, True, None))
+        rows = {t["tool"]: t for t in self.fake.tools}
+        self.assertEqual((rows[1]["name"], rows[1]["zOffset"], rows[1]["notes"], rows[6]["name"]), ("Planfras", -31.25, "Carbide, 2 flutes", "6mm downcut"))
+        self.assertNotEqual(rows[1]["diameter"], 34.9)  # a 32-bit number, as from the real machine
+        self.assertEqual(self.changed(), [("PATCH", f"/machines/{ID}/tools/1"), ("PATCH", f"/machines/{ID}/tools/6"), ("POST", "/tools/send"), ("POST", f"/machines/{ID}/tools/read")])
+        self.refused("not known, or was used already", "/tools/write", {"plan": plan})
+        again = self.plan()
+        self.assertEqual((again["plan"], again["changes"], again["unchanged"]), (None, [], [1, 6]))
+        self.assertEqual(self.ask("/tools")["tools"][0]["diameter"], 34.9)
+
+    def test_measured_fields_are_marked_and_clear_empties_only_the_named_tool(self):
+        self.connect()
+        got = self.plan([{"index": 1, "z_offset": -30.5, "reset_life": True}])
+        self.assertEqual([(c["field"], c["measured"]) for c in got["changes"]], [("z_offset", True), ("reset_life", False)])
+        self.assertTrue(any("Z offset, mm is measured at the machine" in w for w in got["warnings"]))
+        self.assertTrue(self.ask("/tools/write", {"plan": got["plan"]})["verified"])
+        self.assertEqual((self.fake.tools[-1]["zOffset"], self.fake.tools[-1]["lifeUsed"], self.fake.tools[-1]["name"]), (-30.5, 0, "6 mm flat end mill"))
+        got = self.plan([{"index": 1, "clear": True}])
+        self.assertTrue(all(c["to"] is None for c in got["changes"]) and any("is emptied" in w for w in got["warnings"]))
+        self.assertTrue(self.ask("/tools/write", {"plan": got["plan"]})["verified"])
+        self.assertEqual([t["tool"] for t in self.fake.tools], [105])
+
+    def test_a_table_that_changed_needs_a_new_list(self):
+        self.connect()
+        plan = self.plan()["plan"]
+        self.fake.tools[0]["name"] = "typed at the machine"
+        self.fake.revision += 1
+        self.refused("has changed since the list was made", "/tools/write", {"plan": plan})
+        self.assertEqual(self.changed(), [])
+
+    def test_what_stops_a_change(self):
+        self.connect()
+        plan = self.plan()["plan"]
+        for fields, words in [({"state": "running"}, "runs or waits"), ({"state": "waiting"}, "runs or waits"), ({"state": "unknown"}, "not known"),
+                              ({"serial": 7}, "not G3-12345"), ({"busy": "sending"}, "is sending"), ({"connection": "offline"}, "off or not on the network")]:
+            before = dict(self.fake.machine)
+            self.fake.change(**fields)
+            self.refused(words, "/tools/plan", {"tools": self.WANTED})
+            self.refused(words, "/tools/write", {"plan": plan})
+            self.fake.change(**before)
+        self.fake.staged[3] = {"tool": 3, "name": "typed in MASSO Link", "changed": True}
+        self.refused("already holds changes of 1 tools", "/tools/plan", {"tools": self.WANTED})
+        self.refused("already holds changes of 1 tools", "/tools/write", {"plan": plan})
+        self.assertIn(3, self.fake.staged)
+        self.fake.staged.clear()
+        for n in (105, 118):
+            self.refused("only set at the machine", "/tools/plan", {"tools": [{"index": n, "name": "a"}]})
+        self.refused("in the list twice", "/tools/plan", {"tools": [{"index": 1, "name": "a"}, {"index": 1, "name": "b"}]})
+        self.refused("must be the digest", "/tools/write", {})
+        self.assertEqual(self.changed(), [])
+
+    def test_the_machine_says_no(self):
+        self.connect()
+        for code, words in [(14, "tool window is open.*Nothing was changed"), (15, "locked.*Nothing was changed"), (16, "changed in the meantime.*Nothing was changed"),
+                            (10, "did not answer.*not known whether")]:
+            self.fake.send_code = code
+            self.refused(words, "/tools/write", {"plan": self.plan()["plan"]})
+            self.assertEqual((self.fake.staged, self.fake.tools[0]["name"]), ({}, "6 mm flat end mill"))
+
+    def test_nothing_is_sent_when_the_changes_are_not_as_meant(self):
+        self.connect()
+        plan = self.plan()["plan"]
+        self.rule("PATCH", f"/machines/{ID}/tools/6", 422, "invalid_tool")
+        self.refused("Nothing was sent to the machine", "/tools/write", {"plan": plan})
+        self.assertEqual((self.fake.staged, self.fake.sends), ({}, []))
+
+    def test_changes_that_could_not_be_taken_back_are_taken_back_before_the_next_list(self):
+        self.connect()
+        plan = self.plan()["plan"]
+        self.rule("PATCH", f"/machines/{ID}/tools/6", 422, "invalid_tool")
+        self.rule("DELETE", f"/machines/{ID}/tools/changes", 500, "broken")
+        self.refused("still wait in MASSO Link", "/tools/write", {"plan": plan})
+        self.assertEqual(list(self.fake.staged), [1])
+        self.assertTrue(self.plan()["plan"])
+        self.assertEqual(self.fake.staged, {})
+
+    def test_a_table_read_back_wrong_is_told(self):
+        self.connect()
+        self.fake.mangle = lambda row: {**row, "diameter": 1}
+        got = self.ask("/tools/write", {"plan": self.plan([{"index": 1, "name": "Planfras"}])["plan"]})
+        self.assertEqual((got["written"], got["verified"]), (True, False))
+        self.assertIn("not as wanted for T1", got["problem"])
+
+    def test_mcp(self):
+        self.connect()
+        got = self.tool("controller_tools_plan", {"tools": self.WANTED})
+        self.assertIn("after the person said yes", got["note"])
+        self.assertTrue(self.tool("controller_tools_write", {"plan": got["plan"]})["verified"])
+
+
+class Alerts(Case):
+    def wait(self, **data):
+        return self.ask("/alerts", data)
+
+    def later(self, seconds, **fields):
+        timer = threading.Timer(seconds, self.fake.change, kwargs=fields)
+        timer.start()
+        self.addCleanup(timer.cancel)
+
+    def job(self, percent, seconds):
+        return {"file": "Plate 4 holes.nc", "percent": percent, "runTimeSec": seconds}
+
+    def test_nothing_yet_and_then_a_tool_change(self):
+        self.fake.machine.update(state="running")
+        self.connect()
+        self.assertTrue(until(lambda: self.fake.streams))
+        first = self.wait(seconds=0.5)
+        self.assertEqual((first["alerts"], first["nothing_yet"], first["now"]["state"]), ([], True, "running"))
+        self.later(0.7, state="waiting", waiting={"reason": "tool_change"}, toolInSpindle=6)
+        begun = time.monotonic()
+        got = self.wait(cursor=first["cursor"], seconds=20)
+        self.assertLess(time.monotonic() - begun, 4)
+        a = got["alerts"][0]
+        self.assertEqual((a["kind"], a["file"], a["percent"], a["run_time_s"], a["active_tool"]), ("tool_change", "Plate 4 holes.nc", 42, 372, 6))
+        # without a cursor it answers at once while the machine still waits, and with the new one it does not
+        self.assertEqual(self.wait(seconds=20)["alerts"][0]["cursor"], a["cursor"])
+        self.assertTrue(self.wait(cursor=got["cursor"], seconds=0)["nothing_yet"])
+
+    def test_what_happens_between_two_calls_is_not_missed(self):
+        self.fake.machine.update(state="running")
+        self.connect()
+        self.assertTrue(until(lambda: self.fake.streams))
+        cursor = self.wait(seconds=0)["cursor"]
+        self.fake.change(state="waiting", waiting={"reason": "tool_change"})
+        self.fake.change(state="running", waiting=None, job=self.job(60, 500))
+        self.fake.change(state="ready", job=self.job(100, 900))
+        until(lambda: self.ask()["machine"]["state"] == "ready")
+        self.assertEqual([a["kind"] for a in self.wait(cursor=cursor, seconds=5)["alerts"]], ["tool_change", "finished"])
+        self.assertTrue(self.wait(seconds=0)["nothing_yet"])
+
+    def test_an_estop_is_one_alert(self):
+        self.fake.machine.update(state="running")
+        self.connect()
+        self.assertTrue(until(lambda: self.fake.streams))
+        cursor = self.wait(seconds=0)["cursor"]
+        for code, text in ((129, "Emergency stop"), (1, "X motor alarm"), (2, "Y motor alarm")):
+            self.fake.change(state="alarm", alarm={"code": code, "text": text})
+        until(lambda: self.ask()["machine"]["alarm"]["code"] == 2)
+        got = self.wait(cursor=cursor, seconds=5)["alerts"]
+        self.assertEqual([(a["kind"], [x["code"] for x in a["alarms"]]) for a in got], [("estop", [129, 1, 2])])
+
+    def test_stopped_and_lost_contact(self):
+        self.fake.machine.update(state="running")
+        self.connect()
+        self.assertTrue(until(lambda: self.fake.streams))
+        cursor = self.wait(seconds=0)["cursor"]
+        self.fake.change(job=self.job(50, 400))
+        self.fake.change(state="ready")
+        got = self.wait(cursor=cursor, seconds=10)
+        self.assertEqual([(a["kind"], a["percent"]) for a in got["alerts"]], [("stopped", 50)])
+        self.fake.change(event="machine.offline", connection="offline")
+        got = self.wait(cursor=got["cursor"], seconds=10)
+        self.assertEqual(([a["kind"] for a in got["alerts"]], got["now"]["state"]), (["lost_contact"], "no contact"))
+
+    def test_it_takes_no_picture_and_changes_nothing(self):
+        self.connect()
+        self.wait(seconds=1)
+        self.assertEqual({(m, p.rpartition("/")[2]) for m, p, _ in self.fake.asked}, {("GET", "version"), ("GET", "machines"), ("GET", "status"), ("GET", "events")})
+        self.refused("must be 0 to 50", "/alerts", {"seconds": 600})
+        self.refused("cursor must be", "/alerts", {"cursor": "a"})
+
+    def test_no_machine_and_disconnected_by_hand(self):
+        self.fake.machine.update(connection="offline")
+        self.connect()
+        self.fake.change(connection="connected")
+        until(lambda: self.ask()["connected"])
+        self.ask("/disconnect", {})
+        self.refused("disconnected from the machine by hand", "/alerts", {"seconds": 1})
+
+    def test_mcp(self):
+        self.connect()
+        got = self.tool("controller_wait_alert", {"seconds": 0.2})
+        self.assertTrue(got["nothing_yet"] and got["cursor"] > 0)
+        self.assertIn("Information only", got["note"])
+
+
 class Choice(unittest.TestCase):
     def test_udp_is_the_default_and_says_what_it_cannot_do(self):
         server = Server(project())
         got = server.api("/api/controller/status")
         self.assertNotIn("backend", got)
-        for path, data in (("screen", None), ("machines", None), ("check", {"name": "a.nc", "content": "M30\n"})):
+        for path, data in (("screen", None), ("machines", None), ("live", None), ("picture", None), ("health", None), ("tools/plan", {"tools": []}), ("alerts", {}), ("check", {"name": "a.nc", "content": "M30\n"})):
             with self.assertRaisesRegex(ValueError, "needs MASSO Link 3"):
                 server.api("/api/controller/" + path, data)
         with self.assertRaisesRegex(ValueError, "needs MASSO Link 3"):

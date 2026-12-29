@@ -2,7 +2,11 @@
 //!
 //! MASSO Link holds the connection and the access code; this asks its local API. The API has no command that moves the
 //! machine, and only the questions below are used: status, tool table, screen, events, and files to the USB drive.
+mod alerts;
 mod http;
+mod screen;
+mod table;
+mod watch;
 
 use crate::packet::upload_remote_name;
 use crate::text;
@@ -175,6 +179,9 @@ struct State {
     transfer: Option<Value>,
     events: VecDeque<Value>,
     told: String,
+    alerts: alerts::Alerts,
+    /// Changes of the tool table that Millroom gave MASSO Link, and that may still wait there.
+    leftover: bool,
     stream: Option<TcpStream>,
     /// Counts the sessions, so that the event thread of an old one ends.
     turn: u64,
@@ -197,6 +204,7 @@ impl State {
             self.told = now;
         }
         self.error = trouble(&status);
+        self.alerts.see(&status, millroom_py::time::now());
         self.status = Some(status);
         self.answered = Some(Instant::now());
     }
@@ -220,10 +228,17 @@ pub struct Session {
     quiet_limit: Duration,
     auto: Option<Duration>,
     outgoing: PathBuf,
+    kept: PathBuf,
+    watch: Mutex<watch::Watch>,
+    /// One picture, and one question about the signal, at a time.
+    shooting: Mutex<()>,
+    checking: Mutex<()>,
     state: Mutex<State>,
     /// One status question at a time.
     asking: Mutex<()>,
+    /// One file or tool table at a time.
     sending: Mutex<()>,
+    plans: Mutex<Vec<table::Plan>>,
 }
 
 /// A program on disk for MASSO Link, which takes a path. Removed when the send has ended.
@@ -245,9 +260,14 @@ impl Session {
             quiet_limit: config.quiet_limit,
             auto: config.auto.then_some(config.auto_retry),
             outgoing: config.kept.join("outgoing"),
+            kept: config.kept.clone(),
+            watch: Mutex::default(),
+            shooting: Mutex::default(),
+            checking: Mutex::default(),
             state: Mutex::default(),
             asking: Mutex::default(),
             sending: Mutex::default(),
+            plans: Mutex::default(),
         })
     }
 
@@ -282,6 +302,7 @@ impl Session {
             "machine": machine.map(details),
             "transfer": s.transfer,
             "events": s.events,
+            "screen": self.last(),
         })
     }
 
@@ -445,6 +466,7 @@ impl Session {
             Err(e) if e.passing() && s.answered.is_some_and(|at| at.elapsed() < self.quiet_limit) => {}
             Err(e) => {
                 s.close();
+                s.alerts.lose(&e.text(), millroom_py::time::now());
                 s.error = Some(e.text());
             }
         }
@@ -465,9 +487,10 @@ impl Session {
         let table = self.api.call("GET", &format!("/machines/{id}/tools"), None, QUESTION)?;
         let row = |t: &Value| {
             json!({
-                "index": t["tool"], "name": word(t, "name"), "type": t["type"], "diameter": t["diameter"], "z_offset": t["zOffset"],
+                "index": t["tool"], "name": word(t, "name"), "type": t["type"],
+                "diameter": table::shown(&t["diameter"]), "z_offset": table::shown(&t["zOffset"]),
                 "flutes": t["flutes"], "max_rpm": t["maxRpm"], "life_percent": t["lifePercent"], "worn_out": t["wornOut"],
-                "in_spindle": t["inSpindle"], "head": t["head"]["name"], "not_sent": t["changed"], "notes": t["notes"],
+                "in_spindle": t["inSpindle"], "head": t["head"]["name"], "read_only": t["readOnly"], "not_sent": t["changed"], "notes": t["notes"],
             })
         };
         let tools: Vec<Value> = table["tools"].as_array().into_iter().flatten().map(row).collect();
@@ -479,17 +502,6 @@ impl Session {
             },
             "session": self.snapshot(),
         }))
-    }
-
-    /// What the screen shows, as a PNG in base64.
-    pub fn screen(&self) -> Res<Value> {
-        let id = self.require()?;
-        let got = self.api.call("GET", &format!("/machines/{id}/screen?format=json"), None, PICTURE)?;
-        // The first bytes of every PNG.
-        if !word(&got, "png").starts_with("iVBORw0KGgo") {
-            return value("MASSO Link gave no picture");
-        }
-        Ok(json!({"width": got["width"], "height": got["height"], "at": got["at"], "png": got["png"]}))
     }
 
     fn put_out(&self, name: &str, payload: &[u8]) -> Res<(Outgoing, String)> {
@@ -522,20 +534,32 @@ impl Session {
         let id = self.require()?;
         let (_file, path) = self.put_out(name, payload)?;
         let got = self.api.call("POST", &format!("/machines/{id}/files/check"), Some(&json!({"path": path})), QUESTION)?;
-        let row = |t: &Value| json!({"index": t["number"], "name": t["name"], "missing": t["missing"]});
+        // MASSO Link counts the heads of F1, such as T101, as missing although its own table names them.
+        let missing = |v: &Value| v["missing"] == true;
+        let named: Vec<(Value, Value)> = if got["tools"].as_array().into_iter().flatten().any(missing) {
+            let table = self.api.call("GET", &format!("/machines/{id}/tools"), None, QUESTION)?;
+            table["tools"].as_array().into_iter().flatten().filter(|t| !word(t, "name").is_empty()).map(|t| (t["tool"].clone(), t["name"].clone())).collect()
+        } else {
+            Vec::new()
+        };
+        let name = |n: &Value| named.iter().find(|(number, _)| number == n).map(|(_, name)| name);
+        let row = |t: &Value| match name(&t["number"]).filter(|_| missing(t)) {
+            Some(name) => json!({"index": t["number"], "name": name, "missing": false}),
+            None => json!({"index": t["number"], "name": t["name"], "missing": t["missing"]}),
+        };
         Ok(json!({
             "file": got["file"],
             "table_read": got["toolTableRead"],
             "tools": got["tools"].as_array().into_iter().flatten().map(row).collect::<Vec<_>>(),
             // null: MASSO Link has not read the table yet, so it is not known.
-            "missing": got["missing"],
+            "missing": got["missing"].as_array().map(|m| m.iter().filter(|n| name(n).is_none()).collect::<Vec<_>>()),
         }))
     }
 
     /// Stores a file on the USB drive in the controller. Does not load or run it.
     pub fn upload(&self, name: &str, payload: &[u8], expected: Option<(&str, &str)>) -> Res<Value> {
         let Ok(_one) = self.sending.try_lock() else {
-            return value("Another file is being sent. Try again when it is done");
+            return value("Another file or a tool table is being sent. Try again when it is done");
         };
         self.ask_status(Duration::ZERO);
         let id = self.require()?;

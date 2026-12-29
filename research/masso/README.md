@@ -1,6 +1,6 @@
 # myWorkshop Lua editor assets · 2026-12-20
 
-The browser exported [monaco.css](monaco.css) from [myWorkshop](https://myworkshop.masso.com.au/application/common/monaco/assets/css/monaco.css). Both observed slash variants had SHA-256 de759882459a1f6c7eac5ab5ec06540a0defeb79318b7293992d6ebfe8aeb56b. This is the app's helper stylesheet for editor layout, active event state, errors and forms. Keep as reference. No redistribution license was established. Our renderer does not import it.
+The browser exported a style sheet from [myWorkshop](https://myworkshop.masso.com.au/application/common/monaco/assets/css/monaco.css). Both observed slash variants had SHA-256 de759882459a1f6c7eac5ab5ec06540a0defeb79318b7293992d6ebfe8aeb56b. This is the app's helper stylesheet for editor layout, active event state, errors and forms. Keep as reference. No redistribution license was established. Our renderer does not import it.
 
 ## Observed script names
 

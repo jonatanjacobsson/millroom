@@ -158,6 +158,16 @@ class Mcp(unittest.TestCase):
         self.assertEqual(clash["status"], "NEEDS INPUT")
         self.assertIn("stock differs between the brief and the job", clash["missing"])
 
+    def test_the_highest_speed_of_a_cutter_is_not_the_speed_to_run(self):
+        for brief in ("max 24000 rpm, run 18000 rpm", "18000 rpm, cutter up to 24000 rpm", "24000 rpm max; use 18000 rpm"):
+            out = self.run_job(brief="100x70x10 mm pine plate, centered 40x30 pocket 4 mm deep, " + brief)
+            self.assertIn('"value": 18000', json.dumps(out), brief)
+            self.assertNotIn('"value": 24000', json.dumps(out), brief)
+
+    def test_sizes_outside_the_shape_are_pointed_out(self):
+        out = self.run_job(brief="Letters in pine", job={"text": "OAK", "height": 40, "depth": 3})
+        self.assertEqual(out["job_fields_not_used"]["fields"], ["text", "height", "depth"])
+
     def test_multi_operation_job_posts_one_reviewed_program(self):
         result = self.run_job(
             brief="two 120x80 brackets nested on 300x120x9, 0.5 mm breakthrough, 4 mm cutter",

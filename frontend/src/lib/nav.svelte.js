@@ -2,7 +2,7 @@
 // #do/ready.zero/series/87/3 is the guide leading through the tasks of a flow, at one of them.
 import { session } from "./session.svelte.js";
 
-export const PAGES = [["", "Program"], ["guide", "Help"], ["playbook", "Checklist for this program"], ["agents", "Draft with an AI agent"]];
+export const PAGES = [["", "Program"], ["guide", "Help"], ["playbook", "Checklist for this program"], ["agents", "Make a part with Claude"]];
 
 // Links from the old app, #f1 to #f8.
 const OLD = { f5: "agents", f7: "guide", f8: "playbook" };

@@ -1,6 +1,7 @@
 <script>
   import { blankState } from "$web/draft.mjs";
   import { draft } from "../lib/draft.svelte.js";
+  import { nav } from "../lib/nav.svelte.js";
   import { session } from "../lib/session.svelte.js";
   import JobList from "./JobList.svelte";
 
@@ -34,6 +35,7 @@
     <span><b>Open a program</b><small>A .nc file from your CAM program</small></span>
     <input type="file" accept=".nc,.txt,.tap,.cnc,.gcode" onchange={openFile} />
   </label>
+  <a class="button" href={nav.href("agents")}><b>Make a part with Claude</b><small>Describe it in words. Claude writes the program and Millroom checks it</small></a>
   <button type="button" onclick={make}><b>Make a simple part</b><small>Pockets, holes, letters, shaped edges or a cut out shape</small></button>
   {#if !draft.empty}
     <button type="button" onclick={() => (draft.gaps.length ? show("make") : session.go("draft"))}><b>Continue</b><small>{draft.state.brief || "The part you began"}</small></button>

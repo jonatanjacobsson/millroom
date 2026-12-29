@@ -2,10 +2,14 @@
 use crate::util::{read_json, read_text};
 use crate::{live::Live, mcp_feed::Feed, stock::RotaryCache, validate_service::Service};
 use millroom_masso::Controller;
+use millroom_model::machine;
 use millroom_py::{value, Res};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+
+/// The address of the machine of whoever runs a downloaded copy.
+pub const CONTROLLER_AT: &str = "out/controller-at";
 
 pub struct App {
     pub root: PathBuf,
@@ -22,6 +26,12 @@ pub struct App {
     pub plan_lock: Mutex<()>,
     pub planned: Mutex<crate::plan::Planned>,
     pub runs: crate::runs::Runs,
+    /// Pages that are open now: each keeps one stream (http.rs).
+    pub pages: std::sync::atomic::AtomicUsize,
+    /// Started by the user of this computer, not a server for others: it may add itself to their AI programs.
+    pub on_this_computer: std::sync::atomic::AtomicBool,
+    /// Brings the app's own window to the front, where there is one.
+    pub front: Mutex<Option<Box<dyn Fn() + Send>>>,
 }
 
 impl App {
@@ -32,6 +42,10 @@ impl App {
             .map_or_else(|| root.join("out/validate"), PathBuf::from);
         let mut link = millroom_masso::Config::new(root.join("out/controller"));
         link.auto = auto;
+        if machine::is_installed(&root) {
+            // Another workshop's address must not be asked. Known from the first time the user connected.
+            link.host = read_text(&root.join(CONTROLLER_AT)).unwrap_or_default().trim().to_string();
+        }
         // `serve` has already refused a wrong setting; the other commands do not use the controller.
         link.link3 = link3_setup().ok().flatten();
         App {
@@ -48,11 +62,47 @@ impl App {
             plan_lock: Mutex::default(),
             planned: Mutex::default(),
             runs: Default::default(),
+            pages: Default::default(),
+            on_this_computer: Default::default(),
+            front: Mutex::default(),
         }
     }
 
     pub fn profile(&self) -> Res<Value> {
-        read_json(&self.root.join("machine.json"))
+        let mut profile = read_json(&self.profile_path())?;
+        profile.as_object_mut().map(|p| p.remove("setup"));
+        Ok(profile)
+    }
+
+    /// `/api/front`: the program was started again. False: there is no window to show.
+    pub fn show_window(&self) -> Value {
+        let front = crate::util::lock(&self.front);
+        if let Some(show) = front.as_ref() {
+            show();
+        }
+        json!({"shown": front.is_some()})
+    }
+
+    /// `/api/machine`: what the start guide knows, and what it stores.
+    pub fn machine(&self, data: Option<&Value>) -> Res<Value> {
+        if let Some(data) = data {
+            let file = self.root.join(machine::OWN);
+            if data["forget"] == true {
+                if file.is_file() {
+                    std::fs::remove_file(&file).map_err(|e| millroom_py::os_error(&e, &file))?;
+                }
+            } else {
+                let own = machine::from_guide(data)?;
+                let new = self.root.join("out/my-machine.new");
+                crate::util::mkdirs(&self.root.join("out"))?;
+                crate::util::write(&new, millroom_py::dumps_as(&own, millroom_py::json::INDENT))?;
+                crate::util::rename(&new, &file)?;
+            }
+        }
+        Ok(json!({
+            "app": "millroom", "version": env!("CARGO_PKG_VERSION"), "setup": machine::setup(&self.root),
+            "installed": machine::is_installed(&self.root), "root": self.root,
+        }))
     }
 
     pub fn json(&self, path: &str) -> Res<Value> {
@@ -82,12 +132,15 @@ pub fn link3_setup() -> Res<Option<millroom_masso::link3::Setup>> {
     }
 }
 
-/// `--root`, MILLROOM_ROOT, the project the binary was built in, or the current folder.
+/// The packed files of a program that carries them. Otherwise `--root`, MILLROOM_ROOT, the project the binary was built in, or the current folder.
 pub fn find_root(given: Option<PathBuf>) -> Result<PathBuf, String> {
     let is_root = |p: &PathBuf| p.join("machine.json").is_file() && p.join("web").is_dir();
     if let Some(p) = given.or_else(|| std::env::var_os("MILLROOM_ROOT").filter(|p| !p.is_empty()).map(PathBuf::from)) {
         let full = p.canonicalize().map_err(|e| format!("{}: {e}", p.display()))?;
         return if is_root(&full) { Ok(full) } else { Err(format!("{} is not a Millroom folder", full.display())) };
+    }
+    if crate::bundle::is_bundled() {
+        return crate::bundle::home().map_err(|e| e.text());
     }
     let exe = std::env::current_exe().and_then(|p| p.canonicalize()).ok();
     let from_exe = exe.iter().flat_map(|p| p.ancestors()).map(PathBuf::from).find(is_root);

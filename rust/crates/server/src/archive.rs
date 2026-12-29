@@ -192,7 +192,7 @@ impl App {
         if row["sha256"] != digest.as_str() {
             return value("Original checksum mismatch");
         }
-        let profile = read(&self.root.join("machine.json"))?;
+        let profile = read(&self.profile_path())?;
         let key = self.replay_key(&digest, name, &profile)?;
         let mut last = self.replay.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((_, v)) = last.as_ref().filter(|(k, _)| *k == key) {

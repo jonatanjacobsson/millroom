@@ -133,7 +133,7 @@ impl App {
         if report["status"] != "MANUAL REVIEW" || !truthy(&report["trace"]["complete"]) {
             return Err(blocked(report));
         }
-        if *item(&profile, "controller")? != "G3-Touch-12345" {
+        if !profile["controller"].as_str().is_some_and(|c| c == "MASSO G3" || millroom_masso::serial_of(c).is_some()) {
             return value("Controller profile mismatch · machine.json controller");
         }
         Ok((result, profile))
@@ -204,9 +204,12 @@ impl App {
         if read(&folder.join(name))? != source.as_bytes() {
             return value("Stored NC changed");
         }
+        let Some(serial) = profile["controller"].as_str().and_then(millroom_masso::serial_of) else {
+            return value("The machine profile has no serial number, so it is not known which machine was reviewed");
+        };
         self.controller.upload(
             &json!({"name": name, "content": source, "job": job}),
-            Some(("G3-12345", text(&profile, "firmware")?)),
+            Some((&serial, text(&profile, "firmware")?)),
         )
     }
 }

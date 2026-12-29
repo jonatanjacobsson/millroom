@@ -21,8 +21,7 @@ struct Browser(Child);
 
 impl Drop for Browser {
     fn drop(&mut self) {
-        // SAFETY: plain signal to the browser started here and not yet waited for.
-        unsafe { libc::kill(self.0.id() as libc::pid_t, libc::SIGTERM) };
+        crate::os::ask_to_end(&mut self.0);
         let end = Instant::now() + Duration::from_secs(3);
         while Instant::now() < end {
             if !matches!(self.0.try_wait(), Ok(None)) {

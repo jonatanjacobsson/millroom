@@ -47,7 +47,7 @@ class Handoff {
   send() {
     const file = this.now.prepared;
     if (!file || this.now.sent || this.now.busy) return;
-    if (!confirm("Confirm manual review of the tool, setup, offsets and path. Store " + file.name + " on G3-12345 USB? No load or start.")) return;
+    if (!confirm("Confirm manual review of the tool, setup, offsets and path. Store " + file.name + " on the USB drive of the MASSO? No load or start.")) return;
     return this.#run("send", "error", async () => {
       await api("handoff/send", { ...file, confirm: true });
       return { sent: true };

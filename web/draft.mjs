@@ -68,7 +68,7 @@ export const TYPES = {
   },
 };
 
-// Operations for shaped cutters, posted by the Rust core. The old app keeps them as they are, like a cut
+// Operations for shaped cutters, posted by the Rust core. The simple form keeps them as they are, like a cut
 // an agent drafted. `outline` lists the ways to say what to cut, the first is the default; fieldsOf adds
 // the fields that go with the chosen one.
 const DOWN = ["depth", "stepdown", "clearance", "rpm", "feed", "plunge"];

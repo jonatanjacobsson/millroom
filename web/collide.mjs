@@ -376,6 +376,9 @@ export async function scanCollisions({
   const bored = new Map();
   const seen = new Set();
   const geo = geometryFor(job);
+  // Parts that are only drawn, not known to be on this machine, hit nothing (machine.rs, drawing).
+  const unknown = new Set(geo.unknown);
+  const headOf = (tool) => unknown.has("router") ? [] : makeHeadMeshes(geo, tool.stickout).filter((b) => !unknown.has(b.name));
   const obstacles = buildObstacles({ job, rotary, geo });
   const tableZ = tableZOf(job, rotary);
   const deepest = job.stock[2] - (job.breakthrough_allowance_mm ?? 0) - 1e-6;
@@ -385,7 +388,7 @@ export async function scanCollisions({
     p[1] >= job.stock[1] - r && p[1] <= job.stock[4] + r;
   let tool = setupTool(job.tool, moves[0]?.diameter);
   let meshes = makeToolMeshes(tool);
-  let head = makeHeadMeshes(geo, tool.stickout);
+  let head = headOf(tool);
   let lastYield = performance.now();
   for (let i = 0; i < moves.length; i++) {
     const move = moves[i];
@@ -393,7 +396,7 @@ export async function scanCollisions({
     if (diameter !== tool.diameter) {
       tool = setupTool(job.tool, diameter);
       meshes = makeToolMeshes(tool);
-      head = makeHeadMeshes(geo, tool.stickout);
+      head = headOf(tool);
     }
     const coarse = moves.length > 20000;
     const n = sampleCount(
@@ -404,7 +407,7 @@ export async function scanCollisions({
       const pose = poseAt(move, s / n);
       pose.from = move.from;
       pose.to = move.to;
-      plateHits(geo, tableZ, pose.point, obstacles, move.line, findings, seen);
+      if (!unknown.has("plate")) plateHits(geo, tableZ, pose.point, obstacles, move.line, findings, seen);
       checkHead({ findings, seen, line: move.line, rotary, pose, head, obstacles });
       checkPose({
         findings,
@@ -438,6 +441,7 @@ export async function scanCollisions({
     obstacles: obstacles.map((o) => o.name),
     limitations: [
       "Illustrative cutter, holder, chuck and fixtures. Setup unverified.",
+      ...(unknown.size ? ["Not checked, sizes not known: " + [...unknown].join(", ").replace("z,", "Z height,") + "."] : []),
       ...(rotary ? ["Rotary unit bodies: dimensions from photos, drawings and listings, partly measured; boxes and cylinders, (estimated size) marks guesses."] : []),
       "Swept samples use three-mesh-bvh crossing and containment tests.",
       "Unknown G53 gaps are omitted. A clean scan cannot authorize machining.",

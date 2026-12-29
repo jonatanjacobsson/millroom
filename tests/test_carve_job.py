@@ -9,6 +9,7 @@ import json
 import struct
 import subprocess
 import unittest
+from pathlib import Path
 
 from tests.core import SERVER, environment, project, run
 from tests.solids import bar, slab, write_stl
@@ -50,6 +51,10 @@ class Made:
 
 
 made = functools.cache(lambda **more: Made(**more))
+
+
+PRIVATE = Path(__file__).parent.parent / "research/masso/controller-settings-2026-12-22.json"
+OWN_SETTINGS = unittest.skipUnless(PRIVATE.exists(), "the settings of the workshop's controller are not in a public copy")
 
 
 class Chain(unittest.TestCase):
@@ -97,6 +102,7 @@ class Chain(unittest.TestCase):
         self.assertLess(sorted(last)[len(last) // 2], -1.5)
         self.assertTrue(all(b <= a + 1e-9 for a, b in zip(first, last)))
 
+    @OWN_SETTINGS
     def test_multi_tool_program_is_blocked_with_conflicts_and_limits(self):
         meta = made().meta()
         self.assertEqual(meta["status"], "BLOCKED")
@@ -130,6 +136,7 @@ class Chain(unittest.TestCase):
         for i in [i for i, line in enumerate(lines) if line.startswith("M3")]:
             self.assertEqual(lines[i - 1], "M8")
 
+    @OWN_SETTINGS
     def test_one_program_per_tool_with_the_stated_numbers(self):
         done = made(name="apart", numbers=(4, 11), per_tool=True)
         cases = [done.meta(part) for part in ("T4", "T11")]

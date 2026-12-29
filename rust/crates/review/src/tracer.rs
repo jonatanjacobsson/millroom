@@ -62,6 +62,9 @@ pub struct Label {
     pub json: String,
 }
 
+/// The travel of A in the controller since V6 (docs/axis-limits.json): a larger one froze its screen.
+const A_TRAVEL: f64 = 36000.0;
+
 pub struct Tracer<'a> {
     compat: bool,
     profile: &'a Profile,
@@ -104,6 +107,8 @@ pub struct Tracer<'a> {
     seen_distance: bool,
     seen_plane: bool,
     seen_work: bool,
+    seen_a_inch: bool,
+    seen_a_far: bool,
     f_g28: bool,
     f_g53: bool,
     f_g92: bool,
@@ -181,6 +186,8 @@ impl<'a> Tracer<'a> {
             seen_distance: false,
             seen_plane: false,
             seen_work: false,
+            seen_a_inch: false,
+            seen_a_far: false,
             f_g28: false,
             f_g53: false,
             f_g92: false,
@@ -955,6 +962,14 @@ impl<'a> Tracer<'a> {
         }
     }
 
+    /// On V6 the A axis of the workshop counts as a line in mm, 360 mm a turn, so an inch program may turn it 25.4 times.
+    fn turned_a(&mut self, words: &Words) {
+        if self.profile.v6 && !self.seen_a_inch && self.units == Some(Units::Inch) && words.has(b'A') {
+            self.issue("A in an inch program: the controller has A in mm, 1 mm for 1 degree, and may turn it 25.4 times as far. Use G21");
+            self.seen_a_inch = true;
+        }
+    }
+
     /// G20/G21. Poses are kept in the units in force, so a change converts them (D-004).
     fn switch_units(&mut self, new: Units) {
         let old = self.units;
@@ -1366,6 +1381,7 @@ impl<'a> Tracer<'a> {
                 ));
             }
         }
+        self.turned_a(&words);
         if self.f_g53 {
             self.issue("G53 machine coordinates recorded; work transform unknown");
             let mut dest = Pose::default();
@@ -1450,6 +1466,10 @@ impl<'a> Tracer<'a> {
             }
             Err(e) => return Err(e),
         };
+        if let Some(a) = dest.get(3).filter(|a| self.profile.v6 && !self.seen_a_far && a.abs() > A_TRAVEL) {
+            self.issue(format!("A {a} is outside the A travel of the controller, -{A_TRAVEL} to {A_TRAVEL}; the A work offset is not counted"));
+            self.seen_a_far = true;
+        }
         if matches!(self.motion, Some(2) | Some(3)) {
             return self.arc_move(&words, &dest);
         }

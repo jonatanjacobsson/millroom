@@ -161,7 +161,9 @@ fn bodies(geo: Option<&Value>, t: &Value, cutter: &Cutter, stickout: f64, shank:
     }
     let start = num(g, &["body", "start_above_nut"]);
     let clamp0 = num(g, &["clamp", "start_above_nut"]);
-    if let (Some(d), Some(s), Some(c)) = (num(g, &["body", "diameter"]), start, clamp0) {
+    // without a known clamp the body goes all the way up
+    let top = v.and_then(|v| num(v, &["router_total_above_nut", "value"]));
+    if let (Some(d), Some(s), Some(c)) = (num(g, &["body", "diameter"]), start, clamp0.or(top)) {
         b.push(Body { part: "router_body", est: true, shape: Shape::Cyl(d / 2.0), z0: stickout + s, z1: stickout + c });
     }
     if let (Some(c0), Some(v)) = (clamp0, v) {

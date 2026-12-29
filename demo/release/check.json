@@ -1,0 +1,191 @@
+{
+ "title": "Millroom release video: check",
+ "size": [
+  1920,
+  1080
+ ],
+ "fps": 30,
+ "series": [
+  "viaduct-1",
+  "viaduct-2",
+  "viaduct-3"
+ ],
+ "ready": {
+  "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
+ },
+ "scenes": [
+  {
+   "id": "title",
+   "dur": 4,
+   "frame": "app",
+   "trans": 0.01,
+   "layers": {
+    "app": {
+     "o": 0.12
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "card": {
+    "kind": "title",
+    "t0": 0.1,
+    "t1": 3.6,
+    "lines": [
+     {
+      "tag": "h1",
+      "key": "rel.check.h"
+     },
+     {
+      "tag": "h2",
+      "key": "rel.check.s"
+     },
+     {
+      "tag": "div",
+      "cls": "tag",
+      "key": "rel.tag"
+     }
+    ]
+   }
+  },
+  {
+   "id": "collide",
+   "dur": 15,
+   "frame": "app",
+   "trans": 0.8,
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    },
+    {
+     "t": 3.0,
+     "sel": ".panel",
+     "pad": 10,
+     "maxz": 1.9,
+     "dur": 1.1
+    },
+    {
+     "t": 6.6,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    },
+    {
+     "t": 14.8,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.9
+    }
+   ],
+   "pointer": [
+    {
+     "t": 2.8,
+     "sel": ".panel section h3"
+    },
+    {
+     "t": 5.0,
+     "sel": ".panel section button",
+     "text": "Show me line",
+     "click": true
+    },
+    {
+     "t": 8.0,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "sideView"
+    },
+    {
+     "t": 11.2,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "topView"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 2.4,
+     "key": "rel.check.0"
+    },
+    {
+     "t0": 2.6,
+     "t1": 4.6,
+     "key": "rel.cap.c1a"
+    },
+    {
+     "t0": 4.9,
+     "t1": 7.8,
+     "key": "cap.c1b"
+    },
+    {
+     "t0": 8.2,
+     "t1": 11.0,
+     "key": "cap.c1c"
+    },
+    {
+     "t0": 11.4,
+     "t1": 14.6,
+     "key": "cap.c1d"
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.1,
+     "do": "post",
+     "host": true,
+     "path": "/api/live",
+     "job": "plate-clamp"
+    },
+    {
+     "t": 0.3,
+     "do": "wait",
+     "host": true,
+     "js": "/3 things to fix/.test(document.querySelector('.panel').textContent)&&!document.querySelector('.panel progress')",
+     "max": 60,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "dur": 4,
+   "trans": 0.8,
+   "band": false,
+   "card": {
+    "kind": "end",
+    "t0": 0.3,
+    "t1": 5,
+    "lines": [
+     {
+      "tag": "h2",
+      "key": "rel.end.h"
+     },
+     {
+      "tag": "p",
+      "key": "rel.end.p"
+     }
+    ]
+   }
+  }
+ ],
+ "chat": []
+}

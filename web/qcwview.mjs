@@ -1,4 +1,4 @@
-// The QCW frame with its boards, drawn after the manual and the owner's photos. Where every part lies comes from
+// The QCW frame with its boards and the fixed stand under it, drawn after the manuals and the owner's photos. Where every part lies comes from
 // frameParts() in frameunit.mjs, whose plain boxes are what the collision check uses. Drawing only.
 import { collector, maker } from "./shapes.mjs";
 import { bolt } from "./machineparts.mjs";
@@ -27,9 +27,10 @@ export function buildFrameDrawing(T, d, materials, sunk = false) {
       const face = m.shapeOf([[-W, z0], [W, z0], [W, top - 13], [W - 6, top - 7], [28, top], [-28, top], [-W + 6, top - 7], [-W, top - 13]]);
       out.add("anodised", m.slabY(face, y - d.qcwBlockD / 2, y + d.qcwBlockD / 2, 0.9).translate(x, 0, 0));
       out.add("black", m.rod(x + end * W, x + end * (W + 4), d.qcwTubeR - 1, 40).translate(0, y, mid));
-      for (const s of [-1, 1]) bolt(m, out, (g) => (way < 0 ? m.toY(g.rotateZ(PI)) : m.toY(g)).translate(x + s * 38, y + way * d.qcwBlockD / 2, z0 + 11), 5.5, 6);
+      for (const s of [-1, 1]) bolt(m, out, (g) => (way < 0 ? m.toY(g.rotateZ(PI)) : m.toY(g)).translate(x + s * 38, y + way * (d.qcwBlockD / 2 + d.standPlateT), z0 + 11), 5.5, 6);
     }
   }
+  buildStand(m, out, d, tubes.map(([, y0, , , y1]) => (y0 + y1) / 2));
   // bearers: a hollow bar with waisted sides, a wide ledge that the boards rest on and the T-slot between two ribs
   bearers.forEach(([x0, y0, z0, x1, y1, z1], i) => {
     const x = (x0 + x1) / 2, W = (x1 - x0) / 2, [lx0, , l0, lx1, , l1] = ledges[i], L = (lx1 - lx0) / 2, [near] = ribs.filter((r) => Math.abs((r[0] + r[3]) / 2 - x) < 20 && r[3] > x);
@@ -43,4 +44,35 @@ export function buildFrameDrawing(T, d, materials, sunk = false) {
   });
   for (const { kind, box: [x0, y0, z0, x1, y1, z1] } of parts) if (kind === "board" || kind === "plywood") out.add(kind, m.block(x0, y0, z0, x1, y1, z1, kind === "board" ? 0.7 : 0.4));
   return out.into(group, "QCW frame");
+}
+
+// The fixed stand: a square leg between two plates at each end block, leaning outwards in X, and a brace between the
+// front and back leg on each side. Depths `u` are below the top of the end blocks, `p` is outwards from the rail.
+function buildStand(m, out, d, [front, back]) {
+  const lean = (d.standFootOut - d.standBoltLowOut) / (d.standFloor - d.standBoltLow), at = (u) => d.standBoltLowOut + lean * (u - d.standBoltLow);
+  const turn = Math.atan(lean), h = d.standLeg / 2, wide = h / Math.cos(turn), blockY = d.qcwBlockD / 2, plateY = blockY + d.standPlateT, W = d.qcwBlockW / 2;
+  const hex = m.shapeOf(Array.from({ length: 6 }, (_, i) => [8 * Math.cos((i * PI) / 3), 8 * Math.sin((i * PI) / 3)])), sole = d.standFloor - 22, high = 50, tip = d.standPlateLow;
+  for (const [x, s] of [[d.railLeft, -1], [d.railRight, 1]]) {
+    const drawn = (points) => m.shapeOf(points.map(([p, u]) => [x + s * p, d.lift - u]));
+    const leg = drawn([[at(high) - wide, high], [at(high) + wide, high], [at(sole) + wide, sole], [at(sole) - wide, sole]]);
+    const foot = drawn([[at(sole) - wide - 1.5, sole], [at(sole) + wide + 1.5, sole], [at(sole) + wide + 3, d.standFloor - 7], [at(d.standFloor) + wide - 6, d.standFloor], [at(d.standFloor) - wide + 6, d.standFloor], [at(sole) - wide + 1, d.standFloor - 7]]);
+    const plate = drawn([[-W, 14], [W, 14], [W, 46], [at(tip) + 20, tip - 8], [at(tip) + 12, tip], [at(tip) - 12, tip], [at(tip) - 20, tip - 8], [-W, 30]]);
+    for (const [y, way] of [[front, -1], [back, 1]]) {
+      out.add("anodised", m.slabY(leg, y - h, y + h, 1.2));
+      out.add("rubber", m.slabY(foot, y - h - 1.5, y + h + 1.5, 1.5));
+      for (const e of [-1, 1]) {
+        const a = y + e * blockY, b = y + e * plateY, out1 = (g, p, u) => (e < 0 ? m.toY(g.rotateZ(PI)) : m.toY(g)).translate(x + s * p, b, d.lift - u);
+        out.add("anodised", m.slabY(plate, Math.min(a, b), Math.max(a, b), 0.5));
+        // two through bolts, with a spacer between plate and leg
+        for (const [p, u] of [[at(d.standBoltHigh), d.standBoltHigh], [d.standBoltLowOut, d.standBoltLow]]) {
+          out.add("steel", out1(m.rod(-(plateY - h), 0.05, 9, 20), p, u), out1(m.rod(0, 1.6, 9, 20), p, u));
+          out.add("bolt", out1(m.slab(hex, 1.6, 7.5, 0.5), p, u));
+        }
+      }
+      // the screws that hold the brace, through the leg from outside
+      for (const k of [-14, 14]) bolt(m, out, (g) => (way < 0 ? m.toY(g.rotateZ(PI)) : m.toY(g)).translate(x + s * at(d.standBrace + k), y + way * h, d.lift - d.standBrace - k), 5, 4);
+    }
+    const b = d.standBraceW / 2;
+    out.add("anodised", m.slabY(m.rect(-b, -b, b, b), front + h, back - h, 1).rotateY(s * -turn).translate(x + s * at(d.standBrace), 0, d.lift - d.standBrace));
+  }
 }

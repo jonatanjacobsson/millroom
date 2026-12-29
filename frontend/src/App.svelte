@@ -7,6 +7,7 @@
   import DraftPanel from "./components/DraftPanel.svelte";
   import FollowPanel from "./components/FollowPanel.svelte";
   import Guide from "./components/Guide.svelte";
+  import Machine from "./components/Machine.svelte";
   import LoadingSteps from "./components/LoadingSteps.svelte";
   import Look from "./components/Look.svelte";
   import Playback from "./components/Playback.svelte";
@@ -21,6 +22,7 @@
   import { follow } from "./lib/follow.svelte.js";
   import { live } from "./lib/live.svelte.js";
   import { machine } from "./lib/machine.svelte.js";
+  import { own } from "./lib/own.svelte.js";
   import { FLOWS, nav, PAGES } from "./lib/nav.svelte.js";
   import { session } from "./lib/session.svelte.js";
   import { ALONE, stepOf, STEPS } from "./lib/steps.svelte.js";
@@ -88,6 +90,8 @@
   machine.start();
   live.start(location.hash.length > 1);
   route();
+  // The first start of a downloaded copy begins with the machine, unless the address asks for something.
+  own.load().then(() => own.installed && !own.setup && location.hash.length < 2 && !session.key && show("machine"), () => {});
   draft.loadTools().catch((e) => (session.notice = "Your cutters could not be read: " + e.message));
 </script>
 
@@ -103,11 +107,11 @@
     {#if more}
       <nav aria-label="More">
         <a href={nav.href("playbook")}>Checklist for this program</a>
+        <button type="button" onclick={() => { more = false; show("machine"); }}>Your machine</button>
         <button type="button" onclick={() => { more = false; show("tools"); }}>Your cutters</button>
-        <a href={nav.href("agents")}>Draft with an AI agent</a>
+        <a href={nav.href("agents")}>Make a part with Claude</a>
         <button type="button" onclick={() => { more = false; theme.set(!theme.light); }}>{theme.light ? "Dark colours" : "Light colours"}</button>
         <a href="/bench.html">Test parts</a>
-        <a href="/old">The old app</a>
       </nav>
     {/if}
   </div>
@@ -135,6 +139,7 @@
   <div class="panel" bind:this={panel}>
     {#if screen === "open"}<Start {show} />
     {:else if screen === "make"}<DraftPanel {show} />
+    {:else if screen === "machine"}{#key own.installed}<Machine {show} />{/key}
     {:else if screen === "tools"}<ToolsPanel {show} />
     {:else if screen === "follow"}<FollowPanel {show} bind:camera />
     {:else if screen === "ready"}<Ready {show} />

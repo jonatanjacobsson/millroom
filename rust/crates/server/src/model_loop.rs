@@ -385,7 +385,7 @@ impl App {
         }
         let request = json!({
             "nc": nc, "job": validate_job(plan, cutters), "rotary": self.rotary_unit_for(plan)?,
-            "geometry": self.json("web/setup-geometry.json")?, "machine": self.profile()?, "index": self.gcodes(),
+            "geometry": millroom_model::machine::geometry(&self.root)?, "machine": self.profile()?, "index": self.gcodes(),
             "limits": limits, "options": {"margin_mm": 1.0, "threads": threads},
         });
         let mut result = run_validate(&request)?;
@@ -400,16 +400,10 @@ impl App {
 }
 
 fn run_validate(request: &Value) -> Res<Value> {
-    use std::os::unix::process::CommandExt;
     let mut command = std::process::Command::new(crate::core::binary()?);
     command.arg("validate");
-    // SAFETY: prctl is async-signal-safe. The check ends with the loop's thread that started it.
-    unsafe {
-        command.pre_exec(|| {
-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-            Ok(())
-        })
-    };
+    // The check ends with the loop's thread that started it.
+    crate::os::end_with_parent(&mut command);
     let out = crate::process::run(&mut command, Some(&request.to_string()), VALIDATE_LIMIT).map_err(|e| {
         let text = if e.kind == Kind::Value {
             "timed out · validate".into()
@@ -1232,28 +1226,11 @@ pub fn coarse_plan(path: &Path, coarse: &Path, setup: Option<&str>, out: &Path) 
 /// Ends the process as Python does on Ctrl-C: the state is saved as stopped, with exit code 3. Call before any
 /// other thread starts. The signal stays ignored where the caller ignores it (a job in the background).
 fn on_interrupt(app: &Arc<App>, saver: Arc<Saver>) {
-    // SAFETY: the set and the action are plain data that the calls fill. Later threads inherit the mask, so only the
-    // waiting thread sees the signal. std resets the mask of child processes.
-    let set = unsafe {
-        let mut old: libc::sigaction = std::mem::zeroed();
-        libc::sigaction(libc::SIGINT, std::ptr::null(), &mut old);
-        if old.sa_sigaction == libc::SIG_IGN {
-            return;
-        }
-        let mut set: libc::sigset_t = std::mem::zeroed();
-        libc::sigemptyset(&mut set);
-        libc::sigaddset(&mut set, libc::SIGINT);
-        libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());
-        set
-    };
     let app = app.clone();
-    std::thread::spawn(move || {
-        let mut signal = 0;
-        // SAFETY: waits for the blocked signal.
-        unsafe { libc::sigwait(&set, &mut signal) };
+    crate::os::on_interrupt(move || {
         let saved = saver.interrupt();
         app.validate.stop();
-        std::process::exit(if saved { 3 } else { 130 });
+        if saved { 3 } else { 130 }
     });
 }
 

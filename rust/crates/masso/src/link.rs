@@ -6,7 +6,6 @@ use millroom_py::{value, Kind, PyError, Res};
 use serde_json::{json, Value};
 use std::io::{Error, ErrorKind};
 use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::time::{Duration, Instant};
 
 const TRIES: usize = 4;
@@ -22,6 +21,9 @@ pub struct Link {
 
 /// Python's text of an OSError. musl words some network errors differently from glibc.
 pub fn os_text(e: &Error) -> String {
+    #[cfg(windows)]
+    return millroom_py::os_text(e);
+    #[cfg(unix)]
     let text = match e.raw_os_error() {
         Some(libc::EADDRINUSE) => "Address already in use",
         Some(libc::EADDRNOTAVAIL) => "Cannot assign requested address",
@@ -29,6 +31,7 @@ pub fn os_text(e: &Error) -> String {
         Some(libc::EHOSTUNREACH) => "No route to host",
         _ => return millroom_py::os_text(e),
     };
+    #[cfg(unix)]
     format!("[Errno {}] {text}", e.raw_os_error().unwrap_or(0))
 }
 
@@ -36,12 +39,24 @@ fn os(e: Error) -> PyError {
     PyError::new(Kind::Os, os_text(&e))
 }
 
-/// std binds UDP without SO_REUSEADDR.
+/// On Windows a second program with SO_REUSEADDR would take packets from the first.
+#[cfg(windows)]
 fn bind(port: u16) -> std::io::Result<UdpSocket> {
+    UdpSocket::bind((Ipv4Addr::UNSPECIFIED, port))
+}
+
+/// std binds UDP without SO_REUSEADDR.
+#[cfg(unix)]
+fn bind(port: u16) -> std::io::Result<UdpSocket> {
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    #[cfg(target_os = "linux")]
+    const KIND: libc::c_int = libc::SOCK_DGRAM | libc::SOCK_CLOEXEC;
+    #[cfg(not(target_os = "linux"))]
+    const KIND: libc::c_int = libc::SOCK_DGRAM;
     let check = |code: libc::c_int| if code < 0 { Err(Error::last_os_error()) } else { Ok(code) };
     // SAFETY: the descriptor is owned as soon as it exists; the option and address are valid for the calls.
     unsafe {
-        let fd = check(libc::socket(libc::AF_INET, libc::SOCK_DGRAM | libc::SOCK_CLOEXEC, 0))?;
+        let fd = check(libc::socket(libc::AF_INET, KIND, 0))?;
         let fd = OwnedFd::from_raw_fd(fd);
         let on: libc::c_int = 1;
         check(libc::setsockopt(

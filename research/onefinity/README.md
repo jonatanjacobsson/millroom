@@ -17,4 +17,3 @@ Example record, with no machine claim
 
 Record frame size, generation, Z slider, controller version, spindle or router, collets, dust boot, probe and setter types. Keep original calibration and tool backups separate from the printable report. Compare measured travel, tool lengths, fixture heights and chip recipes with existing local limits. Leave uncertain fields unknown. Review a known-good posted job against its CAM setup and measured first article.
 
-See [owner records and unresolved setup questions](workshop-notes.md) for the ordered accessories, rotary project and Fusion settings.

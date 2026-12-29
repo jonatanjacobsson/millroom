@@ -185,8 +185,8 @@ impl Core {
         Ok(Core {
             request: json!({
                 "nc": null, "job": null, "rotary": {"unit": dims},
-                "geometry": read_json(&root.join("web/setup-geometry.json"))?,
-                "machine": read_json(&root.join("machine.json"))?,
+                "geometry": crate::machine::geometry(root)?,
+                "machine": read_json(&crate::machine::profile_path(root))?,
                 "index": index, "limits": null, "options": {},
             }),
         })

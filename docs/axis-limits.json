@@ -1,5 +1,5 @@
 {
-  "note": "The axis limits that every check and time uses. Copied from the controller settings of 2026-12-22, except the speed of A: the owner raised it from 1000 on 2026-12-27 and decided on 6000 on 2026-12-28, tried in the air only. Machine coordinates. No work offset.",
+  "note": "The axis limits that every check and time uses. Copied from the controller settings of 2026-12-22, except the speed of A: the owner raised it from 1000 on 2026-12-27 and decided on 6000 on 2026-12-28, tried in the air only. In V6 A counts as a line, 1 mm for 1 degree, with a travel of 36000 each way since 2026-12-28: a larger one froze the screen. Machine coordinates. No work offset.",
   "axes": {
     "X": {
       "max_feed_mm_min": 10160.02636,
@@ -25,8 +25,8 @@
     "A": {
       "max_feed_deg_min": 6000,
       "travel_deg": [
-        -1000000,
-        1000000
+        -36000,
+        36000
       ]
     }
   }

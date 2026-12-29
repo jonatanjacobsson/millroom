@@ -28,7 +28,7 @@ pub const NEEDS_LINK3: &str = "This needs MASSO Link 3 on the server: MILLROOM_C
 pub struct Config {
     /// Folder of the kept programs.
     pub kept: PathBuf,
-    /// The documented host, used when a request names none.
+    /// The documented host, used when a request names none. Empty: not known, and then nothing is looked for by itself.
     pub host: String,
     pub controller_port: u16,
     pub client_port: u16,
@@ -137,6 +137,13 @@ fn without_source(job: &Map<String, Value>) -> Value {
     job.iter().filter(|(k, _)| *k != "source").map(|(k, v)| (k.clone(), v.clone())).collect()
 }
 
+/// The serial number as the controller says it, G3-12345, of one in a machine profile such as G3-Touch-12345.
+pub fn serial_of(machine: &str) -> Option<String> {
+    let mut parts = machine.split('-');
+    let (model, number) = (parts.next()?, parts.next_back()?);
+    (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then(|| format!("{model}-{number}"))
+}
+
 impl Controller {
     pub fn new(config: Config) -> Controller {
         let link3 = config.link3.clone().map(|setup| link3::Session::new(setup, &config));
@@ -191,7 +198,7 @@ impl Controller {
             "status": status,
             "quiet_s": quiet,
             "error": s.error,
-            "auto": self.config().auto && !s.held,
+            "auto": self.config().auto && !s.held && (s.host.is_some() || !self.config().host.is_empty()),
             "capabilities": text::capabilities(),
             "notes": text::notes(),
             "source": "research/masso/controller-link.md",
@@ -214,6 +221,9 @@ impl Controller {
             None => &self.config().host,
         };
         let host = millroom_py::strip(host);
+        if host.is_empty() && self.config().host.is_empty() {
+            return value("Type the address of the machine first. It is on the F1 screen of the MASSO");
+        }
         match host.parse() {
             Ok(ip) => Ok((host.into(), ip)),
             Err(_) => value("Controller host must be an IPv4 address"),
@@ -305,7 +315,8 @@ impl Controller {
                 return Ok(true);
             }
             let waiting = s.tried.is_some_and(|at| at.elapsed() < self.config().auto_retry);
-            if !self.config().auto || s.held || s.linked || waiting {
+            let unknown = s.host.is_none() && self.config().host.is_empty();
+            if !self.config().auto || unknown || s.held || s.linked || waiting {
                 return Ok(false);
             }
             s.tried = Some(Instant::now());
@@ -497,6 +508,30 @@ impl Controller {
         Ok(body)
     }
 
+    /// Changes of the machine's tool table: the list first, and then the write of exactly that list. `machine` is the
+    /// serial number in the machine profile, with the model or without, such as G3-Touch-12345.
+    pub fn change_tools(&self, route: &str, data: &Value, machine: &str) -> Res<Value> {
+        let Some(l) = &self.0.link3 else { return value(NEEDS_LINK3) };
+        let Some(expected) = serial_of(machine) else {
+            return value("The machine profile has no serial number, so it is not known which machine may be changed");
+        };
+        match route {
+            "/api/controller/tools/plan" => l.plan_tools(data, &expected),
+            _ => match data["plan"].as_str().filter(|p| !p.is_empty()) {
+                Some(plan) => l.write_tools(plan, &expected),
+                None => value("plan must be the digest of a list of changes. Make the list first, show it, and ask"),
+            },
+        }
+    }
+
+    /// Waits for the next thing that needs a person or ends the run.
+    pub fn wait_alert(&self, data: &Value) -> Res<Value> {
+        match &self.0.link3 {
+            Some(l) => l.wait_alert(data),
+            None => value(NEEDS_LINK3),
+        }
+    }
+
     /// `data` is None for GET. `find_series` finds the saved series step with exactly this program.
     pub fn handle(
         &self,
@@ -508,11 +543,18 @@ impl Controller {
         let Some(rest) = route.strip_prefix("/api/controller") else {
             return value("Unknown controller route");
         };
-        if let ("/check" | "/screen" | "/machines", l) = (rest, &self.0.link3) {
+        if let ("/check" | "/screen" | "/machines" | "/live" | "/picture" | "/health", l) = (rest, &self.0.link3) {
             let Some(l) = l else { return value(NEEDS_LINK3) };
             return match (rest, data) {
                 ("/check", Some(d)) => l.check(&remote_name(d)?, &content_bytes(d)?),
                 ("/screen", None) => l.screen(),
+                ("/live", None) => Ok(l.live()),
+                ("/live", Some(d)) => match d["on"].as_bool() {
+                    Some(on) => l.set_screen(on),
+                    None => value("on must be true or false"),
+                },
+                ("/picture", None) => l.picture(),
+                ("/health", None) => l.health(),
                 ("/machines", None) => l.machines(),
                 _ => value("Unknown controller route"),
             };

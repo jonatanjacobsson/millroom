@@ -20,16 +20,16 @@ const MAX_HEADERS: usize = 100;
 const PATIENCE: Duration = Duration::from_secs(60);
 const KEEPALIVE: Duration = Duration::from_secs(15);
 
-/// Files of the old front end that may be read, below web/.
+/// Files that may be read below web/: the 3D modules, the models, and the pages for pictures and test parts.
 const WEB: &[&str] = &[
-    "app.mjs", "bench.html", "bench.mjs", "bench.worker.mjs", "camera.mjs", "chess.mjs", "collide.mjs",
+    "bench.html", "bench.mjs", "bench.worker.mjs", "chess.mjs", "collide.mjs",
     "connect.mjs", "controller.mjs", "draft.mjs", "edges.mjs", "elite.bin", "elite.json", "evidence.mjs",
-    "exact.mjs", "export.mjs", "finish.worker.mjs", "follow.mjs", "guide.mjs", "insight.mjs", "layers.mjs", "look.mjs",
-    "look.worker.mjs", "machine.mjs", "marks.mjs", "marksui.mjs", "panel.css", "placement.mjs", "playbook.mjs",
+    "exact.mjs", "export.mjs", "finish.worker.mjs", "follow.mjs", "insight.mjs", "look.mjs",
+    "look.worker.mjs", "machine.mjs", "marks.mjs", "marksui.mjs", "placement.mjs",
     "reference.bin", "reference.json", "render.html", "render.mjs", "rotary.mjs", "rotaryart.mjs",
     "rotary-box.json", "rotarydims.mjs", "rotarysteps.mjs", "rotaryunit.mjs", "rotaryview.mjs", "series.mjs", "setup-geometry.json",
     "frameunit.mjs", "table-frame.json", "setupgeo.mjs", "setupunit.mjs", "setupview.mjs", "sim.mjs", "stepart.mjs", "steps.mjs", "stock.mjs",
-    "stock.worker.mjs", "timing.mjs", "tool.mjs", "toolpath.mjs", "toolview.mjs", "validateui.mjs",
+    "timing.mjs", "tool.mjs", "toolpath.mjs", "toolview.mjs", "validateui.mjs",
     "vendor/OrbitControls.js", "vendor/manifold/manifold.js", "vendor/manifold/manifold.wasm",
     "vendor/three-mesh-bvh.module.js", "vendor/three.core.js", "vendor/three.module.js",
 ];
@@ -105,7 +105,7 @@ fn next_file(web: &Path, name: &str) -> Option<(PathBuf, &'static str)> {
     Some((file, mime(name)))
 }
 
-/// A module of the old front end that is newer than the list above.
+/// A module that is newer than the list above.
 fn new_module(web: &Path, path: &str) -> Option<PathBuf> {
     static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^/([A-Za-z0-9_-]+\.mjs)$").unwrap());
     inside(web, &NAME.captures(path)?[1])
@@ -385,10 +385,12 @@ impl Server {
             });
         }
         let (file, kind) = match path {
-            // The Svelte app. A checkout without its build still opens the old app.
-            "/" | "/old" => {
-                let new = root.join("web/next/index.html");
-                let page = if path == "/" && new.is_file() { new } else { root.join("web/index.html") };
+            "/" => {
+                let page = root.join("web/next/index.html");
+                if !page.is_file() {
+                    let how = "The app is not built. Run: npm --prefix frontend ci && npm --prefix frontend run build\n";
+                    return Some(answer(out, 404, "text/plain; charset=utf-8", how.as_bytes()));
+                }
                 (page, "text/html; charset=utf-8")
             }
             "/guide.md" => (root.join("research/onefinity/guide.md"), "text/plain; charset=utf-8"),
@@ -398,6 +400,12 @@ impl Server {
                 let to = if path == "/guide" { "/#guide" } else { "/next/" };
                 let headers = [("Location", to), ("Cache-Control", "no-store"), ("Content-Length", "0")];
                 return Some(head(out, 302, &headers));
+            }
+            "/setup-geometry.json" => {
+                return Some(match millroom_model::machine::drawing(root) {
+                    Ok(g) => answer(out, 200, "application/json; charset=utf-8", dumps(&g).as_bytes()),
+                    Err(_) => refuse(out, 404),
+                })
             }
             "/api/live/stream" => return Some(self.stream(out)),
             _ => match path.strip_prefix("/next/") {
@@ -447,6 +455,14 @@ impl Server {
             ("X-Content-Type-Options", "nosniff"),
             ("Connection", "keep-alive"),
         ];
+        struct Open<'a>(&'a std::sync::atomic::AtomicUsize);
+        impl Drop for Open<'_> {
+            fn drop(&mut self) {
+                self.0.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+        self.app.pages.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let _open = Open(&self.app.pages);
         head(out, 200, &headers)?;
         out.flush()?;
         let mut last = 0;
@@ -484,6 +500,7 @@ mod tests {
         std::fs::create_dir_all(base.join("next/assets")).unwrap();
         std::fs::write(base.join("next/assets/a.js"), "1").unwrap();
         std::fs::write(base.join("secret"), "2").unwrap();
+        #[cfg(unix)]
         let _ = std::os::unix::fs::symlink(base.join("secret"), base.join("next/link"));
         let next = base.join("next");
         assert!(inside(&next, "assets/a.js").is_some());

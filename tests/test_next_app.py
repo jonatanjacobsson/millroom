@@ -1,4 +1,4 @@
-"""The Svelte app under /next/ and the files both front ends share."""
+"""The app, built into web/next/, and the modules it shares with the other pages."""
 
 import re
 import unittest
@@ -15,7 +15,7 @@ class NextApp(unittest.TestCase):
         (self.root / "web/next/index.html").write_text("new app")
         (self.root / "web/next/assets/index.js").write_text("run()")
         (self.root / "web/next/assets/notes.txt").write_text("no type for this")
-        (self.root / "web/panel.css").write_text("old app")
+        (self.root / "web/panel.css").write_text("not to be read")
         (self.root / "machine.json").write_text("{}")
         self.server = Server(self.root)
         self.addCleanup(self.server.stop)
@@ -33,12 +33,12 @@ class NextApp(unittest.TestCase):
         self.assertEqual(self.get("/next"), (200, "text/html", b"new app"))
         self.assertEqual(self.get("/next/assets/index.js"), (200, "text/javascript", b"run()"))
 
-    def test_is_the_start_page_and_the_old_app_stays(self):
-        (self.root / "web/index.html").write_text("old page")
+    def test_is_the_start_page_and_the_old_app_is_gone(self):
         self.assertEqual(self.get("/"), (200, "text/html", b"new app"))
-        self.assertEqual(self.get("/old"), (200, "text/html", b"old page"))
+        for path in ("/old", "/app.mjs", "/panel.css"):
+            self.assertIn(self.get(path)[0], (400, 404), path)
         (self.root / "web/next/index.html").unlink()
-        self.assertEqual(self.get("/"), (200, "text/html", b"old page"))
+        self.assertEqual(self.get("/")[0], 404)  # it says how to build the app
 
     def test_never_leaves_the_build_folder(self):
         for path in ("../panel.css", "../../machine.json", "assets/../../panel.css", "..%2f..%2fmachine.json",

@@ -44,7 +44,7 @@ Source: `scripts/workshop.py`. All are ported.
 
 | Route | Method | Rust module |
 |---|---|---|
-| `/` (the Svelte start page, or the old app where `web/next/` is not built), `/old`, listed files of `web/`, `/guide.md`, `/sources.json`, `/controller-link.md`, `/guide` | GET | `http.rs` |
+| `/` (the app, from `web/next/`), listed files of `web/`, `/guide.md`, `/sources.json`, `/controller-link.md`, `/guide` | GET | `http.rs` |
 | `/next`, `/next/`, `/next/assets/…` (Svelte app in `web/next/`) | GET | `http.rs` |
 | `/api/bench/<id>.nc\|mesh\|stl` | GET | `http.rs` |
 | `/api/live/stream` (server-sent events) | GET | `http.rs`, `live.rs` |
@@ -83,7 +83,7 @@ Source: `scripts/mcp.py`, 27 tools. Rust: `mcp.rs`, with the same tool list in `
 | lua_events, lua_check, draft_lua_app | ported (the interpreter `lua5.4` and `luac` are still external programs) |
 | controller_connect, controller_status, controller_tools, controller_disconnect | ported |
 | controller_upload | new, Rust only |
-| controller_check_tools, controller_screen | new, only with MASSO Link 3 (`MILLROOM_CONTROLLER=link3`) |
+| controller_check_tools, controller_screen, controller_position, controller_health, controller_tools_plan, controller_tools_write, controller_wait_alert | new, only with MASSO Link 3 (`MILLROOM_CONTROLLER=link3`) |
 | render_tests | ported (`node scripts/render_check.mjs` is still an external program) |
 | screenshot_preview | ported (needs a local Chrome or Chromium, as before) |
 | run_model, model_status | ported, with the loop, the planner and the part check |
@@ -269,11 +269,11 @@ Programs of half a million lines so need a guest with 4 GB. With less, Linux may
    - `rust/target/x86_64-unknown-linux-musl/release/millroom`
    - `rust/cad/target/x86_64-unknown-linux-musl/release/millroom-cad`, to be placed beside `millroom`, or anywhere with `MILLROOM_CAD` in the drop-in of step 6
 
-   The files of `web/next/` are allowed already. Build them with `npm --prefix frontend run build` and deploy them too. Without them `/` shows the old app.
+   The files of `web/next/` are allowed already. Build them with `npm --prefix frontend run build` and deploy them too. Without them `/` only says how to build the app.
 2. Read the launcher on the guest and keep a copy: `systemctl cat millroom`. Note its arguments (`--port`, `--bind`, `--allow-host`), user and environment. They have not been read from here. Check the memory and disk too: `free -m`, `df -h /opt`.
 3. Make sure that no upload is running and that no job is waiting in the app, and make a copy of `out/workshop.sqlite`.
 4. Deploy the programs, and `millroom-core` with them, by the script. It restarts the service, which is still the Python one. Then prepare the CAD kernel on the guest, as the user `millroom`, who owns that folder: `millroom-cad prepare`. It depends on the processor, so do not copy it from another computer.
-5. Try it on the guest beside the live service, on loopback, where it does not connect to the controller. Use a copy of the data, not the live folder: `millroom --root COPY serve --port 8766`. Check `/api/cad`, a review, a saved job, `/`, `/old` and `/next/`, and `millroom --root COPY model_plan` on a STEP file.
+5. Try it on the guest beside the live service, on loopback, where it does not connect to the controller. Use a copy of the data, not the live folder: `millroom --root COPY serve --port 8766`. Check `/api/cad`, a review, a saved job, `/` and `/next/`, and `millroom --root COPY model_plan` on a STEP file.
 6. Add a systemd drop-in that replaces only `ExecStart` with `/opt/millroom/rust/target/x86_64-unknown-linux-musl/release/millroom serve` and the arguments from step 2. Then `systemctl daemon-reload` and `systemctl restart millroom`. Never run both on the LAN address: each would connect to the controller.
 7. Check the page on the LAN, the controller status, the cameras and an MCP call.
 8. When that holds, change `.mcp.json`, `.codex/`, `.cursor/` and `.claude/settings.json` to `millroom mcp` and `millroom agent-hook`.

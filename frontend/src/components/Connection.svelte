@@ -1,19 +1,26 @@
 <script>
   import { machine } from "../lib/machine.svelte.js";
   import { stayOpen } from "../lib/remember.js";
+  import { healthLines } from "../lib/words.js";
   import Field from "./Field.svelte";
+  import MassoScreen from "./MassoScreen.svelte";
 
-  let host = $state("10.0.0.164");
+  let typed = $state(null);
+  let host = $derived(typed ?? machine.link?.host ?? "");
   let tools = $state.raw(null);
-  let screen = $state.raw(null);
   let looking = $state(false);
+  let open = $state(false);
+  let health = $state.raw(null);
+  // The signal and the hours, once a minute while this is open.
+  $effect(() => {
+    if (!open || !machine.link3 || !machine.connected) return;
+    const ask = () => document.hidden || machine.health().then((h) => (health = h), () => (health = null));
+    ask();
+    const timer = setInterval(ask, 60000);
+    return () => clearInterval(timer);
+  });
   let spindle = $derived(machine.more?.tool_in_spindle);
   let about = (tool) => [tool.index, tool.name, tool.type, tool.diameter > 0 && tool.diameter + " mm", tool.worn_out && "worn out"].filter(Boolean).join(" · ");
-  async function look() {
-    looking = true;
-    await run(async () => (screen = await machine.screen()));
-    looking = false;
-  }
   let problem = $state("");
   async function run(work) {
     problem = "";
@@ -34,12 +41,12 @@
     {/if}
   </div>
 {:else if machine.alarm || machine.toolChange}
-  <p class={machine.alarm ? "warn" : "state"} role="status"><b>{machine.title}</b> {machine.alarm ? "Go to the machine. Millroom cannot clear it." : "Change it at the machine and press Cycle Start there."}</p>
+  <p class={machine.alarm ? "warn" : "state"} role="status"><b>{machine.title}</b> {machine.alarm ? machine.alarmHelp + " Millroom cannot clear it." : "Change it at the machine and press Cycle Start there."}</p>
 {/if}
 {#if problem}<p class="warn" role="alert">{problem}</p>{/if}
-<details {@attach stayOpen("connection")}>
+<details {@attach stayOpen("connection")} ontoggle={(e) => (open = e.currentTarget.open)}>
   <summary>Connection</summary>
-  <div class="fields"><Field label="Address of the machine" bind:value={host} /></div>
+  <div class="fields"><Field label="Address of the machine" placeholder="192.168.1.50" bind:value={() => host, (v) => (typed = v)} /></div>
   <div class="row">
     <button type="button" disabled={machine.connected || !!machine.busy} onclick={() => run(() => machine.connect(host.trim()))}>Connect to this address</button>
     <button type="button" disabled={(!machine.connected && !machine.link?.auto) || !!machine.busy} onclick={() => run(() => machine.disconnect())}>Disconnect</button>
@@ -51,8 +58,11 @@
   {#if machine.connected}<p class="dim">{[machine.link.firmware, machine.link.serial, machine.link.host].filter(Boolean).join(" · ")}</p>{/if}
   {#if spindle}<p>Cutter in the spindle: number {spindle}</p>{/if}
   {#if machine.link3}
-    <button type="button" disabled={!machine.connected || looking} onclick={look}>{looking ? "Getting the picture…" : "Look at the MASSO screen"}</button>
-    {#if screen}<img src={"data:image/png;base64," + screen.png} width={screen.width} height={screen.height} style="max-width: 100%; height: auto" alt="The MASSO screen a moment ago" />{/if}
+    {#if machine.connected && health}
+      {#each healthLines(health) as [name, text, bad] (name)}<p class={{ warn: bad }}>{name}: {text}</p>{/each}
+    {/if}
+    <button type="button" aria-expanded={looking} disabled={!machine.connected && !looking} onclick={() => (looking = !looking)}>{looking ? "Close the MASSO screen" : "Look at the MASSO screen"}</button>
+    {#if open && looking}<MassoScreen />{/if}
   {/if}
   {#if tools}{#each tools as tool (tool.index)}<p>{about(tool)}</p>{:else}<p>No cutters with a name</p>{/each}{/if}
 </details>

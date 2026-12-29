@@ -229,9 +229,10 @@ fn read_cut(t: &mut Text, out: &mut Turn) {
                 r"(«N»)\s*mm\s*/\s*min(?:\s*feed)?",
                 r"\bf(\d{2,5})\b",
             ])),
+            // The highest speed of a cutter is not the speed to run it at.
             ("rpm", all(&[
-                r"(\d{3,6})\s*(?:rpm|varv(?:\s*/\s*min)?)",
-                r"\b(?:rpm|spindle(?:\s+speed)?|varvtal)\s*(?:of|=|:|at|på)?\s*(\d{3,6})",
+                r"(?<!\d)(?<!max )(?<!max\. )(?<!max: )(?<!maximum )(?<!up to )(?<!högst )(?<!limit )(?<!limit of )(\d{3,6})\s*(?:rpm|varv(?:\s*/\s*min)?)(?!\s*(?:max|limit))",
+                r"\b(?<!max )(?<!max\. )(?<!maximum )(?:rpm|spindle(?:\s+speed)?|varvtal)\s*(?:of|=|:|at|på)?\s*(\d{3,6})",
                 r"\bs(\d{3,5})\b",
             ])),
             ("stepdown", all(&[

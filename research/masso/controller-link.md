@@ -12,7 +12,7 @@ settings change was sent.
 | MAC | 00:00:5e:00:53:01 | Wi-Fi settings screen, confirmed in the local ARP table |
 | SSID | MyWiFi, 2.4 GHz, channel 1 | Wi-Fi screen; local radio also reports 2412 MHz |
 | Serial | G3-12345 | Protocol configuration reply, and the settings backup header |
-| Firmware | 5-Axis v5.09 | Protocol discovery reply, `@5-Axis v5.09` |
+| Firmware | 5-Axis v5.09, and since 2026-12-28 5-Axis v6.00.04B | Protocol discovery reply, `@5-Axis v5.09`. V6 does not answer this protocol; MASSO Link 3 tells its version |
 | Wi-Fi module | internal antenna | Documented as standard on G3 Touch |
 
 The settings backup in `private/masso-20261220` is headed v5.03 but the running

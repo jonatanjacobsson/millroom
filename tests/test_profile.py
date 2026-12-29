@@ -9,8 +9,8 @@ class ProfileEvidence(unittest.TestCase):
     def test_firmware_comes_from_controller_link(self):
         profile = json.loads((ROOT / "machine.json").read_text())
         link = (ROOT / "research/masso/controller-link.md").read_text()
-        self.assertIn("5-Axis v5.09", link)
-        self.assertEqual(profile["firmware"], "5-Axis v5.09")
+        self.assertIn("5-Axis v6.00.04B", link)
+        self.assertEqual(profile["firmware"], "5-Axis v6.00.04B")
         self.assertEqual(profile["controller"], "G3-Touch-12345")
         for key in (
             "lua_enabled",

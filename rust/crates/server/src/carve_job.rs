@@ -225,12 +225,16 @@ pub fn controller_notes(settings: &Path, catalog: &Value, cutters: &[Value], per
 
 /// Progress with the peak memory of this process, on stderr.
 pub fn log(message: &str) {
+    #[cfg(unix)]
     // SAFETY: getrusage fills the plain data it is given.
     let peak = unsafe {
         let mut usage: libc::rusage = std::mem::zeroed();
         libc::getrusage(libc::RUSAGE_SELF, &mut usage);
-        usage.ru_maxrss / 1024
+        // macOS counts bytes, Linux kilobytes
+        usage.ru_maxrss / if cfg!(target_os = "macos") { 1 << 20 } else { 1024 }
     };
+    #[cfg(not(unix))]
+    let peak = "?";
     say(&format!("{message} (peak {peak} MB)"));
 }
 

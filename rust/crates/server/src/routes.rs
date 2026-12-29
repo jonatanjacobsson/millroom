@@ -1,7 +1,8 @@
 //! `workshop.api`: one JSON answer per route. `data` is None for GET.
 use crate::app::App;
-use crate::util::read_json;
+use crate::util::{mkdirs, read_json, write};
 use crate::workshop::valid_tool;
+use millroom_model::machine;
 use millroom_py::{strip, value, Res};
 use serde_json::Value;
 use std::sync::Arc;
@@ -41,6 +42,9 @@ impl App {
             ("/api/bench", None) => self.bench_list(),
             ("/api/cad", None) => Ok(self.detect()),
             ("/api/profile", None) => self.profile(),
+            ("/api/front", Some(_)) => Ok(self.show_window()),
+            ("/api/connect", _) => self.connect(data),
+            ("/api/machine", _) => self.machine(data),
             ("/api/measured", None) => self.json("docs/machine-measured.json"),
             ("/api/playbook", _) => self.playbook_request(data, None),
             ("/api/evidence", _) => self.evidence(data),
@@ -64,11 +68,28 @@ impl App {
             ("/api/jobs", Some(d)) => self.save(route, self.review_job(d)?),
             _ if route.starts_with("/api/render/") && data.is_none() => self.render_route(route),
             _ if under(route, "/api/series") => self.series(route, data),
+            ("/api/controller/tools/plan" | "/api/controller/tools/write", Some(d)) => {
+                let profile = self.profile()?;
+                self.controller.change_tools(route, d, profile["controller"].as_str().unwrap_or(""))
+            }
+            ("/api/controller/alerts", Some(d)) => {
+                // Somebody waits for the run, so it is followed for the history too.
+                self.page_asked();
+                let answer = self.controller.wait_alert(d)?;
+                self.page_asked();
+                Ok(answer)
+            }
             _ if route.starts_with("/api/controller") => {
                 let answer = self.controller.handle(route, data, &|source| self.series_find(source))?;
                 if matches!((route, data), ("/api/controller" | "/api/controller/status", None)) {
                     self.page_asked();
                     self.watch_run(&answer);
+                }
+                if route == "/api/controller/connect" && machine::is_installed(&self.root) {
+                    if let (true, Some(host)) = (answer["connected"] == true, answer["host"].as_str()) {
+                        mkdirs(&self.root.join("out"))?;
+                        write(&self.root.join(crate::app::CONTROLLER_AT), host)?;
+                    }
                 }
                 Ok(answer)
             }

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   DRAFT_KEY,
@@ -29,7 +28,6 @@ import {
   sha256Hex,
 } from "../web/export.mjs";
 
-const read = (name) => readFileSync(new URL("../web/" + name, import.meta.url), "utf8");
 const tool = { name: "6 mm flat", diameter: 6, flute: 12, stickout: 22, holder: 32, rpm_limit: 12000, center_cut: true };
 const cut = { depth: 2, stepdown: 1, clearance: 5, rpm: 8000, feed: 300, plunge: 90 };
 const job = {
@@ -45,9 +43,8 @@ const memory = () => {
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)) };
 };
 
-test("every DOM id is unique, including generated form fields", () => {
-  const ids = [...read("index.html").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
-  ids.push(...Object.keys(GEOMETRY_LABELS).map(fieldId));
+test("every id of a generated form field is unique", () => {
+  const ids = Object.keys(GEOMETRY_LABELS).map(fieldId);
   ids.push(...Object.keys(TOOL_LABELS).map(toolFieldId));
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
   assert.equal(fieldId("diameter"), "shape-diameter");

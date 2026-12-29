@@ -9,6 +9,10 @@ publish.workspace = true
 name = "millroom"
 path = "src/main.rs"
 
+[features]
+# One file with the app in it. MILLROOM_BUNDLE names what `millroom pack` made.
+bundle = ["dep:millroom-window"]
+
 [dependencies]
 millroom-py = { path = "../py" }
 millroom-draft = { path = "../draft" }
@@ -37,3 +41,7 @@ libc = "0.2"
 regex = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }
 unicode-normalization = "0.1"
+
+# On macOS the window belongs to the program itself. Elsewhere it is a program of its own (src/window.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+millroom-window = { path = "../../window", optional = true }

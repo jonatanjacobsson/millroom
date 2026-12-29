@@ -9,3 +9,4 @@ publish.workspace = true
 millroom-py = { path = "../py" }
 serde_json.workspace = true
 libc = "0.2"
+png = "0.18"

@@ -1,0 +1,264 @@
+{
+ "title": "Millroom release video: look",
+ "size": [
+  1920,
+  1080
+ ],
+ "fps": 30,
+ "series": [
+  "viaduct-1",
+  "viaduct-2",
+  "viaduct-3"
+ ],
+ "ready": {
+  "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
+ },
+ "scenes": [
+  {
+   "id": "title",
+   "dur": 4,
+   "frame": "app",
+   "trans": 0.01,
+   "layers": {
+    "app": {
+     "o": 0.12
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    }
+   ],
+   "card": {
+    "kind": "title",
+    "t0": 0.1,
+    "t1": 3.6,
+    "lines": [
+     {
+      "tag": "h1",
+      "key": "rel.look.h"
+     },
+     {
+      "tag": "h2",
+      "key": "rel.look.s"
+     },
+     {
+      "tag": "div",
+      "cls": "tag",
+      "key": "rel.tag"
+     }
+    ]
+   }
+  },
+  {
+   "id": "machine",
+   "dur": 11,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.01
+    },
+    {
+     "t": 3.6,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    }
+   ],
+   "actions": [
+    {
+     "t": 0.1,
+     "do": "eval",
+     "js": "location.hash='series/90/3'"
+    },
+    {
+     "t": 0.4,
+     "do": "wait",
+     "host": true,
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/600/.test(document.querySelector('.panel').textContent)&&/20 min/.test(document.querySelector('.panel').textContent)",
+     "max": 60,
+     "required": true
+    },
+    {
+     "t": 4.6,
+     "dur": 5.8,
+     "do": "orbit",
+     "host": true,
+     "sel": ".stage canvas",
+     "dx": 420,
+     "dy": -20
+    }
+   ],
+   "pointer": [
+    {
+     "t": 2.0,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "overview"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 3.4,
+     "key": "rel.look.1"
+    },
+    {
+     "t0": 3.9,
+     "t1": 10.8,
+     "key": "rel.look.2"
+    }
+   ]
+  },
+  {
+   "id": "play",
+   "dur": 11,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.8
+    },
+    {
+     "t": 2.4,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    }
+   ],
+   "pointer": [
+    {
+     "t": 1.0,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "detail"
+    }
+   ],
+   "actions": [
+    {
+     "t": 2.2,
+     "do": "scrub",
+     "sel": ".track input",
+     "from": 0,
+     "to": 1,
+     "dur": 8.2
+    }
+   ],
+   "badges": [
+    {
+     "t0": 2.4,
+     "t1": 10.6,
+     "y": 130,
+     "key": "badge.fast"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 10.6,
+     "key": "rel.look.3"
+    }
+   ]
+  },
+  {
+   "id": "part",
+   "dur": 8,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.8
+    },
+    {
+     "t": 2.4,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.2
+    }
+   ],
+   "pointer": [
+    {
+     "t": 1.2,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "pathView"
+    }
+   ],
+   "actions": [
+    {
+     "t": 3.4,
+     "dur": 4.2,
+     "do": "orbit",
+     "host": true,
+     "sel": ".stage canvas",
+     "dx": 300,
+     "dy": 20
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.5,
+     "t1": 7.8,
+     "key": "rel.look.4"
+    }
+   ]
+  },
+  {
+   "id": "end",
+   "dur": 4,
+   "trans": 0.8,
+   "band": false,
+   "card": {
+    "kind": "end",
+    "t0": 0.3,
+    "t1": 5,
+    "lines": [
+     {
+      "tag": "h2",
+      "key": "rel.end.h"
+     },
+     {
+      "tag": "p",
+      "key": "rel.end.p"
+     }
+    ]
+   }
+  }
+ ],
+ "chat": []
+}

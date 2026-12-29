@@ -5,7 +5,6 @@ use crate::util::{mkdtemp, TempDir};
 use millroom_py::{dumps_as, json::COMPACT, loads, sha256};
 use serde_json::Value;
 use std::fs;
-use std::os::unix::fs::DirBuilderExt;
 
 pub fn fingerprint(inputs: &[&[u8]]) -> String {
     let mut all = Vec::new();
@@ -30,7 +29,7 @@ impl App {
     /// Readers see only complete files. A full or read-only cache must not prevent replay.
     pub fn cache_write(&self, slot: &str, key: &str, value: &Value) {
         let folder = self.root.join("out/replay-cache");
-        let _ = fs::DirBuilder::new().recursive(true).mode(0o700).create(&folder);
+        let _ = crate::os::private_dir(&folder, true);
         let payload = dumps_as(value, COMPACT);
         let Ok(temp) = mkdtemp(&folder, "tmp").map(TempDir) else { return };
         let file = temp.0.join("snapshot");

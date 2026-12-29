@@ -9,11 +9,11 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": 
 // now() gives seconds: the time of the video, or real time.
 export async function startProxy(workshop, stage, now = () => Date.now() / 1000) {
   const upstream = new URL(workshop);
-  const machine = { connected: false, kept: null, run: null }; // run: { progress, clock, since }
+  const machine = { connected: false, kept: null, run: null, more: null }; // run: { progress, clock, since }, more: what only MASSO Link 3 tells
   const snapshot = () => {
     const file = machine.kept?.name ?? "", run = machine.run, clock = run ? Math.floor(run.clock + now() - run.since) % 256 : 0;
-    const status = { progress: run?.progress ?? 0, active: run ? 2 : 0, undecoded_byte7: 255, job_count: 1, prompt: 255, clock_s: clock, file, summary: "simulated" };
-    return { connected: machine.connected, host: "simulated", documented_host: "simulated", firmware: "simulated", serial: null, status: machine.connected ? status : null, quiet_s: machine.connected ? 0 : null, error: null, auto: false, capabilities: {}, notes: [] };
+    const status = { progress: run?.progress ?? 0, active: run ? 2 : 0, undecoded_byte7: 255, job_count: 1, prompt: machine.more?.waiting ? 0 : 255, clock_s: clock, file, summary: "simulated" };
+    return { connected: machine.connected, host: "simulated", documented_host: "simulated", firmware: "simulated", serial: null, status: machine.connected ? status : null, quiet_s: machine.connected ? 0 : null, error: null, auto: false, capabilities: {}, notes: [], ...(machine.more && { backend: "link3", machine: machine.more }) };
   };
   const answer = (route, data) => {
     if (route.startsWith("/program/")) return machine.kept && { job: machine.kept.job, source: machine.kept.content };

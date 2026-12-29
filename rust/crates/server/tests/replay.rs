@@ -143,7 +143,7 @@ fn answers_like_the_python_server() {
         project.write(name, text.as_str().unwrap());
     }
     // Pages are not in the recording. One is needed for the steps that ask for a page with a wrong host.
-    project.write("web/index.html", "<!doctype html>");
+    project.write("web/next/index.html", "<!doctype html>");
     let port = project.serve();
     let own = project.0.to_string_lossy().into_owned();
     let mut bad = Vec::new();
@@ -195,7 +195,7 @@ fn answers_like_the_python_server() {
 fn serves_the_svelte_app_below_next() {
     let project = Project::new("next");
     project.write("machine.json", "{}");
-    project.write("web/index.html", "old");
+    project.write("web/index.html", "not served");
     project.write("web/next/index.html", "new");
     project.write("web/next/assets/index-a1b2c3.js", "export {}");
     project.write("web/next/assets/three-a1.wasm", "w");
@@ -207,9 +207,9 @@ fn serves_the_svelte_app_below_next() {
     let port = project.serve();
     let get = |path: &str| ask(port, "GET", path, &[], None);
     let kind = |a: &Answer| a.headers.iter().find(|(k, _)| k == "content-type").unwrap().1.clone();
-    assert_eq!((get("/").body, get("/old").body), (b"new".to_vec(), b"old".to_vec()));
+    assert_eq!((get("/").body, get("/old").status), (b"new".to_vec(), 400));
     std::fs::rename(project.0.join("web/next/index.html"), project.0.join("web/next/index.bak")).unwrap();
-    assert_eq!(get("/").body, b"old", "without a build the old app is the start page");
+    assert_eq!(get("/").status, 404, "without a build the page says how to make one");
     std::fs::rename(project.0.join("web/next/index.bak"), project.0.join("web/next/index.html")).unwrap();
     assert_eq!(get("/guide").headers.iter().find(|(k, _)| k == "location").unwrap().1, "/#guide");
     let page = get("/next/");
@@ -232,12 +232,12 @@ fn serves_the_svelte_app_below_next() {
 fn accepts_the_public_name_with_its_https_origin_only() {
     let project = Project::new("public");
     project.write("machine.json", "{}");
-    project.write("web/index.html", "old");
+    project.write("web/next/index.html", "page");
     let port = project.serve();
     let status = |host: &str, origin: Option<&str>| {
         let mut headers = vec![("Host".to_string(), host.to_string())];
         headers.extend(origin.map(|o| ("Origin".to_string(), o.to_string())));
-        ask(port, "GET", "/old", &headers, None).status
+        ask(port, "GET", "/", &headers, None).status
     };
     assert_eq!(status("mill.example.com", None), 200);
     assert_eq!(status("mill.example.com", Some("https://mill.example.com")), 200);
@@ -252,7 +252,7 @@ fn accepts_the_public_name_with_its_https_origin_only() {
 fn remote_mcp_answers_only_with_the_token() {
     let project = Project::new("mcp");
     project.write("machine.json", "{}");
-    project.write("web/index.html", "old");
+    project.write("web/next/index.html", "page");
     let port = project.serve();
     let send = |method: &str, auth: Option<&str>, body: Option<Value>| {
         let mut headers = vec![("Host".to_string(), "mill.example.com".to_string())];

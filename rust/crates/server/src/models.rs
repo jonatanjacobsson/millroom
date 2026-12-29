@@ -7,7 +7,6 @@ use crate::archive::index;
 use crate::util::{mkdirs, read_json, read_text, write};
 use millroom_py::{clip, dumps, get_true, os_error, str, strip, time::now, truthy, value, Res};
 use serde_json::{json, Value};
-use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -17,10 +16,8 @@ fn loop_name(v: Option<&Value>) -> Res<String> {
     if name.is_empty() { value("A loop id is letters and digits") } else { Ok(name) }
 }
 
-fn alive(pid: i32) -> bool {
-    pid > 0
-        && std::fs::read(format!("/proc/{pid}/cmdline"))
-            .is_ok_and(|raw| String::from_utf8_lossy(&raw).contains("model_loop"))
+fn alive(pid: u32) -> bool {
+    pid > 1 && crate::os::runs_with(pid, "model_loop")
 }
 
 impl App {
@@ -71,14 +68,7 @@ impl App {
         let out = opened.map_err(|e| os_error(&e, &log))?;
         let err = out.try_clone().map_err(|e| os_error(&e, &log))?;
         command.current_dir(&self.root).stdin(Stdio::null()).stdout(out).stderr(err);
-        // SAFETY: only async-signal-safe calls between fork and exec.
-        unsafe {
-            command.pre_exec(|| {
-                libc::setsid();
-                libc::nice(10);
-                Ok(())
-            })
-        };
+        crate::os::background(&mut command, 10);
         let mut child = command.spawn().map_err(|e| os_error(&e, &program))?;
         write(&folder.join("run.pid"), child.id().to_string())?;
         std::thread::spawn(move || child.wait());

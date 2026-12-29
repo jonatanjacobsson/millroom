@@ -2,7 +2,7 @@
   "controller": "G3-Touch-12345",
   "type": "Mill",
   "dashboard_level": "Advanced",
-  "firmware": "5-Axis v5.09",
+  "firmware": "5-Axis v6.00.04B",
   "lua_enabled": null,
   "setup_source": null,
   "g54_tool_center_bounds_mm": null,

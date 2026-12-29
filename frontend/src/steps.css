@@ -1,4 +1,4 @@
-/* The step guide (web/steps.mjs) builds its own markup. Taken from web/panel.css, which goes with the old app. */
+/* The step guide (web/steps.mjs) builds its own markup. */
 #steps { scroll-margin-top: 8px; margin: 6px 0 18px; }
 #steps svg { display: block; width: 100%; height: auto; }
 #steps button { min-height: 48px; font-size: 16px; }

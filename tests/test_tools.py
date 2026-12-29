@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from tests.core import NEEDS_LUA, ROOT, call_tool, folder, program_from, read, review, run
+from tests.core import NEEDS_LUA, ROOT, call_tool, folder, program_from, project, read, review, run
 
 
 class Checks(unittest.TestCase):
@@ -89,7 +89,10 @@ class Checks(unittest.TestCase):
         self.assertEqual([(f["line"], f["kind"]) for f in old["findings"]], [(2, "not_in_api"), (2, "moves")])
         self.assertEqual([(f["line"], f["kind"]) for f in new["findings"]], [(1, "renamed"), (2, "moves")])
         self.assertIn("M.job.get_counter", new["findings"][0]["text"])
-        installed = call_tool("lua_check", {"source": source})  # 5.09 runs no scripts at all
+        now = call_tool("lua_check", {"source": source})
+        self.assertEqual((now["api"], now["controller_api"]), ("2.0", "2.0"))
+        before = project({**read("machine.json"), "firmware": "5-Axis v5.09"})
+        installed = call_tool("lua_check", {"source": source}, root=before)  # 5.09 runs no scripts at all
         self.assertEqual((installed["api"], installed["controller_api"]), ("1.0", None))
         self.assertIn("runs no scripts", installed["controller_note"])
         with self.assertRaises(ValueError):

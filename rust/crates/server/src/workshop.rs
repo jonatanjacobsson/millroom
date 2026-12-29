@@ -121,32 +121,37 @@ pub fn check_size(source: &str) -> Res<()> {
 
 /// The measured setup of the router and Z axis, for the stickout and stock of one job.
 struct Setup {
-    plate_height: f64,
-    plate_z: f64,
-    area: [f64; 4],
+    plate: Option<ZPlate>,
     /// (name, radius, from, to) above the tip.
     router: [(&'static str, f64, f64, f64); 2],
-    top: f64,
-    travel: f64,
+    /// Highest place of the tip, and how far Z goes down from there.
+    reach: Option<(f64, f64)>,
+}
+
+struct ZPlate {
+    height: f64,
+    z: f64,
+    area: [f64; 4],
 }
 
 impl Setup {
     fn new(geo: &Value, stickout: f64, table: f64) -> Res<Setup> {
-        let (plate, reach, body) = (item(geo, "plate")?, item(geo, "z")?, item(geo, "body")?);
-        let plate_height = num(plate, "height")?;
-        let half = num(plate, "width_x")? / 2.0;
-        let front = num(plate, "front_from_cutter_centre")?;
+        let body = item(geo, "body")?;
         let low = stickout + num(body, "start_above_nut")?;
+        let plate = geo.get("plate").map(|p| -> Res<ZPlate> {
+            let (height, half, front) = (num(p, "height")?, num(p, "width_x")? / 2.0, num(p, "front_from_cutter_centre")?);
+            Ok(ZPlate { height, z: table + height, area: [-half, front, half, front + num(p, "depth_y")?] })
+        });
+        let reach = geo.get("z").map(|z| -> Res<(f64, f64)> {
+            Ok((table + num(z, "nut_to_table_at_top")? - stickout, num(z, "travel")?))
+        });
         Ok(Setup {
-            plate_height,
-            plate_z: table + plate_height,
-            area: [-half, front, half, front + num(plate, "depth_y")?],
+            plate: plate.transpose()?,
             router: [
                 ("Collet nut", num(item(geo, "nut")?, "diameter")? / 2.0, stickout, low),
                 ("Router body", num(body, "diameter")? / 2.0, low, 1e7),
             ],
-            top: table + num(reach, "nut_to_table_at_top")? - stickout,
-            travel: num(reach, "travel")?,
+            reach: reach.transpose()?,
         })
     }
 }
@@ -231,7 +236,7 @@ pub fn turns_bar(stock: &[f64; 6], source: &str) -> bool {
 impl App {
     /// Measured router and Z assembly, shifted when the job states another plate height.
     pub fn setup_geometry(&self, job: &Value) -> Res<Option<Value>> {
-        let Ok(mut geo) = read_json(&self.root.join("web/setup-geometry.json")) else {
+        let Some(mut geo) = millroom_model::machine::geometry(&self.root)? else {
             return Ok(None);
         };
         if let Some(raw) = get(job, "plate_height_mm") {
@@ -239,6 +244,9 @@ impl App {
                 Some(h) if 0.0 < h.f() && h.f() < 300.0 => h,
                 _ => return value("plate_height_mm must be the plate's height above the table in mm"),
             };
+            if geo.get("plate").is_none() && geo.get("z").is_none() {
+                return Ok(Some(geo));
+            }
             let bad = || PyError::new(Kind::Type, "setup-geometry.json has no numbers for the plate and Z");
             let was = number(&geo["plate"]["height"]).ok_or_else(bad)?;
             let reach = number(&geo["z"]["nut_to_table_at_top"]).ok_or_else(bad)?;
@@ -420,25 +428,22 @@ impl App {
                                 }
                             }
                         }
-                        for (name, b) in solid.iter().filter(|(_, b)| b[5] >= s.plate_z) {
-                            if over_box(start, end, &s.area, b) {
-                                flag(format!(
-                                    "Z plate reaches {name} · it stays {} mm above the table",
-                                    g(s.plate_height)
-                                ));
+                        if let Some(p) = &s.plate {
+                            for (name, b) in solid.iter().filter(|(_, b)| b[5] >= p.z) {
+                                if over_box(start, end, &p.area, b) {
+                                    flag(format!("Z plate reaches {name} · it stays {} mm above the table", g(p.height)));
+                                }
                             }
                         }
-                        if start[2].max(end[2]) > s.top + 1e-6 {
-                            flag(format!(
-                                "Tip above the top of Z travel · highest is Z{} with this stickout",
-                                g(s.top)
-                            ));
-                        }
-                        if end[2] < s.top - s.travel - 1e-6 {
-                            flag(format!(
-                                "Tip below the reach of Z travel · lowest is Z{} with this stickout",
-                                g(s.top - s.travel)
-                            ));
+                        if let Some((top, travel)) = s.reach {
+                            if start[2].max(end[2]) > top + 1e-6 {
+                                let high = g(top);
+                                flag(format!("Tip above the top of Z travel · highest is Z{high} with this stickout"));
+                            }
+                            if end[2] < top - travel - 1e-6 {
+                                let low = g(top - travel);
+                                flag(format!("Tip below the reach of Z travel · lowest is Z{low} with this stickout"));
+                            }
                         }
                     }
                     for (i, b) in boxes.iter().enumerate() {
@@ -567,13 +572,17 @@ impl App {
                           measure the height of the axis, and that the bar runs true, before the first cut"
                 .into(),
             _ if turned => "The height of the rotary unit is from drawings and listings, not measured".into(),
-            Some(s) => format!(
+            Some(Setup { plate: Some(p), reach: Some(_), .. }) => format!(
                 "Router, Z plate and Z reach use measured setup sizes, plate {} mm above the table. \
                  Stock is taken to lie directly on the table. The dust boot is set by the operator and not checked",
-                g(s.plate_height)
+                g(p.height)
             )
             .into(),
-            None => "Router, Z plate and Z reach not checked · setup-geometry.json missing".into(),
+            Some(_) => "The router is checked with the sizes in Your machine. Z plate, Z reach and dust boot are not checked: \
+                        their sizes are not known. Stock is taken to lie directly on the table"
+                .into(),
+            None => "Router, Z plate and Z reach not checked · their sizes are not known. Choose your router in Your machine"
+                .into(),
         });
         if let Some(a) = allowance.filter(|a| *a != 0.0) {
             limits.push(

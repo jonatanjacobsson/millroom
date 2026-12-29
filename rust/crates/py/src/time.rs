@@ -19,7 +19,10 @@ pub fn local() -> Local {
     // SAFETY: tm is plain data and localtime_r fills it.
     let tm = unsafe {
         let mut tm: libc::tm = std::mem::zeroed();
+        #[cfg(unix)]
         libc::localtime_r(&t, &mut tm);
+        #[cfg(windows)]
+        libc::localtime_s(&mut tm, &t);
         tm
     };
     Local {

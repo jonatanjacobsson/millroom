@@ -3,12 +3,12 @@
 It is no proof of how the real program behaves: research/masso/v6-support.md lists what is unknown.
 """
 import base64
+import copy
 import json
 import secrets
 import struct
 import threading
 import time
-import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -28,11 +28,13 @@ TOOLS = [
 ]
 
 
-def png(width=4, height=3):
-    def part(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    rows = b"".join(b"\x00" + bytes([200, 80, 0]) * width for _ in range(height))
-    return b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + part(b"IDAT", zlib.compress(rows)) + part(b"IEND", b"")
+def as_sent(value):
+    """The machine keeps sizes as 32-bit numbers: 34.9 comes back as 34.900001525878906."""
+    return struct.unpack("f", struct.pack("f", value))[0] if isinstance(value, float) else value
+
+
+# Drawn by the_picture_of_the_simulator in rust/crates/masso/src/link3/screen.rs: F2 with line 122 marked.
+SCREEN = Path(__file__).parent / "fixtures/masso-screen.png"
 
 
 class FakeLink3:
@@ -55,6 +57,13 @@ class FakeLink3:
         }
         self.machines = [self.machine]
         self.codes = {ID: CODE}
+        self.tools = copy.deepcopy(TOOLS)  # what the machine has
+        self.staged = {}  # number -> row that waits in MASSO Link
+        self.revision = 2864381954
+        self.reads = 0  # the seconds of readAt
+        self.sends = []
+        self.send_code = 0  # how the next send ends, by the vendor's code
+        self.mangle = None  # changes a row while the machine saves it
 
     # ------------------------------------------------ the engine
     def start(self):
@@ -150,6 +159,8 @@ class FakeLink3:
             right = body["pin"] == CODE
             self.machines.append({**self.machine, **made, "connection": "connected" if right else "pin_required", "pinWaitSec": 0 if right else 30})
             return web.answer(201, made)
+        if parts[:2] == ["tools", "send"]:
+            return self.tools_sent(web, method, parts[2:], body)
         if parts[0] == "transfers":
             return self.transfer(web, method, parts[1])
         machine = next((m for m in self.machines if len(parts) > 1 and m["id"] == parts[1]), None)
@@ -164,14 +175,72 @@ class FakeLink3:
             short = ("id", "name", "ip", "connection", "state", "busy", "lastSeen", "pinWaitSec", "holderIp")
             return web.answer(200, machine if machine["connection"] == "connected" else {k: machine[k] for k in short if k in machine})
         if what == "tools":
-            return web.answer(200, {"machine": ID, "count": 118, "readAt": "2026-11-23T05:02:30Z", "live": True, "extended": True, "toolWrite": True,
-                                    "units": "mm", "revision": 2864381954, "writable": 100, "changes": 0, "tools": TOOLS})
+            return web.answer(200, self.table())
+        if what.startswith("tools/"):
+            return self.tools_changed(web, method, parts[3], body)
         if what == "screen":
-            return web.answer(200, {"machine": ID, "width": 4, "height": 3, "frameId": 1969294865, "at": "2026-11-27T13:58:17", "ms": 890,
-                                    "cursor": {"x": 1, "y": 1, "shown": True, "style": "orange"}, "png": base64.b64encode(png()).decode()})
+            return web.answer(200, {"machine": ID, "width": 768, "height": 1024, "frameId": 1969294865, "at": "2026-11-27T13:58:17", "ms": 890,
+                                    "cursor": {"x": 1, "y": 1, "shown": True, "style": "orange"}, "png": base64.b64encode(SCREEN.read_bytes()).decode()})
+        if what == "wifi":
+            return web.answer(200, {"machine": ID, "rssi": -77, "percent": 46, "quality": "weak", "channel": 6, "ageSec": 0})
+        if what == "maintenance":
+            return web.answer(200, {"machine": ID, "spindleHours": 12.5, "lubricationHours": 30, "lubricationRemindHours": 50, "lubricationDue": False, "ageSec": 0})
         if what in ("files", "files/check") and method == "POST":
             return self.file_asked(web, machine, Path(body["path"]), what, body)
         return web.no(404, "not_found", "No such path")
+
+    def table(self):
+        rows = {t["tool"]: t for t in self.tools} | self.staged
+        return {"machine": ID, "count": 118, "readAt": f"2026-11-23T05:02:{30 + self.reads}Z", "live": True, "extended": True, "toolWrite": True,
+                "units": "mm", "revision": self.revision, "writable": 100, "changes": len(self.staged), "tools": [rows[n] for n in sorted(rows)]}
+
+    def tools_changed(self, web, method, what, body):
+        if (method, what) == ("POST", "read"):
+            self.reads += 1
+            self.staged.clear()
+            return web.answer(202, {"reading": True})
+        if (method, what) == ("DELETE", "changes"):
+            undone = len(self.staged)
+            self.staged.clear()
+            return web.answer(200, {"undone": undone})
+        if method != "PATCH" or not what.isdigit() or not 1 <= int(what) <= 118:
+            return web.no(422, "invalid_tool", "No such tool")
+        number = int(what)
+        if number > 100:
+            return web.no(422, "tool_read_only", "Set on the controller: F1 > Multi-head")
+        row = next((t for t in self.tools if t["tool"] == number), {"tool": number, "name": "", "inSpindle": False, "head": None, "readOnly": False})
+        row = copy.deepcopy(self.staged.get(number, row))
+        if body.get("clear"):
+            row = {"tool": number, "name": "", "type": None, "diameter": 0, "zOffset": 0, "inSpindle": row["inSpindle"], "head": None, "readOnly": False}
+        for key, value in body.items():
+            if isinstance(value, dict):
+                row[key] = {**row.get(key, {}), **value}
+                if key == "offsets" and "z" in value:
+                    row["zOffset"] = value["z"]
+            elif key != "clear":
+                row[key] = value
+        self.staged[number] = {**row, "changed": True}
+        return web.answer(200, self.staged[number])
+
+    def tools_sent(self, web, method, rest, body):
+        if method == "POST":
+            if not self.staged:
+                return web.no(409, "nothing_to_send", "No changes")
+            made = {"id": len(self.sends) + 1, "batch": len(self.sends) + 1, "machine": body["machines"][0], "from": body["from"], "scope": body["scope"],
+                    "tools": len(self.staged), "state": "running", "code": None, "message": ""}
+            self.sends.append(made)
+            return web.answer(202, {"batch": made["batch"], "sends": [dict(made)]})
+        send = self.sends[int(rest[0]) - 1]
+        if send["state"] == "running" and self.send_code == 0:
+            for number, row in self.staged.items():
+                row = {k: as_sent(v) for k, v in row.items() if k != "resetLife"} | {"changed": False} | ({"lifeUsed": 0} if row.get("resetLife") else {})
+                self.tools = [t for t in self.tools if t["tool"] != number] + ([(self.mangle or dict)(row)] if row["name"] else [])
+            self.staged.clear()
+            self.revision += 1
+            send.update(state="done", code=0, message="Updated")
+        elif send["state"] == "running":
+            send.update(state="failed", code=self.send_code, message="made up")
+        return web.answer(200, {"batch": send["batch"], "sends": [send]})
 
     def file_asked(self, web, machine, file, what, body):
         if not file.is_absolute() or not file.is_file():
@@ -179,11 +248,14 @@ class FakeLink3:
         if file.suffix.lower() not in TYPES:
             return web.no(422, "file_type_not_allowed")
         if what == "files/check":
-            names = {t["tool"]: t["name"] for t in TOOLS}
+            names = {t["tool"]: t["name"] for t in self.tools}
+
+            def missing(n):  # the real one does not know the heads of F1, seen 2026-12-28
+                return n not in names or n > 100
             words = [w for line in file.read_text().splitlines() for w in line.split("(")[0].split()]
             used = sorted({int(w[1:]) for w in words if w[:1] == "T" and w[1:].isdigit()})
-            rows = [{"number": n, "name": names.get(n), "missing": n not in names} for n in used]
-            return web.answer(200, {"file": file.name, "toolTableRead": True, "tools": rows, "missing": [n for n in used if n not in names]})
+            rows = [{"number": n, "name": names.get(n), "missing": missing(n)} for n in used]
+            return web.answer(200, {"file": file.name, "toolTableRead": True, "tools": rows, "missing": [n for n in used if missing(n)]})
         if body.get("ifBusy") == "fail" and machine["busy"] != "none":
             return web.no(409, "machine_busy", "My Mill is sending or syncing")
         data = file.read_bytes()

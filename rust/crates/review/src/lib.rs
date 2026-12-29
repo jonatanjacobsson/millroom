@@ -19,7 +19,9 @@ use out::Json;
 use pose::Pose;
 use serde_json::{Map, Value};
 use std::io::Write;
-use std::path::{Component, Path, PathBuf};
+#[cfg(not(windows))]
+use std::path::Component;
+use std::path::{Path, PathBuf};
 use tracer::{posix_name, Tracer};
 
 const LIMITATIONS: [&str; 7] = [
@@ -43,7 +45,20 @@ fn truthy(v: &Value) -> bool {
     }
 }
 
+/// The full path with links followed as far as it exists. Windows knows its drives and its kinds of links best.
+#[cfg(windows)]
+fn resolve(path: &Path) -> Result<PathBuf, String> {
+    let full = std::path::absolute(path).map_err(|e| e.to_string())?;
+    let known = full.ancestors().find_map(|at| at.canonicalize().ok().map(|real| (at, real)));
+    Ok(match known {
+        Some((at, real)) if at == full => real,
+        Some((at, real)) => real.join(full.strip_prefix(at).unwrap_or(&full)),
+        None => full,
+    })
+}
+
 /// Python `Path.resolve()` without requiring the path to exist.
+#[cfg(not(windows))]
 fn resolve(path: &Path) -> Result<PathBuf, String> {
     let mut pending: Vec<std::ffi::OsString> = Vec::new();
     let mut result = PathBuf::from("/");
@@ -1151,6 +1166,22 @@ mod tests {
         // G54.1 is another frame: a place outside the G54 bounds is not reported against them.
         let far = |code: &str| said(&format!("{code}\nG0 X99999"), "6.00.04b").0;
         assert!(far("G54") != far("G54.1 P2") && far("G55").replace("G55", "G54.1 P2") == far("G54.1 P2"));
+    }
+
+    #[test]
+    fn a_on_v6_is_in_mm_and_within_its_travel() {
+        let said = |firmware: &str, body: &str| {
+            let mut p = profile();
+            p["firmware"] = firmware.into();
+            errors(&run(&format!("G90 G17 G54\n{body}"), p, false)).join(" | ")
+        };
+        let v6 = "5-Axis v6.00.04B";
+        let far = said(v6, "G21\nG0 A36000\nG0 A-36000.5\nG0 A40000\n");
+        assert!(far.contains("L4 A -36000.5 is outside") && far.matches("is outside").count() == 1, "{far}");
+        assert_eq!(said(v6, "G20\nG0 X1\nG0 A10\nG0 A20\n").matches("L4 A in an inch program").count(), 1);
+        assert!(!said(v6, "G20\nG0 X1\n").contains("inch program"));
+        let old = said("5-Axis v5.09", "G20\nG0 A40000\n");
+        assert!(!old.contains("outside") && !old.contains("inch program"), "{old}");
     }
 
     #[test]

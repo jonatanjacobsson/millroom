@@ -26,3 +26,7 @@ out/agent.json
 # Svelte app: dependencies and the build in web/next (npm run build).
 /frontend/node_modules/
 /web/next/
+# The router mesh, made from a CAD model whose licence is for own use only (models/README.md).
+/web/router.bin
+# The machine of whoever runs this copy, written by the start guide.
+/my-machine.json

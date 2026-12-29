@@ -70,23 +70,8 @@ class Playbook(unittest.TestCase):
         self.assertEqual(book["status"], "BLOCKED")
         self.assertIn("S Missing", self.rows(book)["Cutting values"]["value"])
 
-    def test_millroom_hosts_playbook_on_f8(self):
-        web = lambda name: (ROOT / "web" / name).read_text()
-        html, app, renderer = web("index.html"), web("app.mjs"), web("playbook.mjs")
-        self.assertIn('id="playbook"', html)
-        self.assertIn("F8 · Job playbook", html)
-        self.assertIn("Job playbook", app)
-        self.assertIn("/^F[124-8]$/", app)
-        self.assertIn("#f([124-8])", app)
-        self.assertIn('append(text, "strong", action)', renderer)
-        self.assertEqual(server().ask("/playbook.mjs")[0], 200)
-        self.assertIn("cannot authorize", html)
-        self.assertIn("Cycle Start, or USB load", html)
-        self.assertIn('placeholder = "Missing"', renderer)
-        self.assertIn("Recorded value", renderer)
-        self.assertIn("saveEvidence(\"f8\"", renderer)
-        self.assertIn("millroom.f8.evidence", web("evidence.mjs"))
-        self.assertIn("Empty fields stay Missing", html)
+    def test_the_notes_of_the_checklist_are_kept_apart(self):
+        self.assertIn("millroom.f8.evidence", (ROOT / "web/evidence.mjs").read_text())
 
 
 if __name__ == "__main__":

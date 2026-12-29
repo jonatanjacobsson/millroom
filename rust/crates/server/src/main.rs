@@ -1,9 +1,12 @@
 //! `millroom`: the server, the MCP server, the hooks and the command line tools in one binary.
+// The app that one double-clicks opens no console window. In a terminal it still writes there (os::join_console).
+#![cfg_attr(all(windows, feature = "bundle"), windows_subsystem = "windows")]
 use millroom_py::{dumps_as, json, loads, repr, str, value, Res};
 use millroom_server::app::{find_root, App};
 use millroom_server::http::{RemoteMcp, Server};
+use millroom_server::os::on_stop;
 use millroom_server::util::{mkdirs, read, read_json, write};
-use millroom_server::{cad, job_hook, lua, mcp, model_loop};
+use millroom_server::{bundle, cad, client, job_hook, lua, mcp, model_loop};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -13,6 +16,7 @@ use std::sync::Arc;
 const USAGE: &str = "\
 millroom [--root FOLDER] COMMAND
 
+  start [--no-window]                                             the app in its own window, for this computer only
   serve [--port 8765] [--bind 127.0.0.1] [--allow-host NAME]...   the page and its API
   mcp [--list | --call NAME [JSON | @FILE]]                       MCP server on stdin and stdout
   review                                                          job JSON on stdin, reviewed job on stdout
@@ -33,6 +37,7 @@ millroom [--root FOLDER] COMMAND
   make test_plate|track_fit|beyblade|diplomat_job|diplomat_slit|diplomat_split|diplomat_plan --out FOLDER [option]...
                                                                   the programs of one of the workshop's own jobs
   core review|stock|rotary|carve|clearance|validate               one request on stdin (also without `core`)
+  pack SOURCE_FOLDER OUT_FILE [WINDOW_FOLDER]                     the app's files, to build into one program
   version
 
 Nothing here authorizes machining.";
@@ -84,54 +89,6 @@ fn exit(report: &Value) -> ExitCode {
     ExitCode::from(if job_hook::blocked(report) { 2 } else { 0 })
 }
 
-/// Runs `end` and leaves when the process is asked to stop. Call before any other thread starts.
-fn on_stop(end: impl FnOnce() + Send + 'static) {
-    // SAFETY: the set is plain data filled by sigemptyset; the mask is inherited by later threads, so only the
-    // waiting thread sees the signals. std resets the mask of child processes.
-    let set = unsafe {
-        let mut set: libc::sigset_t = std::mem::zeroed();
-        libc::sigemptyset(&mut set);
-        libc::sigaddset(&mut set, libc::SIGTERM);
-        libc::sigaddset(&mut set, libc::SIGINT);
-        libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());
-        set
-    };
-    std::thread::spawn(move || {
-        let mut signal = 0;
-        // SAFETY: waits for one of the blocked signals.
-        unsafe { libc::sigwait(&set, &mut signal) };
-        end();
-        std::process::exit(0);
-    });
-}
-
-/// The access code from the terminal without showing it, or from a pipe. It is not an argument: those are visible to
-/// every user of the computer and stay in the history of the shell.
-fn access_code() -> Res<String> {
-    // SAFETY: plain calls on the standard input, with a structure that tcgetattr fills before it is used.
-    let hidden = unsafe {
-        let mut old: libc::termios = std::mem::zeroed();
-        (libc::tcgetattr(0, &mut old) == 0).then(|| {
-            let mut quiet = old;
-            quiet.c_lflag &= !libc::ECHO;
-            libc::tcsetattr(0, libc::TCSAFLUSH, &quiet);
-            old
-        })
-    };
-    if hidden.is_some() {
-        eprint!("Access code from F1 > Network on the machine (not shown): ");
-    }
-    let mut line = String::new();
-    let got = std::io::stdin().read_line(&mut line);
-    if let Some(old) = hidden {
-        // SAFETY: as above; puts back what was there.
-        unsafe { libc::tcsetattr(0, libc::TCSAFLUSH, &old) };
-        eprintln!();
-    }
-    got.map_err(|e| e.to_string())?;
-    Ok(line.trim_end_matches(['\r', '\n']).to_string())
-}
-
 /// MASSO Link's own command line cannot add a machine, and a server has no window to do it in.
 fn link3(mut args: Args) -> Res<ExitCode> {
     if args.next().as_deref() != Some("add") {
@@ -142,7 +99,9 @@ fn link3(mut args: Args) -> Res<ExitCode> {
     args.end()?;
     let api = std::env::var("MILLROOM_LINK3_API").ok().filter(|p| !p.is_empty());
     let api = api.ok_or("Set MILLROOM_LINK3_API to the full path of MASSO Link's api.json")?;
-    let made = millroom_masso::link3::add_machine(api.into(), ip, name.as_deref(), &access_code()?)?;
+    let code = millroom_server::os::hidden_line("Access code from F1 > Network on the machine (not shown): ")
+        .map_err(|e| e.to_string())?;
+    let made = millroom_masso::link3::add_machine(api.into(), ip, name.as_deref(), &code)?;
     print(&dumps_as(&made, json::INDENT));
     Ok(ExitCode::from(u8::from(made["connection"] != "connected")))
 }
@@ -182,6 +141,9 @@ fn serve(root: PathBuf, mut args: Args) -> Res<ExitCode> {
         allowed.push(format!("{bind}:{port}"));
     }
     allowed.extend(names.into_iter().map(|n| if n.contains(':') { n } else { format!("{n}:{port}") }));
+    if millroom_model::machine::is_installed(&app.root) && matches!(bind.as_str(), "127.0.0.1" | "localhost" | "0.0.0.0") {
+        app.say_where(&format!("http://127.0.0.1:{port}"))?;
+    }
     eprintln!("millroom · http://{bind}:{port}/ · {}", app.root.display());
     let set = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
     let public = set("MILLROOM_PUBLIC_HOST");
@@ -195,6 +157,65 @@ fn serve(root: PathBuf, mut args: Args) -> Res<ExitCode> {
     };
     Arc::new(Server { app, allowed, public, mcp }).run(listener);
     Ok(ExitCode::SUCCESS)
+}
+
+const FIRST_PORT: u16 = 8765;
+
+/// The app for someone who double-clicks the program: a server for this computer only and a window that shows it.
+fn start(root: PathBuf, mut args: Args) -> Res<ExitCode> {
+    let show = !args.rest.iter().any(|a| a == "--no-window");
+    args.rest.retain(|a| a != "--no-window");
+    args.end()?;
+    for port in FIRST_PORT..FIRST_PORT + 10 {
+        let url = format!("http://127.0.0.1:{port}/");
+        let listener = match std::net::TcpListener::bind(("127.0.0.1", port)) {
+            Ok(listener) => listener,
+            // Started twice: show the one that runs. Another program, or another folder, leaves the next port.
+            Err(_) if already_open(port, &root) => {
+                println!("Millroom is running already at {url}");
+                if show && ask(port, "front", Some("{}"))["shown"] != true {
+                    millroom_server::os::open_browser(&url);
+                }
+                return Ok(ExitCode::SUCCESS);
+            }
+            Err(_) => continue,
+        };
+        mkdirs(&root.join("out"))?;
+        let root_installed = millroom_model::machine::is_installed(&root);
+        let app = Arc::new(App::new(root, false));
+        let own = app.clone();
+        on_stop(move || own.validate.stop());
+        if root_installed {
+            app.on_this_computer.store(true, std::sync::atomic::Ordering::Relaxed);
+            app.say_where(url.trim_end_matches('/'))?;
+        }
+        println!("Millroom {} is open at {url}", env!("CARGO_PKG_VERSION"));
+        println!("Your work is kept in {}", app.root.display());
+        println!("Millroom cannot start, stop or move the machine.");
+        let allowed = vec![format!("127.0.0.1:{port}"), format!("localhost:{port}")];
+        let server = Arc::new(Server { app: app.clone(), allowed, public: None, mcp: None });
+        if !show {
+            server.run(listener);
+            return Ok(ExitCode::SUCCESS);
+        }
+        std::thread::spawn(move || server.run(listener));
+        millroom_server::window::show(&app, &url);
+        app.validate.stop();
+        return Ok(ExitCode::SUCCESS);
+    }
+    value(format!("Ports {FIRST_PORT} to {} are all taken by other programs", FIRST_PORT + 9))
+}
+
+/// An answer of the Millroom that may run on this port, or null.
+fn ask(port: u16, route: &str, body: Option<&str>) -> Value {
+    let Some(url) = client::parse(&format!("http://127.0.0.1:{port}/api/{route}"), "http") else { return Value::Null };
+    let answer = client::request(&url, body, std::time::Duration::from_secs(2), "1.1");
+    answer.ok().and_then(|(_, raw)| loads(&raw).ok()).unwrap_or(Value::Null)
+}
+
+fn already_open(port: u16, root: &Path) -> bool {
+    let said = ask(port, "machine", None);
+    said["app"] == "millroom" && said["root"].as_str() == Some(&root.to_string_lossy())
 }
 
 fn mcp_command(root: PathBuf, mut args: Args) -> Res<ExitCode> {
@@ -362,7 +383,7 @@ fn core(command: &str) -> ExitCode {
 fn run() -> Res<ExitCode> {
     let mut args = Args { rest: std::env::args().skip(1).collect() };
     let given = if args.rest.first().is_some_and(|a| a.starts_with("--root")) { args.path("--root")? } else { None };
-    let command = args.next().unwrap_or_default();
+    let command = args.next().unwrap_or_else(|| if bundle::is_bundled() { "start".into() } else { String::new() });
     match command.as_str() {
         "" | "help" | "--help" | "-h" => {
             print(USAGE);
@@ -370,6 +391,13 @@ fn run() -> Res<ExitCode> {
         }
         "version" => {
             print(&millroom_server::version().to_string());
+            return Ok(ExitCode::SUCCESS);
+        }
+        "pack" => {
+            let (source, out, programs) = (args.next(), args.next(), args.next());
+            let (Some(source), Some(out)) = (source, out) else { return value("pack SOURCE_FOLDER OUT_FILE [WINDOW_FOLDER]") };
+            args.end()?;
+            write(Path::new(&out), bundle::pack(Path::new(&source), programs.as_deref().map(Path::new))?)?;
             return Ok(ExitCode::SUCCESS);
         }
         "review" if args.rest.is_empty() => {}
@@ -398,6 +426,7 @@ fn run() -> Res<ExitCode> {
     }
     let root = find_root(given)?;
     match command.as_str() {
+        "start" => return start(root, args),
         "serve" => return serve(root, args),
         "mcp" => return mcp_command(root, args),
         // `model_status` finds a running loop by the text model_loop in its command line.
@@ -467,8 +496,14 @@ fn run() -> Res<ExitCode> {
 }
 
 fn main() -> ExitCode {
+    millroom_server::os::join_console();
     run().unwrap_or_else(|e| {
-        eprintln!("millroom · {}", e.text());
+        let why = e.text();
+        if bundle::is_bundled() && std::env::args().len() == 1 {
+            millroom_server::os::alert(&why);
+        } else {
+            eprintln!("millroom · {why}");
+        }
         ExitCode::FAILURE
     })
 }

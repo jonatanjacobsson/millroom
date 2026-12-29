@@ -50,6 +50,15 @@ export function cutterChanges(job, source) {
   const at = active.flatMap((n, i) => (n && n !== active[i - 1] ? [{ n, tool: map[n] ?? null, line: i + 1 }] : []));
   return at.length ? at : cutterList(job, source);
 }
+// Each cutter of the program beside the machine's name for the same number. table: rows of /api/controller/tools.
+export function compareCutters(cutters, table) {
+  return cutters.filter((c) => c.n).map((c) => {
+    const row = table.find((t) => t.index === c.n && t.name), wide = row?.diameter > 0 ? row.diameter : null;
+    const warn = !row ? "Look up which cutter has this number before you start."
+      : wide && c.tool?.diameter > 0 && Math.abs(wide - c.tool.diameter) > 0.05 ? "The machine says " + wide + " mm wide, the program " + c.tool.diameter + " mm." : "";
+    return { ...c, there: row ? [row.name, wide && wide + " mm"].filter(Boolean).join(", ") : "", warn };
+  });
+}
 // Each cutter once, with the line where it is first fitted.
 export function cutterList(job, source) {
   const active = activeCutters(source), numbers = [...new Set(active)].filter(Boolean), map = usedCutters(job, source);
@@ -95,4 +104,17 @@ export function changesAt(changes, { time, state }) {
   const near = state === "operator" ? known.filter((c) => off(c) <= 90).sort((a, b) => off(a) - off(b))[0] ?? null : null;
   const after = near ? near.t : time;
   return { near, next: ["finished", "stopped"].includes(state) ? null : known.find((c) => c.t > after + 1) ?? null };
+}
+
+// The machine's own list, changed on the page. rows: from /api/controller/tools. edits: { "5": { name: "…" } }.
+export const TABLE_FIELDS = { name: "Name", diameter: "Diameter (mm)", type: "Type, in the words of the machine", flutes: "Number of cutting edges", notes: "Notes" };
+const NUMBERS = ["diameter", "flutes"];
+export const tableText = (row, key) => (row?.[key] == null || (NUMBERS.includes(key) && !row[key]) ? "" : String(row[key]));
+// Only what was changed is asked for. An emptied number means 0, which the machine shows as not set.
+export function tableWishes(rows, edits) {
+  return Object.entries(edits).flatMap(([n, form]) => {
+    const row = rows.find((r) => r.index === Number(n));
+    const changed = Object.entries(form).filter(([key, text]) => text.trim() !== tableText(row, key));
+    return changed.length ? [{ index: Number(n), ...Object.fromEntries(changed.map(([key, text]) => [key, NUMBERS.includes(key) ? Number(text.trim().replace(",", ".") || 0) : text.trim() || (key === "type" ? null : "")])) }] : [];
+  });
 }

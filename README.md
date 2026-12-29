@@ -29,15 +29,31 @@
 
 ## Get started
 
-**From the release**, on Linux x86-64. Nothing else is needed:
+**Download one file.** Take the one for your computer from [Releases](https://github.com/jonatanjacobsson/millroom/releases), unpack it and double-click **Millroom**. It opens in a window of its own and asks which machine you have. Nothing else is installed, and your work stays on your computer.
+
+| Computer | File | The first time |
+| --- | --- | --- |
+| Windows | `Millroom-0.1.0-windows.zip` | "Windows protected your PC": press **More info**, then **Run anyway** |
+| Mac, Intel and Apple | `Millroom-0.1.0-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
+| Linux x86-64 | `Millroom-0.1.0-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
+
+The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The Windows file has been tried with Wine and the Mac file on an Intel Mac with macOS 13, not yet on a Windows computer or an Apple processor.
+
+The same file is the server and the MCP server too: `millroom serve` and `millroom mcp`.
+
+**Or in Docker,** on a server or a computer that should have nothing installed:
 
 ```bash
-tar -xzf millroom-0.1.0-linux-x86_64.tar.gz && cd millroom-0.1.0
+curl -LO https://github.com/jonatanjacobsson/millroom/releases/download/v0.1.0/compose.yaml
 ```
 
 ```bash
-scripts/millroom serve
+docker compose up -d
 ```
+
+Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.0-docker-amd64.tar.gz`.
+
+**There is no login**, so the page is open to this computer only. `compose.yaml` says what to change to reach it from others. The container and a real controller have not been tried together: if it does not connect over UDP on Linux, use `network_mode: host`.
 
 **From the source.** You need Rust with the target `x86_64-unknown-linux-musl`, gcc, and Node.js 22 or newer with npm. Lua checks also need `luac` from Lua 5.4.
 
@@ -63,7 +79,7 @@ scripts/millroom serve
 
 Open <http://127.0.0.1:8765> and press **Try an example**. A server on 127.0.0.1 does not connect to a machine until you ask it to.
 
-**Your own machine.** `machine.json` describes the author's: an Onefinity Elite Journeyman (Gen 1) with a MASSO G3 Touch and a Makita router. Change it to yours, and set what you have not measured to `null`. `docs/axis-limits.json` and `web/setup-geometry.json` hold the author's travel and measured sizes, which the checks use, so change those too.
+**Your own machine.** The start guide, later under More, Your machine, asks for the machine, its working area, the router and the controller. What you do not know you leave out: it is then not checked, and the check says so. The height of the Z plate and the Z travel are not asked for yet. A server built from the source uses the author's measured machine, an Onefinity Elite Journeyman (Gen 1) with a MASSO G3 Touch and a Makita, until you save your own there.
 
 ## Connect to MASSO
 
@@ -84,7 +100,15 @@ Only one program can hold the connection, so close MASSO Link when you use the U
 
 ## Use it with an AI agent
 
-Millroom is an MCP server. Claude Code, Cursor and Codex find it through the configs in this project (`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`). Start `claude` in this folder and approve `millroom`. They show jobs in the app at `http://127.0.0.1:8765`; change `MILLROOM_URL` if yours is elsewhere. Then ask for a part with its sizes:
+Millroom is an MCP server, and the agent is where the parts are made. In the app, press **Make a part with Claude** and then **Add Millroom to Claude app**, Cursor or Codex. Quit that program completely and open it again. It adds one entry to the program's settings and keeps a copy of the file as it was.
+
+| How you run Millroom | What the agent starts |
+| --- | --- |
+| The app | Added with the button. For Claude Code the page has a line to paste in a terminal |
+| Docker | `docker exec -i millroom millroom mcp`, for example `claude mcp add --scope user millroom -- docker exec -i millroom millroom mcp` |
+| From the source | Found through `.mcp.json`, `.cursor/mcp.json` and `.codex/config.toml` in this folder. Start `claude` here and approve `millroom` |
+
+Keep Millroom open, then ask for a part with its sizes:
 
 > Make a plate 100 × 70 × 10 mm with a centered pocket 40 × 30 mm, 4 mm deep, and four Ø6 mm holes, 8 mm from the edges.
 
@@ -96,7 +120,7 @@ Millroom runs on your own computer, and needs no account and no cloud. The AI ag
 
 | Where you use Claude | What it needs |
 | --- | --- |
-| Claude Code on the same computer | Nothing more. It starts the MCP server itself |
+| The Claude app, Claude Code, Cursor or Codex on the same computer | Nothing more. They start the MCP server themselves |
 | Claude on the web or your phone | A **public HTTPS address** to `/mcp` on your Millroom, because it connects from Anthropic's servers |
 
 The public address is off until you set a secret token, and you provide the reverse proxy or tunnel. Let only `/mcp` through: the rest of Millroom has no login. The steps are in [Use it from Claude elsewhere](docs/workshop.md#use-it-from-claude-elsewhere).
@@ -129,7 +153,7 @@ Use a new output folder each time. Exit code 2 with a report means blocked, whic
 | --- | --- |
 | [`rust/`](rust/BACKEND.md) | One static program: the server, the MCP server, the checks and the command line |
 | `frontend/` | The app, in Svelte 5 |
-| `web/` | The 3D view (three.js) and modules shared with the older app, which is still at `/old` |
+| `web/` | The 3D view (three.js), the modules around it, and the pages for pictures and test parts |
 | `tests/` | Tests of the Rust program from the outside, and of the web modules |
 | [`demo/`](demo/README.md) | Makes the film and the pictures on this page |
 | `research/` | What is known about [Onefinity](research/onefinity/README.md), [MASSO](research/masso/README.md) and [CAM](research/cam/README.md), with sources |

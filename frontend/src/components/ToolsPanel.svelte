@@ -8,6 +8,8 @@
   import CutterDrawing from "./CutterDrawing.svelte";
   import CutterIcon from "./CutterIcon.svelte";
   import Field from "./Field.svelte";
+  import MachineTable from "./MachineTable.svelte";
+  import { machine } from "../lib/machine.svelte.js";
 
   let { show } = $props();
   const NAMES = {
@@ -199,6 +201,7 @@
     <p class="dim">The letters beside each size are the codes of ISO 13399, the standard that tool makers use in their catalogs. Sizes without letters have no code there that we could confirm.</p>
   {/if}
   {#if error}<p class="warn" role="alert">{error}</p>{/if}
+  {#if machine.link3 && !adding}<MachineTable />{/if}
 </div>
 
 <style>

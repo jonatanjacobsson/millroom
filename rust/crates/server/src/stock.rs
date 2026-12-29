@@ -8,7 +8,6 @@ use millroom_geom::Section;
 use millroom_py::{get, get_true, item, number, sha256, strip, truthy, value, Res};
 use serde_json::{json, Value};
 use std::f64::consts::TAU;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 /// Enough columns for the eye, not for measuring: two boards go to the browser, also to a phone.
@@ -120,9 +119,7 @@ fn whole(tool: &Value) -> Res<Value> {
 }
 
 fn which(name: &str) -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| {
-        p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-    })
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))).find(|p| crate::os::is_program(p))
 }
 
 pub fn find_program(names: &[&str]) -> Option<PathBuf> {

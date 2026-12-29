@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeCutters, changesAt, cutterChanges, cutterList, cutterNote, cutterNumbers, gapsOf, jobOf, stateOf, suggestCutter, withCutters } from "../frontend/src/lib/cutters.js";
+import { activeCutters, changesAt, compareCutters, cutterChanges, cutterList, cutterNote, cutterNumbers, gapsOf, jobOf, stateOf, suggestCutter, tableText, tableWishes, withCutters } from "../frontend/src/lib/cutters.js";
 import { messageFor } from "../frontend/src/lib/message.js";
 
 const a = { name: "T1 6 mm", diameter: 6, rpm_limit: 24000 }, b = { name: "T2 3 mm", diameter: 3, rpm_limit: 12000 };
@@ -60,4 +60,20 @@ test("the message for the agent has the words, the setup and the exact findings"
   assert.match(open, /did not finish/);
   assert.doesNotMatch(open, /found nothing/);
   assert.ok(open.includes('job.tools, by its number in the program: {"2":'));
+});
+
+test("the program's cutters are set beside the machine's list", () => {
+  const cutters = [{ n: 5, tool: { name: "6 mm upcut", diameter: 6 } }, { n: 2, tool: { diameter: 3.5 } }, { n: 9, tool: null }, { n: null, tool: {} }];
+  const rows = compareCutters(cutters, [{ index: 5, name: "6mm upcut", diameter: 0 }, { index: 2, name: "3 mm", diameter: 3 }, { index: 9, name: "" }]);
+  assert.deepEqual(rows.map((r) => r.there), ["6mm upcut", "3 mm, 3 mm", ""]);
+  assert.deepEqual(rows.map((r) => !!r.warn), [false, true, true]);
+});
+
+test("only what was changed in the machine's list is asked for", () => {
+  const rows = [{ index: 1, name: "Planfras", diameter: 34.9, flutes: 0, type: null, notes: "" }];
+  const as = (row) => Object.fromEntries(["name", "diameter", "type", "flutes", "notes"].map((k) => [k, tableText(row, k)]));
+  assert.deepEqual(tableWishes(rows, { 1: as(rows[0]) }), []);
+  assert.deepEqual(tableWishes(rows, { 1: { ...as(rows[0]), name: "Planfras 35 ", diameter: "35" } }), [{ index: 1, name: "Planfras 35", diameter: 35 }]);
+  assert.deepEqual(tableWishes(rows, { 1: { ...as(rows[0]), diameter: "" } }), [{ index: 1, diameter: 0 }]);
+  assert.deepEqual(tableWishes(rows, { 6: { ...as(undefined), name: "6mm downcut", diameter: "6" } }), [{ index: 6, name: "6mm downcut", diameter: 6 }]);
 });

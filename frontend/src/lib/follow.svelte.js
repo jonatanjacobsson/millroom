@@ -1,9 +1,12 @@
-// Follow the running program. Read only. The place is an estimate from the percent and run clock of the
-// controller (web/follow.mjs); the machine does not report its position.
+// Follow the running program. Read only. With MASSO Link 3 the place comes from the machine's screen every few
+// seconds (lib/screen.svelte.js), and is an estimate in between; without it, all of it is estimated from the percent
+// and the run clock of the controller (web/follow.mjs).
 import { createTracker, makePlan, timeOfLine } from "$web/follow.mjs";
 import { api } from "./api.js";
 import { changesAt } from "./cutters.js";
-import { machine } from "./machine.svelte.js";
+import { stem } from "$web/series.mjs";
+import { machine, suggestRemoteName } from "./machine.svelte.js";
+import { screen } from "./screen.svelte.js";
 import { keptJob, session } from "./session.svelte.js";
 import { viewer } from "./viewer.svelte.js";
 
@@ -31,6 +34,8 @@ class Follow {
   // With a kept copy any other text is certainly wrong, and so is the copy of another machine file.
   usable = $derived(!!session.result && (this.confirmed || (this.#kept === null && !session.key.startsWith("machine/"))));
   known = $derived(this.#kept !== null);
+  // A reading of the screen moves the picture only when the file at the machine is the one shown.
+  same = $derived(this.confirmed || (this.usable && suggestRemoteName(stem(session.title) + ".nc").toLowerCase() === this.file.toLowerCase()));
   quiet = $derived(machine.status && machine.link.quiet_s > 4 ? Math.round(machine.link.quiet_s) : 0);
   lost = $derived(!!this.quiet || !machine.status);
   state = $derived(this.lost ? "off" : this.loading ? "loading" : (this.place?.state ?? "off"));
@@ -48,17 +53,21 @@ class Follow {
   #frame = 0;
   #drawn = 0;
   #placed = -1;
+  #shot = null; // the last picture that was used
+  #unwatch = null;
 
   start() {
     if (this.on) return;
     this.on = true;
     viewer.setFollowing(true);
+    this.#unwatch = screen.watch(() => machine.running);
     this.#frame = requestAnimationFrame(this.#draw);
     if (machine.link) this.answer(machine.link);
   }
   stop() {
     if (!this.on) return;
     this.on = false;
+    this.#unwatch?.();
     cancelAnimationFrame(this.#frame);
     this.#forget();
     this.file = "";
@@ -99,6 +108,13 @@ class Follow {
     this.#tracker ??= createTracker(this.#plan);
     // An old answer says nothing new: keep going on the estimate until the controller answers again.
     if (!(link.quiet_s > 4)) this.#tracker.update(status, performance.now());
+    this.#fix();
+  }
+  #fix() {
+    const now = screen.now;
+    if (!now?.reading || now.id === this.#shot || !this.same || screen.age > 20) return;
+    this.#shot = now.id;
+    this.#tracker.fix(now.reading, screen.age, performance.now());
   }
   async #load(file) {
     this.file = file;

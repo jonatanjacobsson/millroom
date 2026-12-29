@@ -3,6 +3,7 @@
 import { suggestRemoteName } from "$web/controller.mjs";
 import { api } from "./api.js";
 import { session } from "./session.svelte.js";
+import { alarmHelp } from "./words.js";
 
 class Machine {
   link = $state.raw(null); // the last answer from Millroom
@@ -15,6 +16,7 @@ class Machine {
   running = $derived(this.status?.active === 2); // a program is active, also while it waits for the operator
   link3 = $derived(this.link?.backend === "link3");
   more = $derived((this.connected && this.link.machine) || null); // what only MASSO Link 3 tells
+  alarmHelp = $derived(this.alarm ? alarmHelp(this.alarm) : "");
   alarm = $derived(this.more?.state === "alarm" ? this.more.alarm?.text || "see the MASSO screen" : "");
   toolChange = $derived(this.more?.waiting?.reason === "tool_change");
   state = $derived(!this.connected ? "off" : this.alarm || this.status?.prompt === 0 ? "operator" : this.running ? "running" : "idle");
@@ -79,6 +81,18 @@ class Machine {
   async tools() {
     return (await this.#act("Reading the tool table", "controller/tools")).tools;
   }
+  // The list of changes first. Nothing is written until the person says yes to it.
+  planTools(tools) {
+    return api("controller/tools/plan", { tools });
+  }
+  async writeTools(plan) {
+    this.busy = "Writing the tool table";
+    try {
+      return await api("controller/tools/write", { plan });
+    } finally {
+      this.busy = "";
+    }
+  }
   // The setup goes with a file only when that very program is open here; then the run can be followed in 3D.
   setupFor(content) {
     return session.result?.source === content && session.job ? session.result.job : null;
@@ -105,8 +119,8 @@ class Machine {
       return [];
     }
   }
-  screen() {
-    return api("controller/screen");
+  health() {
+    return api("controller/health");
   }
 }
 export const machine = new Machine();

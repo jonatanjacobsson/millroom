@@ -1,7 +1,9 @@
 // Follow a running program on the controller. Read only: it never sends motion, start, hold or stop.
 // The link reports percent and a run clock in seconds, not position. The percent counts lines the
 // controller has READ, about READ_AHEAD lines before the cutter gets there. Both constants come from two
-// recorded runs (research/masso/controller-link.md), so every place shown is an estimate.
+// recorded runs (research/masso/controller-link.md), so a place found that way is an estimate.
+// MASSO Link 3 also gives pictures of the screen, and Millroom reads the axes and the line from them some seconds
+// apart (rust/crates/masso/src/link3/screen.rs). Such a reading goes before the percent: see placeOf and fix.
 // The picture runs on its own clock through a motion plan with the machine's acceleration. The answers
 // only steer how fast that clock goes, so the cutter never jumps unless contact was lost for a while.
 
@@ -89,6 +91,50 @@ export function timeOfPercent(plan, percent) {
   return line <= 0 || percent >= 100 ? null : timeOfLine(plan, line);
 }
 
+// The time in the plan when the machine stood where a reading of its screen says; null when it cannot tell.
+// The marked line may be read ahead of the cut, so the position decides between the lines near it. Without a line
+// only the moves around `near`, the present estimate, are looked at: the same place is often cut many times.
+const NEAR_LINE = 3, AROUND = 120; // lines, s
+export function placeOf(plan, { line = null, work = null }, near) {
+  const { moves, ends } = plan, n = moves.length;
+  const turns = moves.some((m) => m.a0 || m.a1);
+  const axes = ["x", "y", "z", ...(turns ? ["a"] : [])].map((name, k) => [k, work?.[name]]);
+  const known = axes.filter(([, v]) => Number.isFinite(v)), all = known.length === axes.length;
+  let best = null;
+  if (all || (line !== null && known.length > 1)) {
+    const back = all ? READ_AHEAD + 30 : NEAR_LINE;
+    const from = line === null ? firstAt(n, (k) => ends[k] >= near - AROUND) : firstAt(n, (k) => moves[k].line >= line - back);
+    const to = line === null ? firstAt(n, (k) => ends[k] > near + AROUND) + 1 : firstAt(n, (k) => moves[k].line > line + NEAR_LINE);
+    for (let i = from; i < Math.min(n, to); i++) {
+      const m = moves[i];
+      let up = 0, down = 0;
+      const legs = known.map(([k, v]) => {
+        const a = k < 3 ? m.from[k] : (m.a0 ?? 0), d = (k < 3 ? m.to[k] : (m.a1 ?? 0)) - a;
+        up += (v - a) * d;
+        down += d * d;
+        return [v - a, d];
+      });
+      const u = down ? Math.max(0, Math.min(1, up / down)) : 0;
+      const off = Math.hypot(...legs.map(([v, d]) => v - u * d));
+      // The axes of a picture are not from exactly the same moment, so a fast move may be read a little beside its path.
+      if (off > 0.05 + Math.min(4, plan.cruise[i] * 0.1)) continue;
+      const time = timeInMove(plan, i, u), marked = line !== null && Math.abs(m.line - line) <= NEAR_LINE;
+      const score = off * 5 + (marked ? Math.abs(m.line - line) * 2 - 1000 : Math.abs(time - near) / 10);
+      if (!best || score < best.score) best = { time, score, kind: "position" };
+    }
+  }
+  if (best) return { time: best.time, kind: best.kind };
+  return line === null ? null : { time: timeOfLine(plan, line), kind: "line" };
+}
+function timeInMove(plan, i, u) {
+  let lo = i ? plan.ends[i - 1] : 0, hi = plan.ends[i];
+  for (let k = 0; k < 24; k++) {
+    const mid = (lo + hi) / 2;
+    if (indexAt(plan, mid) < i + u) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
 // How the picture is steered towards the estimate. Speeds are times the normal one.
 export const STEER = {
   settle: 10, // s, an error is worked off over about this long
@@ -97,11 +143,26 @@ export const STEER = {
   stop: 2.5, // the same when the machine stands still
   jump: 45, // s of error that means contact was lost: go straight there
   gap: 5, // s without a picture, such as a hidden page
+  sure: 4, // s of error after a reading of the machine's screen: go straight there
+  trust: 20, // s that such a reading goes before the percent
 };
 
 export function createTracker(plan) {
   let shown = 0, speed = 0, seen = null, jump = true;
   let s = 0, last = null, at = 0, state = "waiting", still = 0, joined = false;
+  let real = null, pace = 1; // the last reading of the screen, and the speed set at the machine
+  const ago = (now) => (real ? (now - real.at) / 1000 : Infinity);
+  // One reading of the machine's screen, taken `age` seconds ago.
+  function fix(reading, age, now) {
+    if (state !== "running" && state !== "held") return;
+    pace = reading.feed_percent > 0 ? Math.max(0.1, Math.min(2, reading.feed_percent / 100)) : 1;
+    const moved = state === "running" ? Math.max(0, age) * RATE * pace : 0;
+    const found = placeOf(plan, reading, Math.max(0, s + (state === "running" ? ((now - at) / 1000) * RATE * pace : 0) - moved));
+    if (!found) return;
+    s = Math.min(plan.total, found.time + moved - (state === "running" ? ((now - at) / 1000) * RATE * pace : 0));
+    if (!real || Math.abs(found.time + moved - shown) > STEER.sure) jump = true;
+    real = { at: now - age * 1000, kind: found.kind, line: reading.line ?? null };
+  }
   function update(status, now) {
     if (!status) return;
     const running = status.active === 2, p = status.progress, clock = status.clock_s ?? status.line;
@@ -115,13 +176,15 @@ export function createTracker(plan) {
       s = 0;
       jump = true;
       joined = false;
+      real = null;
+      pace = 1;
     } else if (running) {
       let dt = (clock - last.clock + CLOCK) % CLOCK;
       if (dt > wall + 5) dt = wall; // the clock byte wrapped or the page slept
       if (wall > 200) dt = wall;
       still = dt > 0 ? 0 : still + wall;
-      s += dt * RATE;
-      const target = p !== last.progress || wall > 60 ? timeOfPercent(plan, p) : null;
+      s += dt * RATE * pace;
+      const target = ago(now) > STEER.trust && (p !== last.progress || wall > 60) ? timeOfPercent(plan, p) : null;
       if (target !== null) s += (Math.abs(target - s) > 90 ? 1 : 0.4) * (target - s);
     }
     if (status.prompt === 0) state = "operator";
@@ -135,8 +198,8 @@ export function createTracker(plan) {
     at = now;
   }
   function read(now) {
-    const running = state === "running";
-    const goal = Math.min(plan.total, s + (running ? Math.min(40, (now - at) / 1000) * RATE : 0));
+    const running = state === "running", rate = RATE * pace;
+    const goal = Math.min(plan.total, s + (running ? Math.min(40, (now - at) / 1000) * rate : 0));
     const dt = seen === null ? Infinity : (now - seen) / 1000;
     seen = now;
     if (jump || dt > STEER.gap || Math.abs(goal - shown) > STEER.jump) {
@@ -145,22 +208,22 @@ export function createTracker(plan) {
       jump = false;
     } else {
       for (let left = Math.max(0, dt); left > 1e-9; left -= 0.05) {
-        const h = Math.min(0.05, left), off = goal - left * (running ? RATE : 0) - shown;
+        const h = Math.min(0.05, left), off = goal - left * (running ? rate : 0) - shown;
         // Never backwards: ahead of the machine it goes slower until the machine is there.
-        const want = running ? Math.max(STEER.slow, Math.min(STEER.fast, 1 + (off * Math.abs(off)) / (Math.abs(off) + 2) / STEER.settle / RATE))
+        const want = running ? Math.max(STEER.slow, Math.min(STEER.fast, 1 + (off * Math.abs(off)) / (Math.abs(off) + 2) / STEER.settle / rate))
           : state === "finished" ? Math.min(STEER.end, off) : 0;
         const most = (running ? STEER.change : STEER.stop) * h;
         speed = Math.max(0, speed + Math.max(-most, Math.min(most, want - speed)));
-        shown = Math.min(plan.total, shown + speed * RATE * h);
+        shown = Math.min(plan.total, shown + speed * rate * h);
       }
       if (state === "finished" && plan.total - shown < 0.05) shown = plan.total;
     }
     const time = shown;
     const index = indexAt(plan, time);
     const move = plan.moves[Math.min(plan.moves.length - 1, Math.floor(index))];
-    return { state, time, goal, speed, index, line: move?.line ?? 0, left: (plan.total - time) / RATE, joined };
+    return { state, time, goal, speed, index, line: move?.line ?? 0, left: (plan.total - time) / rate, joined, real: real && { kind: real.kind, line: real.line, age_s: ago(now) } };
   }
-  return { update, read };
+  return { update, fix, read };
 }
 
 export function clockText(seconds) {
