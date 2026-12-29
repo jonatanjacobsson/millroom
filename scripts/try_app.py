@@ -139,7 +139,9 @@ def kill_link(url, home):
     kept = get(url + "/api/controller/machines")["machines"]
     assert [m["host"] for m in kept] == ["192.0.2.7"] and kept[0]["code_set"], kept
     print("It was started again after a crash, and still has the machine and its code")
-    found = [f for f in Path(home, "out").rglob("*") if f.is_file() and f.stat().st_size < 1e6 and CODE.encode() in f.read_bytes()]
+    # Windows lets nobody read the file that MASSO Link holds locked while it runs.
+    files = [f for f in Path(home, "out").rglob("*") if f.is_file() and f.stat().st_size < 1e6 and not (os.name == "nt" and f.name == "engine.lock")]
+    found = [f for f in files if CODE.encode() in f.read_bytes()]
     assert not found, found
     return second
 
@@ -157,6 +159,14 @@ def main(args):
         (user / ".cursor").mkdir(parents=True)
         env = {**os.environ, "MILLROOM_HOME": home, "HOME": str(user), "USERPROFILE": str(user)}
         env.pop("MILLROOM_URL", None)
+        if link and sys.platform == "darwin":
+            # MASSO Link keeps a key in the keychain. This user folder has none, and macOS would ask on the screen.
+            (user / "Library" / "Preferences").mkdir(parents=True)
+            chain = str(user / "Library" / "Keychains" / "login.keychain-db")
+            Path(chain).parent.mkdir()
+            for step in (["create-keychain", "-p", "try", chain], ["list-keychains", "-d", "user", "-s", chain],
+                         ["default-keychain", "-d", "user", "-s", chain], ["unlock-keychain", "-p", "try", chain], ["set-keychain-settings", chain]):
+                subprocess.run(["security", *step], env=env, check=True)
         at = Path(home, "out", "open-at")
 
         def start():

@@ -11,7 +11,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 /// It answers after some 30 ms. The first start on a slow computer with a virus scanner takes longer.
-const START: Duration = Duration::from_secs(30);
+/// On a Mac it keeps a key in the keychain. When that is locked, macOS asks for the password, and it waits for the answer.
+const START: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 120 } else { 30 });
 const PAUSES: [u64; 5] = [1, 2, 5, 10, 30];
 /// Ran this long: the next crash is a new one.
 const SETTLED: Duration = Duration::from_secs(60);
@@ -210,7 +211,7 @@ impl Shared {
                 return Err(self.why("start"));
             }
             if !self.wanted(plan) || Instant::now() > until {
-                let late = Trouble::new("start", "MASSO Link did not answer after the start");
+                let late = Trouble::new(if cfg!(target_os = "macos") { "keychain" } else { "start" }, "MASSO Link did not answer after the start");
                 self.end(plan, Some(child));
                 return Err(late);
             }

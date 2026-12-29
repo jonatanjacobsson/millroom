@@ -11,6 +11,7 @@ const TROUBLE = {
   changed: ["Programmet är ändrat sedan det hämtades, så Millroom startar det inte. Hämta det igen.", "The program was changed after it was fetched, so Millroom does not start it. Fetch it again."],
   system: ["Den här datorns system kan inte köra MASSO Link. På Linux behövs glibc 2.34 eller nyare.", "The system of this computer cannot run MASSO Link. On Linux it needs glibc 2.34 or newer."],
   start: ["MASSO Link startade inte.", "MASSO Link did not start."],
+  keychain: ["MASSO Link svarade inte. Det sparar en nyckel i Macens nyckelring. Frågar macOS efter lösenordet till nyckelringen, så svara på det och försök igen.", "MASSO Link did not answer. It keeps a key in the keychain of the Mac. If macOS asks for the password of the keychain, answer it and try again."],
   ended: ["MASSO Link stannade flera gånger.", "MASSO Link stopped several times."],
 };
 const AGAIN = ["missing", "changed"]; // only a new copy helps
