@@ -520,8 +520,7 @@ class Choice(unittest.TestCase):
             call_tool("controller_screen", root=server.root, env={"MILLROOM_URL": server.url})
 
     def test_a_wrong_setting_stops_the_start(self):
-        for env, words in [({"MILLROOM_CONTROLLER": "Link3"}, "must be udp or link3"), ({"MILLROOM_CONTROLLER": "link3"}, "needs MILLROOM_LINK3_API"),
-                           ({"MILLROOM_CONTROLLER": "link3", "MILLROOM_LINK3_API": "api.json"}, "full path")]:
+        for env, words in [({"MILLROOM_CONTROLLER": "Link3"}, "must be udp or link3"), ({"MILLROOM_CONTROLLER": "link3", "MILLROOM_LINK3_API": "api.json"}, "full path")]:
             root = project()
             done = subprocess.run([SERVER, "serve", "--port", "0"], env=environment(root, **env), cwd=root, capture_output=True, text=True, timeout=20)
             self.assertNotEqual(done.returncode, 0)

@@ -13,6 +13,9 @@ use std::time::{Duration, Instant};
 /// The new start page says in its footer when everything is drawn, and which job it shows.
 const READ_PAGE: &str = "(({title, ready} = {}) => ({title, ready: ready === 'true'}))(document.querySelector('footer')?.dataset)";
 
+/// Without a graphics card one picture of the detailed machine takes eight seconds, and more on a busy computer.
+const DRAW_S: u64 = 60;
+
 fn io(e: std::io::Error) -> PyError {
     PyError::new(Kind::Os, os_text(&e))
 }
@@ -130,7 +133,7 @@ impl Page {
                 Err(e) => return Err(io(e)),
             }
         }
-        value("Timed out waiting for Millroom preview")
+        value("Timed out waiting for Millroom preview. The browser did not answer: ask the user to look at the open page.")
     }
 }
 
@@ -166,7 +169,7 @@ pub fn capture(url: &str, dest: &Path, browser: &Path, wait: f64, expect_title: 
     let begun = Instant::now();
     let mut ready = false;
     while !ready && begun.elapsed().as_secs_f64() < wait {
-        let shown = page.call("Runtime.evaluate", json!({"expression": READ_PAGE, "returnByValue": true}), 12)?;
+        let shown = page.call("Runtime.evaluate", json!({"expression": READ_PAGE, "returnByValue": true}), DRAW_S)?;
         let shown = &shown["result"]["value"];
         let title = shown["title"].as_str().unwrap_or("");
         ready = shown["ready"] == true && !title.is_empty() && expect_title.is_none_or(|t| t == title);
@@ -175,10 +178,10 @@ pub fn capture(url: &str, dest: &Path, browser: &Path, wait: f64, expect_title: 
         }
     }
     if !ready {
-        return value("Millroom preview did not finish loading");
+        return value("Millroom preview did not finish loading. Try again with a longer wait, in seconds, or ask the user to look at the open page.");
     }
     std::thread::sleep(Duration::from_millis(800)); // the last frame of the 3D view
-    let shot = page.call("Page.captureScreenshot", json!({"format": "png"}), 15)?;
+    let shot = page.call("Page.captureScreenshot", json!({"format": "png"}), DRAW_S)?;
     let raw = STANDARD.decode(shot["data"].as_str().unwrap_or("")).map_err(|e| PyError::from(e.to_string()))?;
     write(dest, raw)
 }

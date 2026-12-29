@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 pub const OWN: &str = "my-machine.json";
 /// Written beside the files of an installed copy, where the author's sizes must never be used in a check.
 pub const INSTALLED: &str = "installed.json";
-/// Fields of the profile that need measuring at the machine. The guide does not ask for them.
+/// Fields of the profile that need measuring at the machine. The measuring steps ask for them (measures.rs).
 const LATER: [&str; 9] = [
     "lua_enabled", "setup_source", "g54_tool_center_bounds_mm", "clearance_z_mm", "lowest_tip_z_mm", "max_feed_mm_min",
     "max_plunge_mm_min", "rpm_range", "installed_tool",
@@ -50,10 +50,25 @@ pub fn blank() -> Value {
 /// Sizes of the router and the Z assembly for the checks. None: none are known.
 pub fn geometry(root: &Path) -> Res<Option<Value>> {
     let author = root.join("web/setup-geometry.json");
-    if !root.join(OWN).is_file() {
-        return if is_installed(root) { Ok(None) } else { Ok(read(&author).ok()) };
+    if !root.join(OWN).is_file() && !is_installed(root) {
+        return Ok(read(&author).ok());
     }
-    Ok(stated(&setup(root), &read(&author)?))
+    Ok(stated(&known(root), &read(&author)?))
+}
+
+/// The answers of the start guide with the measures of the Z axis, where there are any.
+fn known(root: &Path) -> Value {
+    let mut out = setup(root);
+    if out.is_null() {
+        out = json!({});
+    }
+    let m = crate::measures::read(root)["machine"].take();
+    out["ends_mm"] = m["ends_mm"].clone();
+    out["nut_height_mm"] = m["nut_height_mm"].clone();
+    if let (Some(lo), Some(hi)) = (m["ends_mm"]["Z"][0].as_f64(), m["ends_mm"]["Z"][1].as_f64()) {
+        out["z_travel_mm"] = (hi - lo).into();
+    }
+    out
 }
 
 /// Only what `setup` states. The Makita is a product with fixed sizes, so those of the author's hold for it.
@@ -76,9 +91,20 @@ fn stated(setup: &Value, author: &Value) -> Option<Value> {
             out.insert("body".into(), json!({"diameter": d, "start_above_nut": 0, "status": how}));
             out.insert("visual".into(), json!({"nut_height": 0, "router_total_above_nut": {"value": TALL}}));
         }
-        _ => return None,
+        _ => {}
     }
-    Some(Value::Object(out))
+    // How wide and deep the plate is, is not asked: the checks use its height alone and say what they could not tell.
+    if let Some(h) = setup["plate_height_mm"].as_f64() {
+        out.insert("plate".into(), json!({"height": h, "status": "stated in the start guide"}));
+    }
+    if let Some(t) = setup["z_travel_mm"].as_f64() {
+        let mut z = json!({"travel": t, "status": "stated in the start guide"});
+        if let Some(top) = setup["nut_height_mm"].as_f64() {
+            z["nut_to_table_at_top"] = top.into();
+        }
+        out.insert("z".into(), z);
+    }
+    (!out.is_empty()).then_some(Value::Object(out))
 }
 
 /// The sizes the 3D picture is drawn with. It always shows the author's kind of machine; `unknown` names the parts
@@ -90,7 +116,8 @@ pub fn drawing(root: &Path) -> Res<Value> {
     }
     let known = geometry(root)?;
     out["source"] = "Drawn as an Onefinity Elite Journeyman with a Makita router. Parts in `unknown` are not this machine's.".into();
-    out["unknown"] = if known.is_some() { json!(["plate", "z", "clamp"]) } else { json!(["plate", "z", "clamp", "router"]) };
+    let router = known.as_ref().is_some_and(|g| g.get("body").is_some());
+    out["unknown"] = if router { json!(["plate", "z", "clamp"]) } else { json!(["plate", "z", "clamp", "router"]) };
     if let (Some(g), Some("other")) = (known, setup(root)["router"].as_str()) {
         // the shape stays the Makita's, as wide as stated; the check of the server takes the whole length as wide
         out["body"]["diameter"] = g["body"]["diameter"].clone();
@@ -104,14 +131,21 @@ pub fn limits(root: &Path) -> Option<Value> {
     if !is_installed(root) && !root.join(OWN).is_file() {
         return None;
     }
-    let setup = setup(root);
+    let setup = known(root);
     let mut travel = json!({});
     for (i, axis) in ["X", "Y"].into_iter().enumerate() {
         if let Some(mm) = setup["area_mm"][i].as_f64() {
             travel[axis] = json!([0.0, mm]);
         }
     }
-    Some(json!({"feed": {}, "travel": travel, "manual": {}, "source": "the start guide: working area as stated by the user"}))
+    if let Some(mm) = setup["z_travel_mm"].as_f64() {
+        travel["Z"] = json!([-mm, 0.0]);
+    }
+    // The ends read from the controller count before the sizes in the start guide.
+    for (axis, ends) in setup["ends_mm"].as_object().into_iter().flatten() {
+        travel[axis] = ends.clone();
+    }
+    Some(json!({"feed": {}, "travel": travel, "manual": {}, "source": "the start guide: working area and Z travel as stated by the user"}))
 }
 
 /// The answers of the start guide as the content of my-machine.json. Every answer may be left out.
@@ -137,13 +171,16 @@ pub fn from_guide(data: &Value) -> Res<Value> {
         },
     };
     let router = choice("router", &["makita", "other", "unknown"])?;
-    let diameter = match &data["router_diameter_mm"] {
-        Value::Null => None,
+    let size = |key: &str, low: f64, high: f64| match &data[key] {
+        Value::Null => Ok(None),
         v => match v.as_f64() {
-            Some(d) if (20.0..=200.0).contains(&d) => Some(d),
-            _ => return value("router_diameter_mm must be a number from 20 to 200"),
+            Some(d) if (low..=high).contains(&d) => Ok(Some(d)),
+            _ => value(format!("{key} must be a number from {low} to {high}")),
         },
     };
+    let diameter = size("router_diameter_mm", 20.0, 200.0)?;
+    let plate = size("plate_height_mm", 1.0, 299.0)?;
+    let z_travel = size("z_travel_mm", 10.0, 1000.0)?;
     if router.as_deref() == Some("other") && diameter.is_none() {
         return value("router_diameter_mm is needed for another router. Choose unknown to leave the router out of the check");
     }
@@ -170,6 +207,7 @@ pub fn from_guide(data: &Value) -> Res<Value> {
     out["setup"] = json!({
         "model": model, "area_mm": area, "router": router, "controller": controller,
         "router_diameter_mm": diameter.filter(|_| router.as_deref() == Some("other")),
+        "plate_height_mm": plate, "z_travel_mm": z_travel,
     });
     Ok(out)
 }
@@ -190,6 +228,16 @@ mod tests {
         }
         assert!(stated(&json!({"router": "unknown"}), &author()).is_none());
         assert!(stated(&Value::Null, &author()).is_none());
+        // a stated height and travel are used as they are, and bring nothing of the author's with them
+        let g = stated(&json!({"plate_height_mm": 90, "z_travel_mm": 133}), &author()).unwrap();
+        assert!(g["z"].get("nut_to_table_at_top").is_none());
+        let up = stated(&json!({"nut_height_mm": 150, "z_travel_mm": 133}), &author()).unwrap();
+        assert_eq!(up["z"]["nut_to_table_at_top"].as_f64(), Some(150.0));
+        assert!(stated(&json!({"nut_height_mm": 150}), &author()).is_none()); // of no use without the travel
+        let names = |v: &Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+        assert_eq!((names(&g), names(&g["plate"]), names(&g["z"])),
+            (vec!["plate".into(), "z".into()], vec!["height".into(), "status".into()], vec!["travel".into(), "status".into()]));
+        assert_eq!((g["plate"]["height"].as_f64(), g["z"]["travel"].as_f64()), (Some(90.0), Some(133.0)));
     }
 
     #[test]
@@ -200,6 +248,7 @@ mod tests {
         for bad in [
             json!([]), json!({"router": "other"}), json!({"router": "x"}), json!({"area_mm": [1, 2]}),
             json!({"area_mm": [800]}), json!({"model": "a\nb"}), json!({"router": "other", "router_diameter_mm": "80"}),
+            json!({"plate_height_mm": 0}), json!({"plate_height_mm": "64"}), json!({"z_travel_mm": 5}),
         ] {
             assert!(from_guide(&bad).is_err(), "{bad}");
         }

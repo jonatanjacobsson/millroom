@@ -70,6 +70,8 @@ export function cutterList(job, source) {
 export function stateOf(job) {
   const state = stateFromJob(job), tools = job.source ? usedCutters(job, job.source) : {};
   if (Object.keys(tools).length) state.tools = tools;
+  // A part that starts from the example is a board of its own.
+  if (job.series?.number === 0) state.seriesNumber = state.seriesStep = "";
   return state;
 }
 const numbersOf = (state) => (state.program === "nc" ? cutterNumbers(state.source) : []);

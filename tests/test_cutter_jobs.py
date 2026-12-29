@@ -148,6 +148,7 @@ def collisions(j):
 class CutterJobs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        core.server().profile(core.read("machine.json"))  # another file may have left its own in the shared server
         cls.cutters = first_of_each()
         while SHOPS.qsize() < 4:
             SHOPS.put(core.Server())

@@ -6,10 +6,11 @@
  ],
  "fps": 30,
  "series": [
-  "viaduct-1",
-  "viaduct-2",
-  "viaduct-3"
+  "sign-1",
+  "sign-2",
+  "sign-3"
  ],
+ "open": "series/91/1",
  "ready": {
   "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
  },
@@ -134,17 +135,17 @@
     {
      "t0": 4.9,
      "t1": 7.8,
-     "key": "cap.c1b"
+     "key": "rel.check.1"
     },
     {
      "t0": 8.2,
      "t1": 11.0,
-     "key": "cap.c1c"
+     "key": "rel.check.2"
     },
     {
      "t0": 11.4,
      "t1": 14.6,
-     "key": "cap.c1d"
+     "key": "rel.check.3"
     }
    ],
    "actions": [
@@ -153,13 +154,13 @@
      "do": "post",
      "host": true,
      "path": "/api/live",
-     "job": "plate-clamp"
+     "job": "logo"
     },
     {
      "t": 0.3,
      "do": "wait",
      "host": true,
-     "js": "/3 things to fix/.test(document.querySelector('.panel').textContent)&&!document.querySelector('.panel progress')",
+     "js": "/12 things to fix/.test(document.querySelector('.panel').textContent)&&!document.querySelector('.panel progress')",
      "max": 60,
      "required": true
     }

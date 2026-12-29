@@ -22,6 +22,7 @@
   let remote = $derived(typed ?? suggestRemoteName(other ? other.name : stem(session.title) + ".nc"));
   let blocked = $derived(
     !other && session.result.job.synthetic ? "This is the example, with made up sizes. It cannot be sent. Open your own program first."
+      : !other && session.bare ? "This program is not checked. Tell Millroom about the board and the cutter first."
       : !machine.connected ? "Connect to the machine first."
       : machine.running ? "The machine is running a program. Wait until it is done."
         : !content ? "An earlier program is only to look at. Choose another file below." : "",
@@ -70,9 +71,10 @@
   {:else}
     <button type="button" class="go" disabled={!!blocked || !!machine.busy} onclick={send}>{machine.busy === "Sending" ? "Sending…" + (machine.percent == null ? "" : " " + machine.percent + " %") : "Send the file"}</button>
   {/if}
-  {#if !other}<button type="button" disabled={handoff.replay || !!now.busy} onclick={() => handoff.download()}>{now.busy === "download" ? "Preparing…" : "Save it for a USB stick"}</button>{/if}
+  {#if !other}<button type="button" disabled={handoff.replay || session.bare || !!now.busy} onclick={() => handoff.download()}>{now.busy === "download" ? "Preparing…" : "Save it for a USB stick"}</button>{/if}
 </div>
 {#if blocked && !sent}<p class="dim">{blocked}</p>{/if}
+{#if session.bare && !other}<button type="button" onclick={() => show("make")}>Give the board and the cutter</button>{/if}
 {#if problem}<p class="warn" role="alert">{problem}</p>{/if}
 <div aria-live="polite">
   {#if now.downloadError}<p class="warn">Could not save the file: {now.downloadError}</p>{/if}
@@ -89,7 +91,9 @@
   <label class="button pick"><span>{other ? "Choose another file" : "Choose a file"}</span><input type="file" accept=".nc,.txt,.tap,.cnc,.eia,.gcode" onchange={choose} /></label>
   {#if other}<button type="button" onclick={() => { other = typed = null; problem = ""; }}>Go back to the open program</button>{/if}
 </details>
-<details {@attach stayOpen("compare")}>
-  <summary>Compare with the part before sending</summary>
-  <Handoff />
-</details>
+{#if !session.bare}
+  <details {@attach stayOpen("compare")}>
+    <summary>Compare with the part before sending</summary>
+    <Handoff />
+  </details>
+{/if}

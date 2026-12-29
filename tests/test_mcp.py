@@ -6,7 +6,7 @@ import time
 import unittest
 from pathlib import Path
 
-from tests.core import ROOT, SERVER, api, call_tool, environment, project, server
+from tests.core import ROOT, SERVER, api, call_tool, environment, project, read, server
 from tests.fake_controller import FakeController
 
 
@@ -25,6 +25,10 @@ class Mcp(unittest.TestCase):
         line = proc.stdout.readline()
         self.assertTrue(line)
         return json.loads(line)
+
+    @classmethod
+    def setUpClass(cls):
+        server().profile(read("machine.json"))  # another file may have left its own in the shared server
 
     def test_stdio_lists_tools(self):
         proc = subprocess.Popen(
@@ -137,6 +141,40 @@ class Mcp(unittest.TestCase):
         result = self.run_job(brief="Here is my finished job", job=self.example_setup())
         self.assertTrue(result["drafted"], result.get("missing"))
         self.assertEqual(result["status"], "BLOCKED")
+
+    def sign(self, clamp):
+        cut = {"clearance": 15, "rpm": 18000, "feed": 1500, "plunge": 400, "stepdown": 2}
+        return call_tool("run_job", {"preview": False, "brief": "Small sign in pine", "job": {
+            "brief": "Small sign in pine", "material": "pine", "stock": [0, 0, -18, 200, 120, 0], "fixtures": [clamp],
+            "tool": {"name": "6 mm flat", "diameter": 6, "flute": 22, "stickout": 30, "holder": 32, "rpm_limit": 24000, "center_cut": True},
+            "operations": [
+                {"kind": "pocket", "x": 20, "y": 20, "width": 160, "height": 80, "depth": 8, "stepover": 2.4, **cut},
+                {"kind": "drill", "points": [[12, 12], [188, 12], [188, 108], [12, 108]], "depth": 10, **cut},
+            ]}})
+
+    def test_a_clamp_under_the_holder_gives_a_checked_choice(self):
+        out = self.sign([80, -15, 0, 120, 15, 25])
+        self.assertEqual((out["intake"]["status"], out["intake"]["missing"]), ("JOB SUPPLIED", []))
+        loop = out["validation_loop"]
+        self.assertIn("35 mm stickout instead of 30 mm", loop["choices"][0])
+        self.assertEqual(out["job"]["tool"]["stickout"], 30)  # offered, never changed
+        self.assertIn("raised from 15 to 30", loop["changed"])
+
+    def test_a_clamp_in_the_cut_has_to_be_moved_and_no_rapid_goes_through_it(self):
+        loop = self.sign([80, 10, 0, 120, 40, 25])["validation_loop"]
+        self.assertIn("raised from 15 to 30", loop["changed"])
+        self.assertNotIn("choices", loop)
+        for row in loop["findings"]:
+            self.assertIn("until the user moves the fixture", row["advice"])
+            self.assertNotIn("rapids", row)
+
+    def test_a_long_document_says_that_it_goes_on(self):
+        first = call_tool("read_doc", {"path": "docs/workshop.md"})
+        self.assertIn("Read on with from 20000", first["cut_off"])
+        text, at = first["text"][:20000], 20000
+        while "cut_off" in (part := call_tool("read_doc", {"path": "docs/workshop.md", "from": at})):
+            text, at = text + part["text"][:20000], at + 20000
+        self.assertEqual(text + part["text"], (ROOT / "docs/workshop.md").read_text())
 
     def test_brief_geometry_is_merged_into_the_supplied_setup(self):
         example = self.example_setup()

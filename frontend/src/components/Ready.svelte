@@ -4,6 +4,7 @@
   import { session } from "../lib/session.svelte.js";
   import { cutterName, zeroPlace } from "../lib/words.js";
   import { machine } from "../lib/machine.svelte.js";
+  import { measures } from "../lib/measures.svelte.js";
   import MachineCutters from "./MachineCutters.svelte";
 
   let { show } = $props();
@@ -22,13 +23,15 @@
   let tasks = $derived([
     ["on", "Switch the machine on", "And let it find home."],
     ["bit", cutters.length > 1 ? "Fit the first cutter" : "Fit the cutter", cutters.length ? fitted(cutters[0]) : "The one the program is made for."],
-    ["zero", "Set zero", job ? zeroPlace(job.stock) : "Where the program has its zero."],
+    ["zero", "Set zero", job?.stock ? zeroPlace(job.stock) : "Where the program has its zero."],
   ].map(([id, title, text]) => {
     const steps = TASKS.find((t) => t.id === id).steps, marks = Object.values(saved[id]?.marks ?? {});
     const done = marks.filter((m) => m === "ok").length, bad = marks.includes("bad");
     return { id, title, text, bad, all: done === steps.length, state: bad ? "Something is not right" : done === steps.length ? "You ticked everything" : done ? done + " of " + steps.length + " steps" : steps.length + " steps" };
   }));
   let next = $derived(tasks.find((t) => !t.all));
+  let standing = $derived(!!job?.tool && !session.bare);
+  measures.load().catch(() => {}); // then the card says nothing about what is left
 </script>
 
 <h2 tabindex="-1">Get the machine ready</h2>
@@ -38,6 +41,12 @@
     <b>{t.title}</b><span>{t.text}</span><small class={{ warn: t.bad }}>{t.state}</small>
   </button>
 {/each}
+{#if standing}
+  <button type="button" class="task" onclick={() => measures.start("ready", show, "standing")}>
+    <b>Tell how the machine stands</b><span>When the cutter is fitted and zero is set. The check then knows how far the cutter may go.</span>
+    {#if measures.known}<small>{measures.programLeft ? measures.programLeft + " of 5 steps left" : "Everything is filled in"}</small>{/if}
+  </button>
+{/if}
 {#if cutters.length > 1}
   <h3>Cutters to have ready</h3>
   <p>The program asks for them in this order. After each change the length must be measured again at the machine.</p>

@@ -4,10 +4,12 @@
   import Agents from "./components/Agents.svelte";
   import Camera from "./components/Camera.svelte";
   import Checks from "./components/Checks.svelte";
+  import Connection from "./components/Connection.svelte";
   import DraftPanel from "./components/DraftPanel.svelte";
   import FollowPanel from "./components/FollowPanel.svelte";
   import Guide from "./components/Guide.svelte";
   import Machine from "./components/Machine.svelte";
+  import Measure from "./components/Measure.svelte";
   import LoadingSteps from "./components/LoadingSteps.svelte";
   import Look from "./components/Look.svelte";
   import Playback from "./components/Playback.svelte";
@@ -140,6 +142,8 @@
     {#if screen === "open"}<Start {show} />
     {:else if screen === "make"}<DraftPanel {show} />
     {:else if screen === "machine"}{#key own.installed}<Machine {show} />{/key}
+    {:else if screen === "limits"}<Measure kind="machine" {show} />
+    {:else if screen === "standing" && session.report && !session.bare}<Measure kind="program" {show} />
     {:else if screen === "tools"}<ToolsPanel {show} />
     {:else if screen === "follow"}<FollowPanel {show} bind:camera />
     {:else if screen === "ready"}<Ready {show} />
@@ -152,6 +156,8 @@
           {#if session.key === "draft"}<button type="button" class="go" onclick={() => show("make")}>Go back to the part</button>{/if}
           <button type="button" class={{ go: session.key !== "draft" }} onclick={() => show("open")}>Open a program</button>
         </div>
+        <!-- The machine's state at the top leads here, also before there is a program. -->
+        {#if screen === "send"}<Connection />{/if}
       {/if}
     {:else if screen === "look"}<Look {show} />
     {:else if screen === "check"}<Checks {show} />

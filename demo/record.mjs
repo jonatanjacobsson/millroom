@@ -143,6 +143,7 @@ async function until(label, fn, maxSeconds = 60) {
 await until("stage", () => evaluate("!!window.__stage && !!window.__clock && document.getElementById('f-app').contentDocument?.readyState === 'complete'"), 30);
 const info = await evaluate(`__stage.init(${JSON.stringify(sb)}, ${JSON.stringify(strings)})`);
 log("timeline", info.total.toFixed(1), "s", info.scenes.map((s) => `${s.id}@${s.start.toFixed(1)}`).join(" "));
+if (sb.open) await frameEval("app", `location.hash = ${JSON.stringify(sb.open)}`);
 for (const [frame, js] of Object.entries(sb.ready || {})) {
   await until("ready " + frame, () => frameEval(frame, js), 90);
 }

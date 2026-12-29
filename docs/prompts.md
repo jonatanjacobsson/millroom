@@ -55,6 +55,8 @@ You talk to Cursor, Claude or Codex, so the brief and the tool replies go to tha
 
 ## Toolbox sheet example
 
-> verktygsväska som Castor har i sin barnbok
+> a toolbox like the one Castor carries in the picture book
+
+A brief in Swedish works too: `verktygsväska som Castor har i sin barnbok`.
 
 Expected result is a nested one-sheet example with outer contours, rounded gables, holding tabs and predrill holes, mill-review of that NC, and the 3D preview. Default example size is 300 × 150 × 100 mm unless the brief states sizes. This layout is used only when the brief says toolbox, tool tote, tool caddy, verktygslåda or verktygsväska. Plywood, box, låda or handle alone do not select it.

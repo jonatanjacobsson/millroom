@@ -32,7 +32,7 @@
       "title": "Controller settings",
       "source": "Read from the MASSO screens and exports. Settings, not measured travel",
       "items": [
-        ["ok", "Travel X / Y / Z", "1250 / 816 / 160 mm"],
+        ["ok", "Travel X / Y / Z", "1220 / 815 / 160 mm, set by the owner 2026-12-29. X was 1250 before"],
         ["ok", "Fastest move X, Y / Z", "10160 / 7620 mm/min"],
         ["ok", "Fastest turn A", "6000 degrees/min, raised from 1000 on 2026-12-27"],
         ["ok", "Smallest step X / Y / Z", "0.04 / 0.025 / 0.025 mm"],

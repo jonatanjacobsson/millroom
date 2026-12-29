@@ -116,6 +116,44 @@ pub fn end_with_parent(command: &mut Command) {
     let _ = command;
 }
 
+/// The child ends when this process does, however that happens. The handle of the job is never closed, so the system
+/// closes it at the end and then ends what is in the job.
+#[cfg(windows)]
+pub fn end_with_this(child: &std::process::Child) -> std::io::Result<()> {
+    use std::ffi::c_void;
+    use std::os::windows::io::AsRawHandle;
+    const LIMITS: i32 = 9; // JobObjectExtendedLimitInformation
+    const KILL_ON_JOB_CLOSE: u32 = 0x2000;
+    /// JOBOBJECT_EXTENDED_LIMIT_INFORMATION for 64-bit Windows. Only the flags are set.
+    #[repr(C)]
+    #[derive(Default)]
+    struct Limits {
+        times: [i64; 2],
+        flags: u32,
+        sizes: [usize; 2],
+        processes: u32,
+        affinity: usize,
+        classes: [u32; 2],
+        io: [u64; 6],
+        memory: [usize; 4],
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateJobObjectW(security: *const c_void, name: *const u16) -> *mut c_void;
+        fn SetInformationJobObject(job: *mut c_void, class: i32, info: *const c_void, size: u32) -> i32;
+        fn AssignProcessToJobObject(job: *mut c_void, process: *mut c_void) -> i32;
+    }
+    let limits = Limits { flags: KILL_ON_JOB_CLOSE, ..Default::default() };
+    // SAFETY: plain calls with a structure of the stated size and the handle of a child that is not yet waited for.
+    let done = unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        !job.is_null()
+            && SetInformationJobObject(job, LIMITS, (&raw const limits).cast(), size_of::<Limits>() as u32) != 0
+            && AssignProcessToJobObject(job, child.as_raw_handle().cast()) != 0
+    };
+    if done { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+}
+
 /// Stops a process started with `background`, and what it started.
 pub fn kill_group(pid: u32) {
     // SAFETY: plain signal to the process group.

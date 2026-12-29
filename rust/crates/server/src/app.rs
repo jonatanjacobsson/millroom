@@ -3,7 +3,7 @@ use crate::util::{read_json, read_text};
 use crate::{live::Live, mcp_feed::Feed, stock::RotaryCache, validate_service::Service};
 use millroom_masso::Controller;
 use millroom_model::machine;
-use millroom_py::{value, Res};
+use millroom_py::Res;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -17,6 +17,8 @@ pub struct App {
     pub feed: Feed,
     pub validate: Service,
     pub controller: Controller,
+    /// MASSO Link, when Millroom runs it.
+    pub link: Arc<crate::link::Link>,
     pub rotary: Mutex<RotaryCache>,
     pub replay: Mutex<Option<(String, Arc<Value>)>>,
     pub series_lock: Mutex<()>,
@@ -46,10 +48,11 @@ impl App {
             // Another workshop's address must not be asked. Known from the first time the user connected.
             link.host = read_text(&root.join(CONTROLLER_AT)).unwrap_or_default().trim().to_string();
         }
-        // `serve` has already refused a wrong setting; the other commands do not use the controller.
-        link.link3 = link3_setup().ok().flatten();
+        let own = Arc::new(crate::link::Link::new(&root));
+        link.link3 = own.setup();
         App {
             controller: Controller::new(link),
+            link: own,
             root,
             live: Live::default(),
             feed: Feed::default(),
@@ -71,6 +74,7 @@ impl App {
     pub fn profile(&self) -> Res<Value> {
         let mut profile = read_json(&self.profile_path())?;
         profile.as_object_mut().map(|p| p.remove("setup"));
+        millroom_model::measures::fill_machine(&mut profile, &self.root);
         Ok(profile)
     }
 
@@ -114,21 +118,11 @@ impl App {
     }
 }
 
-/// MILLROOM_CONTROLLER: `udp`, also when it is not set, or `link3` for MASSO Link 3 on this computer. It is never
-/// guessed: only one program may be connected to the controller.
-pub fn link3_setup() -> Res<Option<millroom_masso::link3::Setup>> {
-    let set = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
-    match set("MILLROOM_CONTROLLER").as_deref() {
-        None | Some("udp") => Ok(None),
-        Some("link3") => {
-            let Some(api) = set("MILLROOM_LINK3_API").map(PathBuf::from).filter(|p| p.is_absolute()) else {
-                return value("MILLROOM_CONTROLLER=link3 needs MILLROOM_LINK3_API, the full path of MASSO Link's api.json");
-            };
-            let mut setup = millroom_masso::link3::Setup::new(api);
-            setup.machine = set("MILLROOM_LINK3_MACHINE");
-            Ok(Some(setup))
-        }
-        Some(other) => value(format!("MILLROOM_CONTROLLER must be udp or link3, not {other}")),
+impl App {
+    /// The program ends: nothing that it started stays behind.
+    pub fn end(&self) {
+        self.link.stop();
+        self.validate.stop();
     }
 }
 

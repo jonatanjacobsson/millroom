@@ -1,0 +1,30 @@
+MILLROOM
+
+Windows  Double-click Millroom.exe. If Windows says it protected your PC:
+         press "More info", then "Run anyway".
+Mac      Drag Millroom to Applications and double-click it. If macOS refuses:
+         open System Settings, Privacy & Security, and press "Open Anyway"
+         at the bottom.
+Linux    Double-click millroom, or run ./millroom in a terminal.
+
+These warnings come because the program is not signed by a paid developer
+account. Compare the file you downloaded with SHA256SUMS if you want to be sure.
+
+Millroom opens in a window of its own. The first time you are asked which
+machine you have. Close the window to quit. Without WebView2 (Windows) or
+WebKitGTK 4.1 (Linux) your browser shows it instead.
+
+Your work is kept in
+  Windows  %LOCALAPPDATA%\Millroom
+  Mac      Library/Application Support/Millroom in your home folder
+  Linux    ~/.local/share/millroom
+A new version keeps it.
+
+A machine with software V6 needs MASSO Link 3. Choose version 6 under Connection
+in the app, and Millroom fetches it from MASSO, starts it and stops it.
+
+Make a part with Claude: press "Make a part with Claude" in the app, then add
+Millroom to the Claude app, Cursor or Codex with the button. Quit that program
+completely, open it again and describe the part. Keep Millroom open.
+
+Millroom cannot start, stop or move the machine, and it never approves a program.

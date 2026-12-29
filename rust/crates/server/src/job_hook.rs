@@ -136,10 +136,17 @@ impl App {
         millroom_model::machine::profile_path(&self.root)
     }
 
+    /// The machine's own profile comes with what the user measured. Another file is taken as it is.
+    fn profile_at(&self, path: &Path) -> Res<Value> {
+        if path == self.profile_path() { self.profile() } else { read_json(path) }
+    }
+
     /// `mill.py review`: writes review.json and preview.svg to the new folder `out`.
     pub fn mill_review_file(&self, raw: &[u8], nc: &Path, profile: &Path, out: &Path) -> Res<Value> {
         let source = decode_sig(raw).map_err(|e| PyError::new(Kind::Value, e))?;
-        let mut report = self.review(&source, &read_json(profile)?, Some(nc))?;
+        // As written, also a program for a bar in the sunk box: so its zero is not turned either.
+        let cfg = self.profile_for(&self.profile_at(profile)?, &json!({}), &sha256(raw))?;
+        let mut report = self.review(&source, &cfg, Some(nc))?;
         report["sha256"] = sha256(raw).into();
         report["findings"] = group_findings(list(&report, "errors"));
         std::thread::scope(|s| {
@@ -190,7 +197,7 @@ impl App {
     /// Run the workshop checks on the exact bytes. A check that cannot run blocks.
     fn check_job(&self, raw: &[u8], job: &Value, profile: &Path) -> Value {
         let run = || -> Res<Value> {
-            let cfg = read_json(profile)?;
+            let cfg = self.profile_at(profile)?;
             let nc = decode_sig(raw).map_err(|e| PyError::new(Kind::Value, e))?;
             let mut result = self.analyze(&normalize_job(job).unwrap_or_default(), &cfg, Some(&nc))?;
             let report = result["report"].take();

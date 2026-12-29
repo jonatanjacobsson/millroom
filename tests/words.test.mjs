@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alarmHelp, boardSize, cutterGaps, healthLines, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace } from "../frontend/src/lib/words.js";
+import { alarmHelp, boardSize, cutterGaps, healthLines, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace, holdsNow } from "../frontend/src/lib/words.js";
 import { GEOMETRY_LABELS } from "../web/draft.mjs";
 
 const report = {
@@ -42,7 +42,7 @@ test("the status is always there and nothing reads as an approval", () => {
 test("collisions in words", () => {
   assert.equal(plainCollision({ severity: "collision", title: "Collet nut · stock (estimated size)" }).title, "The router's nut hits the wood (its size is estimated)");
   assert.equal(plainCollision({ severity: "margin", title: "Cutter flutes · fixture 2" }).title, "The cutter comes very close to clamp 2");
-  assert.deepEqual(plainCollision({ severity: "limit", title: "x span", fix: "Do this" }), { title: "x span", help: "Do this" });
+  assert.deepEqual(plainCollision({ severity: "limit", title: "a span", fix: "Do this" }), { title: "a span", help: "Do this" });
 });
 
 test("one problem seen by both checks is told once, with every line kept", () => {
@@ -124,4 +124,29 @@ test("the machine's signal and hours are told as far as they are known", () => {
   const all = { wifi: { quality: "weak", dbm: -77 }, spindle_hours: 12.4, lubrication: { hours: 30, remind_hours: 50, due: false } };
   assert.deepEqual(healthLines(all), [["Wi-Fi", "weak. The machine may lose contact (-77 dBm)", true], ["Spindle has run", "12 h", false], ["Since it was lubricated", "30 h of 50 h", false]]);
   assert.deepEqual(healthLines({ wifi: null, spindle_hours: null, lubrication: null }), []);
+});
+
+test("a program without its board and cutter asks for them and never looks checked", () => {
+  const found = sortFindings({ status: "BLOCKED", findings: [
+    { message: "Board not stated · nothing is checked against the wood or the table", count: 1, lines: "" },
+    { message: "Cutter not stated · nothing is checked for its size, its shaft and the router", count: 1, lines: "" },
+  ] });
+  assert.deepEqual([found.setup.length, found.fix.length], [2, 0]);
+  const said = verdict("BLOCKED", found, { tone: "ok" });
+  assert.match(said.title, /Tell Millroom about the board and the cutter/);
+  assert.match(said.short, /^BLOCKED .*not checked$/);
+});
+
+test("the plate and the Z travel that the user stated get plain words", () => {
+  assert.match(plain("Z plate may reach fixture 1 · it stays 80 mm above the table, and this goes up to 102 mm").title, /may hit clamp 1/);
+  assert.match(plainCollision({ severity: "limit", title: "z span" }).title, /Z travel/);
+});
+
+test("what is measured for one program is told apart from what is measured once", () => {
+  const { machine } = sortFindings({ findings: [], missing: ["rpm_range", "installed_tool", "clearance_z_mm", "firmware"] });
+  assert.deepEqual(machine.map(holdsNow), [false, true, true, false]);
+  for (const text of ["RPM outside setup", "max_feed_mm_min exceeded", "max_plunge_mm_min exceeded", "X outside tool-center bounds (g54_tool_center_bounds_mm)", "too deep (lowest_tip_z_mm)"]) {
+    const p = plain(text);
+    assert.ok(p.group === "fix" && p.help && !/_mm|setup/.test(p.title), text);
+  }
 });

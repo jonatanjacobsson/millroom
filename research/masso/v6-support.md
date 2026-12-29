@@ -2,7 +2,7 @@
 
 What the app and the MCP server use from MASSO G3 software V6, and what has been seen on the real machine.
 The controller runs 5-Axis v6.00.04B, a public beta, kernel v3.20, level Advanced, since 2026-12-28. MASSO Link 3.00
-runs on the Millroom server since the same day. The rest comes from the vendor pages at the end, and from a simulator
+runs on the Millroom server since the same day, as a service of its own. Since 2026-12-29 Millroom can also run it itself. The rest comes from the vendor pages at the end, and from a simulator
 built from their examples (tests/fake_link3.py).
 
 ## What is useful
@@ -40,8 +40,12 @@ text recognition and no guess: what does not match exactly, or is covered, is nu
 | Feed and its percent | Beside A | A feed with an 8 or a 9 |
 | Program line | The marked row of the list on F2 | 0 and 7 are found from the rows above and below, else null |
 
-- Only an upright screen, 768 x 1024, with software 6.00.04B. Another size gives "not known". Another version may draw
-  differently, and then the same happens.
+- A screen of 1024 x 768, upright or lying down, with software 6.00.04B. Both draw the same characters in other places.
+  Another size gives "not known". Another version may draw differently, and then the same happens.
+- Lying down it was read from three pictures of 2026-12-29, all at the same position and without a program: X, Y, Z, A,
+  machine position, offset and feed. The program line is null there, because the place of the list has not been seen with
+  a program in it. To go has not been seen lit.
+- A number too long for its field, such as -1219.000, is not known: its minus would stand outside the field.
 - The spindle speed is not read. The router has no readout.
 - The line on the screen is the line in the file, counted from 1. Whether the marked line is the one that cuts or the
   one that was read ahead is not known before a real run. `placeOf` in web/follow.mjs therefore lets the position
@@ -160,12 +164,79 @@ the controller makes every client wait, from 5 s up to 5 minutes.
 client must be off, and the other way around. That is why the backend is a setting and never a
 fallback: a server that switched by itself could take the link from the other program.
 
+## MASSO Link as a part of Millroom
+
+Since 2026-12-29 Millroom can fetch, start, watch and stop MASSO Link itself (`rust/crates/server/src/link/`). A person
+chooses software V6 under Connection, presses the fetch button and types the address and the access code. Nothing is
+installed or set by hand. The choice between v5 and V6 is the person's or the server settings', never Millroom's.
+
+**May it be passed on? No.** Read on 2026-12-29:
+
+- [MASSO's terms](https://www.masso.com.au/terms-and-conditions/) count "Desktop Software" that is supplied separately
+  as their software. 5.1 gives a non-exclusive, non-transferable licence to use it with their products. 6.1.1 and 6.1.2
+  forbid to copy it, change it, decompile it and communicate it to the public, 6.1.3 to transfer or sublicense it.
+- The archives hold `THIRD-PARTY-NOTICES.txt` only, with the notices of the parts by others. No licence for MASSO Link
+  itself, and nothing that allows passing it on. The user guide and the API pages say nothing about it either.
+
+So MASSO Link is not in this repository, the release files or an image. Millroom fetches it from MASSO's own address
+after a press on a button that names the source and the size, with the terms linked beside it. This is a reading of the
+text by a layman and not legal advice. A written yes from MASSO would be needed for anything more.
+
+**The files.** Version 3.00, from `https://www.masso.com.au/downloads/MASSO%20Link/08%20-%20v3.00/`. The checksums are in
+`release.rs` and agree with the vendor's SHA256SUMS.txt. Another file is thrown away, so a new version of MASSO Link needs
+a new Millroom.
+
+| System | File | Bytes | Tried |
+| --- | --- | --- | --- |
+| Linux x86-64, glibc 2.34 or newer | tar.gz | 14,094,001 | Fetched and unpacked through Millroom, and run by it without a network |
+| Windows x86-64 | zip | 13,956,261 | Unpacked, run, restarted and ended by the Windows Millroom under Wine, without a network. **Not on Windows** |
+| macOS 11 or newer, Intel and Apple | zip | 27,741,443 | Contents looked at and unpacked. Millroom's code for it passes the compiler's check. **Never run** |
+| Linux arm64, and arm64 containers | none | | MASSO makes none. The app says so |
+
+**How the program behaves** (3.00, by the vendor's text and seen in a sandbox without a network on Linux):
+
+- `masso-link --headless --dir FOLDER` runs without a window and keeps everything in that folder: `MASSO_Link.settings`,
+  `MASSO_Link.key`, `engine.lock` and, while it runs, `api.json`. Without `--dir` macOS uses
+  `~/Library/Application Support/MASSO Link/`; the others use the folder that it runs from.
+- `api.json` came after about 25 ms. A second one in the same folder says that one runs already, and ends.
+- `POST /v1/shutdown`, SIGTERM and Ctrl+C end it in about 0.4 s and remove `api.json`. After a kill the old file stays, and
+  the next start writes a new one.
+- The settings can be moved with the key: the access code is still known then. Without the key it has to be typed again.
+
+**What Millroom does with it.**
+
+- Program and settings are in Millroom's data folder, `out/masso-link/{program,settings}`. An installed copy can be used
+  where it is, if its checksum is the known one: the page has no login and must not be able to start any program.
+- It is started with the server and again after a crash, after 1 to 30 s. After three failures in a row Millroom gives up
+  and says why. When it does not answer for a minute it is started again.
+- It ends with Millroom, also when Millroom is killed: on Linux and macOS a small process of Millroom's holds a pipe and
+  ends it, on Windows a job object does. Disconnect stops it too, so that another program can reach the machine.
+- MASSO Link's own output is kept in memory only, the last 40 lines, to tell why it did not start.
+- The access code goes from the page through Millroom to MASSO Link on 127.0.0.1. Millroom stores and logs it nowhere.
+  Between a browser on another computer and Millroom it travels over plain http, unless there is a proxy with https. The
+  page says so.
+
+| Route | Does |
+| --- | --- |
+| GET /api/link | `software`, `phase` (`off`, `none`, `unsupported`, `fetching`, `starting`, `running`, `paused`, `failed`), `trouble`, `offer` |
+| POST /api/link/choose `{software}` | `v5` or `v6`. Refused when the server's settings decide |
+| POST /api/link/fetch `{again}`, /cancel, /start | Fetches, stops fetching, starts |
+| POST /api/link/use `{path}` | Uses an installed copy |
+| POST /api/link/machine `{host, code}` | Gives MASSO Link the machine. It replaces the one before |
+
+Not tried yet: a real machine through a MASSO Link that Millroom started. That computer must not take the connection of
+the workshop server, so the tests used made-up machines and addresses that belong to nobody.
+
 ## The setting
+
+Only for a server whose owner decides. In the app nothing of this is needed.
 
 | Variable | Meaning |
 | --- | --- |
-| `MILLROOM_CONTROLLER` | `udp` (also when it is not set) or `link3`. Anything else stops the start |
-| `MILLROOM_LINK3_API` | Full path of `api.json`. Required for `link3` |
+| `MILLROOM_CONTROLLER` | Not set: the choice made in the app, and UDP until one is made. `udp` or `link3` decides for all. Anything else stops the start |
+| `MILLROOM_LINK3_API` | Full path of the `api.json` of a MASSO Link that somebody else starts. Not set or empty with `link3`: Millroom runs MASSO Link itself |
+| `MILLROOM_LINK3_PROGRAM` | Full path of the program to run instead of the fetched one. Its checksum is not checked |
+| `MILLROOM_LINK3_RELEASE` | A JSON file with `version`, `url`, `size`, `sha256`, `program` and `program_sha256` of another archive |
 | `MILLROOM_LINK3_MACHINE` | Name, id, serial or address of the machine. Needed only when MASSO Link has several |
 
 With `udp` the answers have the same fields as before, and nothing else is sent to the controller.
@@ -191,7 +262,7 @@ What happens at an error:
 
 | Answer | Millroom |
 | --- | --- |
-| No `api.json`, or nothing listens | Says that MASSO Link is not running, tries again by itself |
+| No `api.json`, or nothing listens | Says that MASSO Link is not running, tries again by itself. One that Millroom runs is started again |
 | 401 | Reads `api.json` again and asks once more |
 | 409 `pin_required`, `pin_needed` | Says that the access code is missing and where to set it |
 | 429 | Waits as long as `Retry-After` says, at most 5 s, three times |
@@ -259,6 +330,7 @@ was never tried here. The message therefore does not claim that 5.09 lacks it.
 
 - [MASSO Link API](https://docs.masso.com.au/getting-started-guides/machining-with-masso/wi-fi-connectivity/masso-link-3-api) and [endpoints](https://docs.masso.com.au/getting-started-guides/machining-with-masso/wi-fi-connectivity/masso-link-3-api-endpoints), API 1.0, updated 2026-12-21
 - [MASSO Link 3.00 user guide](https://docs.masso.com.au/getting-started-guides/machining-with-masso/wi-fi-connectivity/masso-link-3)
+- [MASSO terms and conditions](https://www.masso.com.au/terms-and-conditions/), read 2026-12-29
 - [Release notes 6.00.04b](https://docs.masso.com.au/getting-started-guides/Software/masso-g3/release_notes_beta_6.00.04b)
 - [Lua API 2.0 changes](https://docs.masso.com.au/lua-api-v2-changes), [Lua functions](https://docs.masso.com.au/lua-functions) and the page of each M group
 - [G210](https://docs.masso.com.au/supported-g-codes/g210-surface-map), [G38.3 to G38.5](https://docs.masso.com.au/supported-g-codes/g38.3-g38.5-probe-cycles), [G54.1](https://docs.masso.com.au/supported-g-codes/g54.1-extended-work-offsets), [G10](https://docs.masso.com.au/supported-g-codes/g10-set-work-offset-values)

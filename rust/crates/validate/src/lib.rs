@@ -187,8 +187,13 @@ pub fn validate(request: &Value) -> Result<Value, String> {
     }
     if geo.is_none() {
         not_checked.push(nc_item("collet nut, router body, clamp and Z plate", "geometry (web/setup-geometry.json) not given"));
-    } else if let Some(n) = &job.plate_note {
-        not_checked.push(nc_item("Z plate", n));
+    } else {
+        if geo.is_some_and(|g| g.get("body").is_none()) {
+            not_checked.push(nc_item("collet nut, router body and clamp", "the sizes of the router are not known"));
+        }
+        if let Some(n) = &job.plate_note {
+            not_checked.push(nc_item("Z plate", n));
+        }
     }
     if !unplaced.is_empty() {
         let (a, b) = (unplaced[0], unplaced[unplaced.len() - 1]);

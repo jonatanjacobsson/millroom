@@ -4,6 +4,7 @@
   import { api } from "../lib/api.js";
   import { own } from "../lib/own.svelte.js";
   import { AREAS, MODELS } from "../lib/own.js";
+  import { measures } from "../lib/measures.svelte.js";
   import Field from "./Field.svelte";
 
   let { show } = $props();
@@ -13,8 +14,10 @@
   let name = $state(s.model && !MODELS.includes(s.model) ? s.model : "");
   let x = $state(s.area_mm ? String(s.area_mm[0]) : ""), y = $state(s.area_mm ? String(s.area_mm[1]) : "");
   let router = $state(s.router ?? ""), diameter = $state(s.router_diameter_mm ? String(s.router_diameter_mm) : "");
+  let plate = $state(s.plate_height_mm ? String(s.plate_height_mm) : ""), travel = $state(s.z_travel_mm ? String(s.z_travel_mm) : "");
   let controller = $state(s.controller ?? "");
   let busy = $state(false), problem = $state("");
+  measures.load().catch(() => {});
 
   function picked() {
     const area = AREAS[model];
@@ -39,7 +42,8 @@
     if (!x !== !y) return (problem = "Give both sizes of the working area, or leave both empty.");
     store({
       model: (model === "other" ? name.trim() || "Another machine" : model) || null, area_mm: x ? [Number(x), Number(y)] : null,
-      router: router || null, router_diameter_mm: router === "other" ? Number(diameter) : null, controller: controller || null,
+      router: router || null, router_diameter_mm: router === "other" ? Number(diameter) : null,
+      plate_height_mm: plate ? Number(plate) : null, z_travel_mm: travel ? Number(travel) : null, controller: controller || null,
     });
   }
 </script>
@@ -78,6 +82,10 @@
     <Field number required min="20" max="200" label="How wide is its body? (mm)" bind:value={diameter} />
     <p class="dim">Often 65, 71 or 80. It is taken to be this wide all the way down to the collet, so it may warn a little early.</p>
   {/if}
+  <Field number min="1" max="299" label="Height of the Z plate above the table (mm)" bind:value={plate} />
+  <p class="dim">The Z plate is the flat metal plate low down on the Z axis, close to the router. It follows the router sideways but never goes up or down, so tall wood and clamps can hit it. Measure with a ruler from the table to the lowest edge of the plate. Leave it empty if you are not sure.</p>
+  <Field number min="10" max="1000" label="Z travel, from the top to the bottom (mm)" bind:value={travel} />
+  <p class="dim">How far the router can go up and down. On a MASSO, look at the settings of the Z axis on the F1 screen: it is the distance between the lowest and the highest place. Do not drive Z to its stop to find out. Leave it empty if you are not sure.</p>
   <label>
     Controller
     <select bind:value={controller}>
@@ -101,3 +109,11 @@
     {/if}
   </div>
 </form>
+{#if !first}
+  <h3>Measured at the machine</h3>
+  <p>How far and how fast it goes, and how the router turns. You read or measure one number at a time, with pictures.</p>
+  <div class="row">
+    <button type="button" onclick={() => measures.start("machine", show)}>Measure your machine</button>
+    {#if measures.known}<span class="dim">{measures.machineLeft ? measures.machineLeft + " left" : "Everything is filled in"}</span>{/if}
+  </div>
+{/if}

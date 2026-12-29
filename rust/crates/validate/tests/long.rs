@@ -3,6 +3,7 @@
 use serde_json::{json, Value};
 
 fn plain(mut answer: Value) -> Value {
+    answer["core"]["version"] = json!("any"); // the answers are older than the version of today
     for key in ["seconds", "phases", "peak_mb"] {
         answer["stats"].as_object_mut().unwrap().remove(key);
     }

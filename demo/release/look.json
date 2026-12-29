@@ -6,10 +6,11 @@
  ],
  "fps": 30,
  "series": [
-  "viaduct-1",
-  "viaduct-2",
-  "viaduct-3"
+  "sign-1",
+  "sign-2",
+  "sign-3"
  ],
+ "open": "series/91/3",
  "ready": {
   "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
  },
@@ -83,13 +84,13 @@
     {
      "t": 0.1,
      "do": "eval",
-     "js": "location.hash='series/90/3'"
+     "js": "location.hash='series/91/3'"
     },
     {
      "t": 0.4,
      "do": "wait",
      "host": true,
-     "js": "document.querySelector('footer').dataset.ready==='true'&&/600/.test(document.querySelector('.panel').textContent)&&/20 min/.test(document.querySelector('.panel').textContent)",
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/720/.test(document.querySelector('.panel').textContent)&&/^03/.test(document.querySelector('nav[aria-label=\"Job series\"] [aria-current]').textContent)",
      "max": 60,
      "required": true
     },
@@ -126,8 +127,8 @@
    ]
   },
   {
-   "id": "play",
-   "dur": 11,
+   "id": "job1",
+   "dur": 8,
    "frame": "app",
    "layers": {
     "app": {
@@ -140,19 +141,25 @@
      "cx": 960,
      "cy": 480,
      "z": 1,
-     "dur": 0.8
+     "dur": 0.6
     },
     {
      "t": 2.4,
      "sel": ".stage",
      "pad": 0,
      "maxz": 1.6,
-     "dur": 1.2
+     "dur": 1.0
     }
    ],
    "pointer": [
     {
-     "t": 1.0,
+     "t": 0.8,
+     "sel": "nav[aria-label=\"Job series\"] button",
+     "text": "01 logo",
+     "click": true
+    },
+    {
+     "t": 2.0,
      "sel": ".view select",
      "click": true,
      "do": "set",
@@ -161,27 +168,183 @@
    ],
    "actions": [
     {
-     "t": 2.2,
+     "t": 1.4,
+     "do": "wait",
+     "host": true,
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/720/.test(document.querySelector('.panel').textContent)&&/^01/.test(document.querySelector('nav[aria-label=\"Job series\"] [aria-current]').textContent)",
+     "max": 60,
+     "required": true
+    },
+    {
+     "t": 2.6,
      "do": "scrub",
      "sel": ".track input",
      "from": 0,
      "to": 1,
-     "dur": 8.2
+     "dur": 5
     }
    ],
    "badges": [
     {
-     "t0": 2.4,
-     "t1": 10.6,
+     "t0": 2.6,
+     "t1": 7.8,
      "y": 130,
      "key": "badge.fast"
     }
    ],
    "caps": [
     {
-     "t0": 0.5,
-     "t1": 10.6,
-     "key": "rel.look.3"
+     "t0": 0.3,
+     "t1": 7.8,
+     "key": "rel.look.job1"
+    }
+   ]
+  },
+  {
+   "id": "job2",
+   "dur": 8,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.6
+    },
+    {
+     "t": 2.4,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.0
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.8,
+     "sel": "nav[aria-label=\"Job series\"] button",
+     "text": "02 text",
+     "click": true
+    },
+    {
+     "t": 2.0,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "detail"
+    }
+   ],
+   "actions": [
+    {
+     "t": 1.4,
+     "do": "wait",
+     "host": true,
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/720/.test(document.querySelector('.panel').textContent)&&/^02/.test(document.querySelector('nav[aria-label=\"Job series\"] [aria-current]').textContent)",
+     "max": 60,
+     "required": true
+    },
+    {
+     "t": 2.6,
+     "do": "scrub",
+     "sel": ".track input",
+     "from": 0,
+     "to": 1,
+     "dur": 5
+    }
+   ],
+   "badges": [
+    {
+     "t0": 2.6,
+     "t1": 7.8,
+     "y": 130,
+     "key": "badge.fast"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.3,
+     "t1": 7.8,
+     "key": "rel.look.job2"
+    }
+   ]
+  },
+  {
+   "id": "job3",
+   "dur": 8,
+   "frame": "app",
+   "layers": {
+    "app": {
+     "o": 1
+    }
+   },
+   "cam": [
+    {
+     "t": 0,
+     "cx": 960,
+     "cy": 480,
+     "z": 1,
+     "dur": 0.6
+    },
+    {
+     "t": 2.4,
+     "sel": ".stage",
+     "pad": 0,
+     "maxz": 1.6,
+     "dur": 1.0
+    }
+   ],
+   "pointer": [
+    {
+     "t": 0.8,
+     "sel": "nav[aria-label=\"Job series\"] button",
+     "text": "03 outline",
+     "click": true
+    },
+    {
+     "t": 2.0,
+     "sel": ".view select",
+     "click": true,
+     "do": "set",
+     "value": "detail"
+    }
+   ],
+   "actions": [
+    {
+     "t": 1.4,
+     "do": "wait",
+     "host": true,
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/720/.test(document.querySelector('.panel').textContent)&&/^03/.test(document.querySelector('nav[aria-label=\"Job series\"] [aria-current]').textContent)",
+     "max": 60,
+     "required": true
+    },
+    {
+     "t": 2.6,
+     "do": "scrub",
+     "sel": ".track input",
+     "from": 0,
+     "to": 1,
+     "dur": 5
+    }
+   ],
+   "badges": [
+    {
+     "t0": 2.6,
+     "t1": 7.8,
+     "y": 130,
+     "key": "badge.fast"
+    }
+   ],
+   "caps": [
+    {
+     "t0": 0.3,
+     "t1": 7.8,
+     "key": "rel.look.job3"
     }
    ]
   },
@@ -216,20 +379,10 @@
      "sel": ".view select",
      "click": true,
      "do": "set",
-     "value": "pathView"
+     "value": "topView"
     }
    ],
-   "actions": [
-    {
-     "t": 3.4,
-     "dur": 4.2,
-     "do": "orbit",
-     "host": true,
-     "sel": ".stage canvas",
-     "dx": 300,
-     "dy": 20
-    }
-   ],
+   "actions": [],
    "caps": [
     {
      "t0": 0.5,

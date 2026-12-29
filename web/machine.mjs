@@ -501,7 +501,7 @@ function thickness() {
       ? 2.4
       : mode === "detail"
         ? 0.65
-        : Math.max(0.06, Math.min(span / 340, tool.diameter * 0.16));
+        : Math.max(0.06, Math.min(span / 340, bare ? Infinity : tool.diameter * 0.16));
   for (const trace of traces) {
     if (trace.offsets) continue;
     const mat = new T.Matrix4();
@@ -516,6 +516,7 @@ function thickness() {
   }
 }
 let moves = [],
+  bare = false, // only the path is known: no board, no cutter and no machine is drawn
   tool,
   tools = {}, // by number, for a program that changes cutter
   shownTool = null,
@@ -587,10 +588,10 @@ function view(id) {
     detail = id === "detail";
   reference.visible = ref;
   // While following, the machine can be switched on in every view.
-  base.visible = machineShown() && ((full && !ref) || detail || (!!beforeFollow && !ref));
+  base.visible = !bare && machineShown() && ((full && !ref) || detail || (!!beforeFollow && !ref));
   work.visible = !ref;
   rotaryFixed.visible = !ref;
-  cutter.visible = !ref;
+  cutter.visible = !ref && !bare;
   seatCutter();
   controls.enablePan = !detail;
   controls.zoomToCursor = false;
@@ -649,8 +650,8 @@ function place() {
   const angle = m.a0 + (m.a1 - m.a0) * (t - i);
   work.rotation.x = (angle * Math.PI) / 180;
   turnUnit?.(angle);
-  syncCutter(m.diameter ?? tool.diameter, m.tool);
-  emit("tool", rotary ? "A " + angle.toFixed(2) + "° · Ø" + (m.diameter ?? tool.diameter) + " mm" : "");
+  if (!bare) syncCutter(m.diameter ?? tool.diameter, m.tool);
+  emit("tool", rotary ? "A " + angle.toFixed(2) + "°" + (bare ? "" : " · Ø" + (m.diameter ?? tool.diameter) + " mm") : "");
   marker.position.copy(inScene(point));
   y.position.y = marker.position.y - HOME[1];
   x.position.x = marker.position.x - HOME[0];
@@ -660,7 +661,8 @@ function place() {
   movingShadows();
   if (!beforeFollow || pace.due(performance.now())) look.touch();
   const remainingOn = shown.showRemaining && (remainingMesh || cutting);
-  stock.visible = shown.showStock && !remainingOn;
+  if (bare) showPin();
+  stock.visible = !bare && shown.showStock && !remainingOn;
   // The finished part is another mesh: the finer one of finishHere, or the server's. Until it is there, and on
   // the way, the board that follows the slider is shown.
   const onTheWay = cutting && !(remainingMesh && t >= moves.length - 1e-9);
@@ -863,13 +865,26 @@ export function plotProbe(points) {
   place();
 }
 
+// Around the moves, for the camera and the place in the scene. It is no board and is never drawn.
+function around(moves) {
+  const low = [0, 0, 0], high = [0, 0, 0]; // with zero in it, which is marked
+  for (const m of moves) for (const p of [m.from, m.to]) p.forEach((v, k) => {
+    low[k] = Math.min(low[k], v);
+    high[k] = Math.max(high[k], v);
+  });
+  return [...low, ...high.map((v, k) => Math.max(v, low[k] + 0.1))];
+}
 export function preview(result, path = null) {
-  const { report, job } = result;
+  const { report } = result;
+  let { job } = result;
   stop();
   stockToken++;
   jogPoint = null;
   moves = path ?? segments(report);
   rotary = !!report.rotary;
+  bare = !!result.bare;
+  if (bare && moves.length) job = { ...job, stock: around(moves), fixtures: [] };
+  if (followPin) followPin.visible = false;
   cadRequest = {
     archive: Number.isInteger(result.archive) ? result.archive : null,
     job,
@@ -885,7 +900,8 @@ export function preview(result, path = null) {
     });
     rotaryFixed.remove(child);
   }
-  tool = job.tool;
+  tool = bare ? null : job.tool;
+  shownTool = null;
   tools = job.tools && !Array.isArray(job.tools) ? job.tools : {};
   // Optional plate_height_mm moves the whole Z assembly; absent means the measured 64 mm.
   setFrame(geometryFor(job));
@@ -903,7 +919,7 @@ export function preview(result, path = null) {
   hot = null;
   fixtures.length = traces.length = 0;
   probeCloud = null;
-  const layout = placement(job.stock, moves, tool.diameter / 2);
+  const layout = placement(job.stock, moves, bare ? 0 : tool.diameter / 2);
   origin.fromArray(layout.origin);
   if (rotary) origin.z = bed.z + rotaryDims.centerHeight;
   sunk = rotary && job.mount === SUNK;
@@ -927,7 +943,7 @@ export function preview(result, path = null) {
   exactDrop();
   const bounds = new T.Box3();
   for (const [i, b] of [job.stock, ...job.fixtures].entries()) {
-    if (rotary) {
+    if (rotary && !bare) {
       const left = b[0],
         r = b[4];
       const square = !!job.section?.width;
@@ -1008,7 +1024,14 @@ export function preview(result, path = null) {
   buildTrace(false);
   buildTrace(true);
   if (probePoints.length) plotProbe(probePoints);
-  mountCutter(tool);
+  if (bare) {
+    // Zero of the program: red to the right, green away from you, blue up.
+    const zero = new T.AxesHelper(Math.max(8, span / 7));
+    zero.material.depthTest = false;
+    zero.renderOrder = 8;
+    zero.userData.path = zero.userData.noEdges = true;
+    work.add(zero);
+  } else mountCutter(tool);
   timing = planTiming(moves, { rotary });
   emit("rotaryNote", rotary && rotaryInfo ? {
     conflict: (!sunk && rotaryInfo.heightConflict) || "", // in the box the server's check has the plate at its real height
@@ -1024,24 +1047,24 @@ export function preview(result, path = null) {
     " segments · " +
     timingLabel(timing) +
     " · known trace only");
-  emit("footprint", [
+  emit("footprint", bare ? "" : [
     layout.oversized ? "Stock is larger than the machine area" : "",
     layout.outside ? "Cutter leaves the machine area at L" + layout.outside : "",
   ].filter(Boolean).join(" · "));
   emit("length", moves.length);
   t = 0;
-  setLayers({ showRemaining: true, showPath: false });
+  setLayers(bare ? { showRemaining: false, showPath: true, showRapids: true, showFuture: true } : { showRemaining: true, showPath: false });
   remainingMesh = null;
   cuttingDrop();
   stockSim = null;
   shownCheckpoint = -1;
   liveJob = job;
   // A later step of a series starts from the board the earlier ones left, which takes a moment: see finishHere.
-  if (!(job.series?.step > 1)) startCutting(job);
+  if (!bare && !(job.series?.step > 1)) startCutting(job);
   resize();
   place();
   view(report.rotary !== undefined ? "pathView" : "overview");
-  analyze(report, job);
+  if (!bare) analyze(report, job);
 }
 
 function typedMesh(mesh) {
@@ -1120,7 +1143,7 @@ async function finishHere(job, token) {
     const response = await fetch("/api/stock", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ earlier: true, job: { stock: job.stock, series: job.series } }),
+      body: JSON.stringify({ earlier: true, job: { stock: job.stock, series: job.series, synthetic: job.synthetic } }),
     });
     if (!response.ok) return null;
     earlier = await response.json();
@@ -1620,6 +1643,15 @@ export function follow(n) {
   if (playing) stop();
   jogPoint = null;
   t = Math.max(0, Math.min(moves.length, n));
+  showPin();
+  place();
+  if (gl.fenceSync) {
+    drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+  }
+}
+// The ring at the place in the program, where no cutter is drawn or it is hard to see.
+function showPin() {
   if (!followPin) {
     const mat = (color, opacity) => new T.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity });
     followPin = new T.Group();
@@ -1630,11 +1662,6 @@ export function follow(n) {
   }
   followPin.position.copy(inScene(pointAt(moves, t).point));
   followPin.visible = true;
-  place();
-  if (gl.fenceSync) {
-    drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
-  }
 }
 // Following shows the path done so far over a clear board; the solid only has a few in-between stages.
 // A board that earlier jobs of the series have cut in is shown as it is now, not as a new one.

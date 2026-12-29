@@ -1,5 +1,6 @@
 //! Programs with several cutters. `job.tools` names them by their number in the program, `{"1": {...}, "2": {...}}`,
-//! or as a list with `number`. `job.tool` is the first one. Every line belongs to the cutter that is fitted there.
+//! or as a list with `number`. `job.tool` is the first one, unless `tools` has it under another number. Every line
+//! belongs to the cutter that is fitted there.
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 
@@ -48,7 +49,9 @@ pub fn resolve(job: &Value, source: &str) -> (Value, Cutters) {
     let mut known: BTreeMap<u32, Value> =
         all.iter().filter(|(n, _)| numbers.contains(n)).map(|(n, t)| (*n, named(t))).collect();
     let single = job.get("tool").filter(|t| t.is_object()).map(named);
-    if let (Some(first), Some(tool)) = (numbers.first(), &single) {
+    // A cutter that is in the list with another number does not stand in for a first number without sizes.
+    let elsewhere = numbers.len() > 1 && all.iter().any(|(n, t)| Some(n) != numbers.first() && Some(named(t)) == single);
+    if let (Some(first), Some(tool), false) = (numbers.first(), &single, elsewhere) {
         known.entry(*first).or_insert_with(|| tool.clone());
     }
     let mut out = crate::util::without(job, &["tools"]);
@@ -107,13 +110,18 @@ impl Cutters {
         Value::Object(self.known.iter().map(|(n, t)| (n.to_string(), t.clone())).collect::<Map<_, _>>())
     }
 
-    /// Writes the cutter of every move into it, for the drawing and the remaining stock.
+    /// Writes the cutter of every move into it, for the drawing and the remaining stock. Where the fitted one has no
+    /// sizes, `tool` is the one used in its place and `no_sizes` the number that is really fitted.
     pub fn tag(&self, moves: &mut [Value]) {
-        if !self.many() {
+        if !self.many() && self.unknown().is_empty() {
             return;
         }
         for m in moves {
-            let n = self.judge(m["line"].as_u64().unwrap_or(0));
+            let line = m["line"].as_u64().unwrap_or(0);
+            let (fitted, n) = (self.at(line), self.judge(line));
+            if fitted != n {
+                m["no_sizes"] = fitted.into();
+            }
             if let Some(tool) = self.known.get(&n) {
                 m["tool"] = n.into();
                 m["diameter"] = tool["diameter"].clone();
@@ -146,5 +154,19 @@ mod tests {
         let (_, c) = resolve(&plain, TWO);
         assert_eq!(c.unknown(), [(2, 7)]);
         assert_eq!((c.at(8), c.judge(8)), (2, 1));
+    }
+
+    #[test]
+    fn a_listed_cutter_does_not_stand_in_for_another_number() {
+        let six = json!({"diameter": 6});
+        // T1 is fitted first and has no sizes: `tool` is number 2 of the list
+        let (_, c) = resolve(&json!({"tool": six, "tools": {"2": six}}), TWO);
+        assert_eq!(c.unknown(), [(1, 3)]);
+        let mut moves = [json!({"line": 4}), json!({"line": 8})];
+        c.tag(&mut moves);
+        assert_eq!(moves[0], json!({"line": 4, "no_sizes": 1, "tool": 2, "diameter": 6}));
+        assert_eq!(moves[1], json!({"line": 8, "tool": 2, "diameter": 6}));
+        // a `tool` that the list does not have is the first one
+        assert!(resolve(&json!({"tool": {"diameter": 3}, "tools": {"2": six}}), TWO).1.unknown().is_empty());
     }
 }

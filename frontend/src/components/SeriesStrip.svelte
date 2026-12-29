@@ -6,7 +6,8 @@
   let series = $derived(session.report?.series);
   let rows = $state.raw([]);
   $effect(() => {
-    if (series) api("series").then((r) => (rows = r.series), () => (rows = []));
+    // Number 0 is the built-in example, which is not among the user's own boards.
+    if (series) (series.number ? api("series").then((r) => r.series) : api("series/example").then((r) => [r])).then((r) => (rows = r), () => (rows = []));
   });
   let own = $derived(rows.find((r) => r.number === series?.number));
   let steps = $derived.by(() => {

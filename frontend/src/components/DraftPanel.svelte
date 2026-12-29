@@ -4,6 +4,7 @@
   import { api } from "../lib/api.js";
   import { cutterNote, suggestCutter } from "../lib/cutters.js";
   import { draft } from "../lib/draft.svelte.js";
+  import { own } from "../lib/own.svelte.js";
   import { lastSetup, stayOpen } from "../lib/remember.js";
   import { session } from "../lib/session.svelte.js";
   import { MATERIALS, materialOf } from "../lib/shapes.js";
@@ -110,7 +111,7 @@
 {/snippet}
 
 <h2 tabindex="-1">{parts ? "What should it look like?" : "Tell Millroom about the board"}</h2>
-<p>{parts ? "Describe the board, the cutter and the cuts. You see the result in the next step." : "The file only holds the moves. Millroom needs the board and the cutter to show what happens."}</p>
+<p>{parts ? "Describe the board, the cutter and the cuts. You see the result in the next step." : "The file only holds the moves. Millroom needs the board and the cutter to check them."}</p>
 
 {#if s.synthetic}
   <div class="state">
@@ -227,7 +228,7 @@
     <div class="fields" oninput={typed} onchange={typed}>
       <label>Clamps and screws to check against (optional)<textarea rows="3" placeholder="60,0,0,75,15,12" bind:value={s.fixtures}></textarea></label>
       <p class="dim">One per line: left, front, bottom, right, back and top, measured from zero in mm. You can leave this out and place the clamps at the machine, when you have seen the path.</p>
-      <Field number min="1" max="299" label="Height of the plate that holds the router, above the table (mm, empty = 64, as measured)" bind:value={s.plateHeight} />
+      <Field number min="1" max="299" label={"Height of the plate that holds the router, above the table (mm, empty = " + (own.plateHeight ? own.plateHeight + ", as in Your machine" : "not known, so not checked") + ")"} bind:value={s.plateHeight} />
       {#if parts}
         <label class="tick"><input type="checkbox" checked={s.program === "lua"} disabled={s.ops.length > 1 || draft.op.type !== "rect"} onchange={(e) => draft.setMode(e.currentTarget.checked ? "lua" : "rect")} /> Make the program with Lua (one groove only)</label>
         <button type="button" onclick={() => draft.setMode("nc")}>Write the G-code yourself</button>
@@ -249,7 +250,7 @@
     <div class="row">
       <button type="button" class="go" disabled={!!gaps.length || !!unknown.length} onclick={() => session.go("draft")}>Show me the cut</button>
       <button type="button" disabled={busy || !!gaps.length || !!unknown.length} onclick={() => run(async () => "Saved as part number " + (await draft.saveJob()))}>Save</button>
-      <button type="button" onclick={() => show("open")}>Back</button>
+      <button type="button" onclick={() => show(session.bare ? "look" : "open")}>Back</button>
     </div>
   </div>
 </form>

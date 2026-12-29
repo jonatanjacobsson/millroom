@@ -2,7 +2,7 @@
 use crate::app::App;
 use crate::util::{list, read, read_json, text};
 use crate::workshop::COMMENT;
-use millroom_py::{format_g as g, get_true, item, loads, number, sha256, split_lines, str, strip, type_error, type_name, value, Res};
+use millroom_py::{dumps, format_g as g, get_true, item, loads, number, sha256, split_lines, str, strip, type_error, type_name, value, Res};
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::f64::consts::TAU;
@@ -192,7 +192,7 @@ impl App {
         if row["sha256"] != digest.as_str() {
             return value("Original checksum mismatch");
         }
-        let profile = read(&self.profile_path())?;
+        let profile = dumps(&self.profile()?).into_bytes();
         let key = self.replay_key(&digest, name, &profile)?;
         let mut last = self.replay.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((_, v)) = last.as_ref().filter(|(k, _)| *k == key) {

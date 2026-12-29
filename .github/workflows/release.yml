@@ -1,33 +1,93 @@
-# Runs when a release is published. Puts its two container images in the registry under one name, and starts the
-# downloaded app on a real Windows computer and on Macs with both kinds of processor.
+# Builds Millroom for every system, tries the files, and publishes them only if all of it went well:
+#   a push to main   the pre-release "edge" and the container :edge, replaced each time
+#   a tag v1.2.3     the release v1.2.3 and the containers :1.2.3 and :latest (v1.2.3-rc1 is a pre-release, without :latest)
+# The files are started on a real Windows computer, on Macs with both kinds of processor and on Linux. At a tag each also
+# fetches MASSO Link 3 from MASSO, runs it and stops it again. It is never kept or passed on: MASSO's terms do not allow that.
 name: release
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      tag: { description: "Release tag, for example v0.1.0", required: true }
+  push:
+    branches: [main]
+    tags: ["v*"]
+concurrency: # a newer push to main takes over, a release is never stopped
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+permissions: { contents: read }
 env:
-  TAG: ${{ github.event.release.tag_name || inputs.tag }}
-  GH_TOKEN: ${{ github.token }}
+  LINK: ${{ github.ref_type == 'tag' && '--link' || '' }}
+defaults:
+  run: { shell: bash }
 jobs:
-  image:
-    runs-on: ubuntu-latest
-    permissions: { contents: read, packages: write }
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-      - env: { ACTOR: "${{ github.actor }}", REPO: "${{ github.repository }}" }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: test-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -qy lua5.4
+          sudo ln -sf /usr/bin/luac5.4 /usr/local/bin/luac
+          pip install -q numpy==2.5.5 scipy==1.18.1
+          npm --prefix frontend ci --no-audit --no-fund
+          npm --prefix frontend run check
+          npm --prefix frontend run build
+      - run: cd rust && cargo build --release --locked --workspace --target x86_64-unknown-linux-musl
+      # Without --target, see rust/BACKEND.md. The test left out compares with recorded answers that hold digests of the
+      # author's own machine.json, which is not the one in this repository.
+      - run: cd rust && cargo test --release --locked --workspace -- --skip answers_like_the_python_server
+      - run: node --test tests/*.mjs
+      - run: python -m unittest discover -s tests
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs: { version: "${{ steps.version.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
         run: |
-          version="${TAG#v}"; image="ghcr.io/${REPO,,}"
-          gh release download "$TAG" -R "$REPO" -p '*-docker-*.tar.gz' -p SHA256SUMS
-          sha256sum -c --ignore-missing SHA256SUMS
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          for arch in amd64 arm64; do
-            docker load -i "Millroom-$version-docker-$arch.tar.gz"
-            docker tag "ghcr.io/jonatanjacobsson/millroom:$version" "$image:$version-$arch"
-            docker push "$image:$version-$arch"
-          done
-          docker buildx imagetools create -t "$image:$version" -t "$image:latest" "$image:$version-amd64" "$image:$version-arm64"
+          own=$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)
+          version=edge
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+            [ "${version%%-*}" = "$own" ] || { echo "::error::The tag is $GITHUB_REF_NAME, but rust/Cargo.toml says $own"; exit 1; }
+            grep -q "^# Millroom $own$" release/RELEASE_NOTES.md || { echo "::error::release/RELEASE_NOTES.md is not about $own"; exit 1; }
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: docker/setup-qemu-action@v4
+        with: { platforms: arm64 }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: build-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy libwebkit2gtk-4.1-dev librsvg2-bin imagemagick
+          python3 -m venv ~/tools && ~/tools/bin/pip install -q ziglang==0.17.1 cargo-zigbuild==0.25.1
+          sign=apple-codesign-0.29.0-x86_64-unknown-linux-musl
+          curl -sSfL -o /tmp/sign.tar.gz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$sign.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  /tmp/sign.tar.gz" | sha256sum -c
+          tar -xzf /tmp/sign.tar.gz -C ~/tools/bin --strip-components=1 "$sign/rcodesign"
+          echo ~/tools/bin >> "$GITHUB_PATH"
+          cd rust && rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu x86_64-apple-darwin aarch64-apple-darwin
+      - run: release/bundle.sh . "${{ steps.version.outputs.version }}" "$RUNNER_TEMP/files"
+      - uses: actions/upload-artifact@v7
+        with: { name: files, path: "${{ runner.temp }}/files", retention-days: 3, compression-level: 0 }
+
   app:
+    needs: build
     strategy:
       fail-fast: false
       matrix:
@@ -38,13 +98,80 @@ jobs:
           - { os: ubuntu-latest, file: linux.tar.gz }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    permissions: { contents: read }
     steps:
-      - uses: actions/checkout@v4 # the tag at a release, the newest test when started by hand
-      - shell: bash
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: files, path: files }
+      - run: |
+          case "${{ matrix.file }}" in *.gz) tar -xzf files/Millroom-*-linux.tar.gz;;
+            windows.zip) powershell -NoProfile -Command 'Expand-Archive (Get-Item files/Millroom-*-windows.zip) .';; # no unzip there
+            *) unzip -q files/Millroom-*-mac.zip;; esac
+          python3 scripts/try_app.py $LINK "$(ls -d Millroom-*/millroom Millroom-*/Millroom.exe Millroom-*/Millroom.app/Contents/MacOS/Millroom 2>/dev/null | head -1)"
+
+  container:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: files, path: files }
+      - run: |
+          docker load -i files/Millroom-*-docker-amd64.tar.gz
+          cd files
+          up() { docker compose up -d; timeout 60 sh -c 'until curl -sf http://127.0.0.1:8765/api/machine >/dev/null; do sleep 1; done'; }
+          up
+          python3 ../scripts/try_app.py $LINK --at http://127.0.0.1:8765 -- docker exec -i millroom millroom mcp
+          docker compose down && up # the volume stays
+          [ -n "$LINK" ] || exit 0
+          timeout 60 sh -c 'until curl -sf http://127.0.0.1:8765/api/link | grep "\"phase\": \"running\""; do sleep 1; done'
+          curl -sf http://127.0.0.1:8765/api/controller/machines | grep '"host": "192.0.2.7"'
+
+  publish:
+    needs: [test, build, app, container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: write, packages: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: files, path: files }
+      - name: Containers
         run: |
-          gh release download "$TAG" -p "*-${{ matrix.file }}"
-          case "${{ matrix.file }}" in *.gz) tar -xzf Millroom-*;;
-            windows.zip) powershell -NoProfile -Command 'Expand-Archive (Get-Item Millroom-*.zip) .';; # no unzip there
-            *) unzip -q Millroom-*.zip;; esac
-          python3 scripts/try_app.py "$(ls -d Millroom-*/millroom Millroom-*/Millroom.exe Millroom-*/Millroom.app/Contents/MacOS/Millroom 2>/dev/null | head -1)"
+          (cd files && sha256sum -c SHA256SUMS)
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for arch in amd64 arm64; do
+            docker load -i "files/Millroom-$VERSION-docker-$arch.tar.gz"
+            docker tag "ghcr.io/jonatanjacobsson/millroom:$VERSION" "$image:$VERSION-$arch"
+            docker push -q "$image:$VERSION-$arch"
+          done
+          names=(-t "$image:$VERSION")
+          [[ "$VERSION" == *-* || "$VERSION" == edge ]] || names+=(-t "$image:latest")
+          docker buildx imagetools create "${names[@]}" "$image:$VERSION-amd64" "$image:$VERSION-arm64"
+      - name: Release
+        if: github.ref_type == 'tag'
+        run: |
+          tail -n +2 release/RELEASE_NOTES.md > notes.md
+          kind=--latest; [[ "$VERSION" != *-* ]] || kind=--prerelease
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Millroom $VERSION" --notes-file notes.md $kind
+      - name: Edge
+        if: github.ref_type == 'branch'
+        run: |
+          {
+            echo "The newest code, built by itself at every change. It has passed the tests, but nobody has tried it at a machine. For normal use take [the latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)."
+            echo
+            echo "From $GITHUB_SHA, $(date -u '+%Y-%m-%d %H:%M') UTC: $(git log -1 --format=%s)"
+            echo
+            echo "Container: \`ghcr.io/${GITHUB_REPOSITORY,,}:edge\`. Millroom cannot start, stop or move the machine, and it never approves a program."
+          } > notes.md
+          if gh release view edge > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/edge" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release upload edge files/* --clobber
+            gh release edit edge --title "Millroom edge" --notes-file notes.md --prerelease
+          else
+            gh release create edge files/* --target "$GITHUB_SHA" --title "Millroom edge" --notes-file notes.md --prerelease
+          fi

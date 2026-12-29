@@ -20,6 +20,7 @@ class Viewer {
   motion = $state.raw(null);
   simulation = $state.raw(null);
   carving = $state(false); // the picture shows the wood at every place in the program
+  bare = $state(false); // only the path is known, see web/machine.mjs
   #turned = false; // a part on the rotary unit, whose wood is cut along with the playback
   #path = false; // the path is shown in place of the wood, see #picture
   #own = false; // the user chose what to show for this program
@@ -55,11 +56,13 @@ class Viewer {
     this.#wood();
     this.#own = false;
     this.#turned = !!result.report?.rotary;
+    this.bare = !!result.bare;
     const chosen = this.view;
     this.#scene.preview(result, motion);
     this.loaded = true;
     // The part, not the whole machine. A turned part is only understood on its rotary unit.
     // The next program keeps the view: a new scene starts on the whole machine.
+    if (result.bare) return this.#scene.setView("pathView");
     if (!result.report?.rotary) this.#scene.setView(this.#seen && chosen !== "compare" ? chosen : "pathView");
     this.#seen = true;
   }
@@ -77,7 +80,7 @@ class Viewer {
   // only before and after the program, and would look uncut in between: there the path cut so far is shown in a
   // clear board instead.
   #picture() {
-    if (!this.loaded || this.following || this.#own || this.#turned) return;
+    if (!this.loaded || this.bare || this.following || this.#own || this.#turned) return;
     if (this.carving || !(this.time > 0 && this.time < this.length)) return this.#wood();
     if (this.#path) return;
     this.#path = true;
@@ -123,7 +126,7 @@ class Viewer {
     return "#" + (this.#scene?.cutterColor(numbers, n) ?? 0).toString(16).padStart(6, "0");
   }
   finished() {
-    if (this.following) return;
+    if (this.following || this.bare) return;
     this.#act((scene) => scene.finishedPart());
   }
   setFollowing(on) {

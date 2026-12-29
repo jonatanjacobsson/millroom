@@ -36,7 +36,7 @@ fn own(app: &Arc<App>, url: &str) -> Result<(), String> {
     let (shown, ended) = (app.clone(), app.clone());
     let ready = move |window: millroom_window::Handle| *lock(&shown.front) = Some(Box::new(move || window.front()));
     let options = millroom_window::Options { url: url.into(), data: app.root.join("window"), browse };
-    millroom_window::run(options, ready, move || ended.validate.stop())
+    millroom_window::run(options, ready, move || ended.end())
 }
 
 #[cfg(not(all(target_os = "macos", feature = "bundle")))]

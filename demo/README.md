@@ -57,7 +57,7 @@ and passing `--lang xx`.
 
 ## Change scenes: `demo/storyboard.json`
 
-Top level: `size`, `fps`, `series` (files in `demo/jobs/` saved as a series before the start), `ready` (JS that
+Top level: `size`, `fps`, `series` (files in `demo/jobs/` saved as a series before the start), `open` (the program the app shows first, default `series/90/3`), `ready` (JS that
 says the app is loaded), `chat` (the chat script), `scenes`, `poster` (`{scene, t}`), `short`
 (`[{scene, from, to}]`, seconds inside scenes, cut from the main frames) and `gif` (`{width, fps, segments}`).
 

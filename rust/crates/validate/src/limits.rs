@@ -61,7 +61,12 @@ pub fn check(job: &Job, limits: &Limits, segs: &[Seg], table_z: f64, rotary: boo
     }
     let z_reach = job.z_reach;
     if z_reach.is_none() {
-        o.not_checked.push(("Z travel at the stated stickout".into(), "geometry z.nut_to_table_at_top and z.travel not given".into()));
+        let why = if limits.travel[2].is_some() {
+            "the height of the collet nut with Z at its top is not known; how far the program goes up and down in all is checked against the Z travel"
+        } else {
+            "geometry z.nut_to_table_at_top and z.travel not given"
+        };
+        o.not_checked.push(("Z travel at the stated stickout".into(), why.into()));
     }
     let mut mixed = 0usize;
     let mut turns = 0usize;

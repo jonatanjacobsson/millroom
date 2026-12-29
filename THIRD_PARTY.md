@@ -10,12 +10,14 @@ Millroom itself is under the [MIT licence](LICENSE). These parts are not, and ke
 | Svelte | MIT | Built into `web/next/` |
 | Liberation fonts | SIL Open Font License 1.1 | `rust/crates/cam/fonts/`, built into the program |
 | SQLite | Public domain | Built into the program |
-| Rust crates | MIT, Apache-2.0, Zlib, 0BSD or Unlicense, some with Unicode-3.0 data | `rust/Cargo.lock` lists them, `RUST_LICENSES.txt` in the release file has their texts |
+| Rust crates | MIT, Apache-2.0, ISC, BSD-3-Clause, Zlib, 0BSD or Unlicense, some with Unicode-3.0 data, and the root certificates of Mozilla under CDLA-Permissive-2.0 | `rust/Cargo.lock` lists them, `RUST_LICENSES.txt` in the release file has their texts |
 | WebView2 loader, by Microsoft | BSD-3-Clause, text below | `WebView2Loader.dll`, packed into the Windows program |
 | Open CASCADE through `occt-wasm` | LGPL 2.1 with the OCCT exception | Only when you build `rust/cad` yourself. Not in the release files |
+| MASSO Link 3, by Hind Technology Australia (MASSO) | [MASSO's terms](https://www.masso.com.au/terms-and-conditions/), which do not allow passing it on | **Not in this repository, the release files or the container.** Millroom fetches it from www.masso.com.au when you press the button |
 | Onefinity Journeyman model, by Anon E. Moose | [GrabCAD](https://grabcad.com/library/onefinity-journeyman-1), non-commercial use with the maker named. Its own text: "free to used and share" | `models/journeyman.step`, `models/reference.stl`, `web/reference.bin` |
 | Onefinity Elite Journeyman model, by michael lawrence after Anon E. Moose | [GrabCAD](https://grabcad.com/library/onefinity_elite_journeyman-1), non-commercial use with the maker named | `models/elite.stl`, `web/elite.bin` |
 | CNCTOPBAOS K11 rotary unit model, by Cody Bergeron | [GrabCAD](https://grabcad.com/library/cnctopbaos-k11-100mm-4th-axis-assembly-v4-1), non-commercial use with the maker named | `models/k11-rotary.step`. Not in the release files |
+| Onefinity logo, traced for the example in the app and the clips | Belongs to Onefinity. Not under the MIT licence, and Onefinity has not made or approved Millroom | `demo/release/onefinity-logo.txt`, `demo/jobs/logo.json`, `demo/jobs/sign-1.json` to `sign-3.json`, built into the program |
 | Onefinity Elite test files, by OnefinityCNC | CC BY-SA, as stated where they were published | `examples/open-gcode/onefinity-elite-test/` |
 | Spoilboard dog holes, by Brian Topping | Apache-2.0 | `examples/open-gcode/onefinity-spoilboard-dog/` |
 | Spindle programs, by Carl Slater | GPL-2.0 | `examples/open-gcode/masso-gcode/` |

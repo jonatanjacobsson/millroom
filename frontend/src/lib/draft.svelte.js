@@ -34,6 +34,7 @@ class Draft {
 
   constructor() {
     session.draftJob = () => jobOf($state.snapshot(this.state));
+    session.draftState = () => $state.snapshot(this.state);
     session.changePart = () => this.fromOpen();
   }
   // Every change is kept at once, and a review of the draft no longer counts.

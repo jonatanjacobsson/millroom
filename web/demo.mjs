@@ -1,4 +1,4 @@
-// Synthetic example shown before any own job is opened. Never a real setup.
+// Synthetic values that a new part starts from. Never a real setup. "Try an example" opens demo/jobs/sign-1.json to sign-3.json.
 export const demo = {
   brief: "Example only · rectangular centerline groove",
   material: "Synthetic stock",

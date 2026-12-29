@@ -1,31 +1,31 @@
-/* The step guide (web/steps.mjs) builds its own markup. */
-#steps { scroll-margin-top: 8px; margin: 6px 0 18px; }
-#steps svg { display: block; width: 100%; height: auto; }
-#steps button { min-height: 48px; font-size: 16px; }
+/* The step guide (web/steps.mjs) builds its own markup, and Measure.svelte the same. */
+#steps, #measure { scroll-margin-top: 8px; margin: 6px 0 18px; }
+:is(#steps, #measure) svg { display: block; width: 100%; height: auto; }
+:is(#steps, #measure) button { min-height: 48px; font-size: 16px; }
 .stepsTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
 .stepsTop h3 { background: none; padding: 0; margin: 0; font-size: 26px; color: var(--ink); }
 .stepTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
-#steps .stepTile { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 4px; padding: 0 0 12px; text-align: left; background: var(--field); border: 2px solid var(--edge); border-radius: 12px; overflow: hidden; white-space: normal; }
-#steps .stepTile:hover, #steps .stepTile:focus-visible { border-color: var(--main); }
-#steps .stepTile[data-tone="bad"] { border-color: var(--fault); }
-#steps .stepTile[data-state="ok"] { border-color: var(--ok); }
-#steps .stepTile[data-state="bad"] { border-color: var(--bad); }
+:is(#steps, #measure) .stepTile { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 4px; padding: 0 0 12px; text-align: left; background: var(--field); border: 2px solid var(--edge); border-radius: 12px; overflow: hidden; white-space: normal; }
+:is(#steps, #measure) .stepTile:hover, :is(#steps, #measure) .stepTile:focus-visible { border-color: var(--main); }
+:is(#steps, #measure) .stepTile[data-tone="bad"] { border-color: var(--fault); }
+:is(#steps, #measure) .stepTile[data-state="ok"] { border-color: var(--ok); }
+:is(#steps, #measure) .stepTile[data-state="bad"] { border-color: var(--bad); }
 .stepTile svg { background: #10262b; }
 .stepTile > b { font-size: 19px; color: var(--ink); padding: 8px 12px 0; }
 .stepTile > span { color: var(--dim); font-size: 15px; font-weight: normal; padding: 0 12px; }
 .stepTile > i { display: block; height: 5px; margin: 8px 12px 0; background: var(--line); border-radius: 3px; overflow: hidden; }
 .stepTile > i em { display: block; height: 100%; background: var(--ok); }
-#steps .stepTile > small { padding: 0 12px; font-size: 13px; font-weight: normal; }
+:is(#steps, #measure) .stepTile > small { padding: 0 12px; font-size: 13px; font-weight: normal; }
 .stepsNote { font-size: 14px; color: var(--dim); }
 .stepsGroup { background: none; padding: 0; margin: 28px 0 0; font-size: 24px; color: var(--ink); }
 .stepDots { display: flex; gap: 6px; margin-bottom: 12px; }
-#steps .stepDots button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border-radius: 8px; background: var(--field); border: 2px solid var(--edge); color: var(--dim); }
-#steps .stepDots button[data-state="ok"] { background: var(--ok-bg); color: var(--ok); }
-#steps .stepDots button[data-state="bad"] { background: var(--bad-bg); color: var(--bad); }
-#steps .stepDots button[aria-current="true"] { border-color: var(--ink); color: var(--ink); }
+:is(#steps, #measure) .stepDots button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border-radius: 8px; background: var(--field); border: 2px solid var(--edge); color: var(--dim); }
+:is(#steps, #measure) .stepDots button[data-state="ok"] { background: var(--ok-bg); color: var(--ok); }
+:is(#steps, #measure) .stepDots button[data-state="bad"] { background: var(--bad-bg); color: var(--bad); }
+:is(#steps, #measure) .stepDots button[aria-current="true"] { border-color: var(--ink); color: var(--ink); }
 .stepCard { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .stepArt { background: #10262b; border-radius: 10px; overflow: hidden; }
-#steps .stepText h3 { background: none; padding: 0; margin: 2px 0 8px; font-size: 26px; line-height: 1.2; color: var(--ink); outline: none; }
+:is(#steps, #measure) .stepText h3 { background: none; padding: 0; margin: 2px 0 8px; font-size: 26px; line-height: 1.2; color: var(--ink); outline: none; }
 .stepText p { font-size: 18px; line-height: 1.45; color: var(--ink); margin: 0 0 12px; }
 .stepText .stepOk, .stepBad { border-left: 5px solid var(--ok); background: var(--ok-bg); padding: 10px 12px; border-radius: 0 8px 8px 0; }
 .stepBad { border-color: var(--bad); background: var(--bad-bg); font-size: 18px; line-height: 1.45; margin-bottom: 12px; color: var(--ink); }
@@ -36,37 +36,37 @@
 .stepLive b { color: var(--main); }
 .stepText .stepHint { color: var(--warn); margin: 0; font-size: 16px; }
 .stepActs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
-#steps .stepActs button { min-height: 60px; font-size: 18px; }
-#steps .stepYes { background: var(--yes); border-color: var(--yes); color: #fff; }
-#steps .stepNo { background: var(--field); }
+:is(#steps, #measure) .stepActs button { min-height: 60px; font-size: 18px; }
+:is(#steps, #measure) .stepYes { background: var(--yes); border-color: var(--yes); color: #fff; }
+:is(#steps, #measure) .stepNo { background: var(--field); }
 .stepChoices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .stepChoices button { flex: 1 1 auto; }
-#steps .stepChoices button[aria-pressed="true"] { background: var(--go); border-color: var(--go); color: var(--on-go); }
+:is(#steps, #measure) .stepChoices button[aria-pressed="true"] { background: var(--go); border-color: var(--go); color: var(--on-go); }
 .stepText .stepAnswer { color: var(--warn); font-size: 17px; }
 .stepAnswer:empty { display: none; }
 .stepDate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 16px; }
-#steps .stepFields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-#steps .stepText label { display: block; min-height: 0; padding: 0; margin: 0 0 12px; cursor: default; font-size: 15px; font-weight: 600; }
-#steps .stepText input { min-height: 48px; font-size: 20px; }
-#steps .stepNumber span { display: flex; align-items: center; gap: 8px; font-size: 18px; }
-#steps .stepNumber input { width: 130px; }
+:is(#steps, #measure) .stepFields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+:is(#steps, #measure) .stepText label { display: block; min-height: 0; padding: 0; margin: 0 0 12px; cursor: default; font-size: 15px; font-weight: 600; }
+:is(#steps, #measure) .stepText input { min-height: 48px; font-size: 20px; }
+:is(#steps, #measure) .stepNumber span { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+:is(#steps, #measure) .stepNumber input { width: 130px; }
 .stepEnd { background: var(--bg); border: 2px solid var(--ok); border-radius: 14px; padding: 16px; }
 .stepEnd[data-state="bad"] { border-color: var(--focus); }
-#steps .stepEnd h3 { background: none; padding: 0; font-size: 26px; color: var(--ink); }
-#steps .primary { background: var(--go); border-color: var(--go); color: var(--on-go); }
-#steps .stepStack .primary { order: -1; }
+:is(#steps, #measure) .stepEnd h3 { background: none; padding: 0; font-size: 26px; color: var(--ink); }
+:is(#steps, #measure) .primary { background: var(--go); border-color: var(--go); color: var(--on-go); }
+:is(#steps, #measure) .stepStack .primary { order: -1; }
 .stepsFlow { margin: 0 0 10px; font-size: 18px; color: var(--ink); }
 .stepStack { grid-auto-flow: row; margin-bottom: 14px; }
-#steps .stepSkip { width: 100%; margin-top: 10px; background: none; }
+:is(#steps, #measure) .stepSkip { width: 100%; margin-top: 10px; background: none; }
 .stepRows { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 14px; }
-#steps .stepRows button { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: center; text-align: left; padding: 6px; border: 2px solid var(--edge); background: var(--field); white-space: normal; font-size: 15px; }
-#steps .stepRows button[data-state="ok"] { border-color: var(--ok); }
-#steps .stepRows button[data-state="bad"] { border-color: var(--bad); }
+:is(#steps, #measure) .stepRows button { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: center; text-align: left; padding: 6px; border: 2px solid var(--edge); background: var(--field); white-space: normal; font-size: 15px; }
+:is(#steps, #measure) .stepRows button[data-state="ok"] { border-color: var(--ok); }
+:is(#steps, #measure) .stepRows button[data-state="bad"] { border-color: var(--bad); }
 @media (max-width: 700px) {
   .stepTiles { grid-template-columns: 1fr 1fr; gap: 8px; }
   .stepTile > b { font-size: 16px; }
   .stepCard { grid-template-columns: 1fr; gap: 12px; padding: 10px; }
-  #steps .stepText h3, .stepsTop h3 { font-size: 23px; }
+  :is(#steps, #measure) .stepText h3, .stepsTop h3 { font-size: 23px; }
   .stepText .stepActs { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; }
 }
 @media (prefers-reduced-motion: no-preference) {

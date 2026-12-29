@@ -98,7 +98,7 @@ mod base {
             "id": v["id"], "name": v["name"], "connection": v["connection"], "state": v["state"], "busy": v["busy"],
             "alarm": v["alarm"], "waiting": v["waiting"], "tool_in_spindle": v["toolInSpindle"], "active_head": v["activeHead"],
             "run_time_s": v["job"]["runTimeSec"], "parts_counter": v["partsCounter"], "machine_type": v["machineType"],
-            "wifi": v["wifi"], "clock": v["clock"], "last_seen": v["lastSeen"],
+            "wifi": v["wifi"], "clock": v["clock"], "last_seen": v["lastSeen"], "code_wait_s": v["pinWaitSec"], "held_by": v["holderIp"],
         })
     }
 
@@ -158,11 +158,13 @@ pub struct Setup {
     pub machine: Option<String>,
     /// A send that stands still this long is cancelled.
     pub patience: Duration,
+    /// Looks for the machine this often by itself, whatever the server does. For a MASSO Link that runs for Millroom.
+    pub auto: Option<Duration>,
 }
 
 impl Setup {
     pub fn new(api: impl Into<PathBuf>) -> Setup {
-        Setup { api: api.into(), machine: None, patience: Duration::from_secs(60) }
+        Setup { api: api.into(), machine: None, patience: Duration::from_secs(60), auto: None }
     }
 }
 
@@ -254,11 +256,11 @@ impl Session {
     pub fn new(setup: Setup, config: &crate::Config) -> Arc<Session> {
         Arc::new(Session {
             api: Api { file: setup.api.clone() },
+            auto: setup.auto.or(config.auto.then_some(config.auto_retry)),
             setup,
             documented: config.host.clone(),
             share: config.share,
             quiet_limit: config.quiet_limit,
-            auto: config.auto.then_some(config.auto_retry),
             outgoing: config.kept.join("outgoing"),
             kept: config.kept.clone(),
             watch: Mutex::default(),
@@ -338,7 +340,7 @@ impl Session {
         let names = || rows.iter().map(|m| format!("{} ({})", word(m, "name"), word(m, "ip"))).collect::<Vec<_>>().join(", ");
         match (&found[..], rows.is_empty()) {
             ([one], _) => Ok(segment(word(one, "id"))?.to_string()),
-            (_, true) => value("MASSO Link has no machine yet. Add it with: millroom link3 add --ip ADDRESS"),
+            (_, true) => value("MASSO Link does not know the machine yet. Type its address and access code under Connection"),
             ([], _) => value(format!("MASSO Link has no machine {}. It has: {}", wanted.unwrap_or(""), names())),
             _ => value(format!("MASSO Link has several machines: {}. Choose one with MILLROOM_LINK3_MACHINE", names())),
         }
@@ -627,8 +629,21 @@ impl Session {
     }
 }
 
+/// MASSO Link runs and takes the token of this api.json.
+pub fn answers(api: &std::path::Path) -> bool {
+    let api = Api { file: api.into() };
+    let known = api.call("GET", "/version", None, QUESTION).is_ok_and(|v| v["link"].is_string());
+    known && api.call("GET", "/machines", None, QUESTION).is_ok()
+}
+
+/// Asks a MASSO Link without a window to end. False when it did not take it.
+pub fn shut_down(api: &std::path::Path) -> bool {
+    Api { file: api.into() }.call("POST", "/shutdown", None, QUESTION).is_ok()
+}
+
 /// Gives MASSO Link a machine with its access code, or a new code for one that it has. The code is kept nowhere here.
-pub fn add_machine(api: PathBuf, ip: std::net::Ipv4Addr, name: Option<&str>, code: &str) -> Res<Value> {
+/// `only`: this is the only machine, so a new address belongs to the one that MASSO Link has.
+pub fn add_machine(api: PathBuf, ip: std::net::Ipv4Addr, name: Option<&str>, code: &str, only: bool) -> Res<Value> {
     if !(1..=6).contains(&code.len()) || !code.bytes().all(|b| b.is_ascii_graphic()) {
         return value("The access code has up to 6 characters and no spaces");
     }
@@ -637,10 +652,18 @@ pub fn add_machine(api: PathBuf, ip: std::net::Ipv4Addr, name: Option<&str>, cod
     // An answer that repeats what was sent must not show the code.
     let safe = |e: Failure| millroom_py::PyError::from(e.text().replace(code, "…"));
     let rows = api.call("GET", "/machines", None, QUESTION).map_err(safe)?;
-    let known = rows.as_array().into_iter().flatten().find(|m| word(m, "ip") == ip);
+    let rows = rows.as_array().map_or(&[][..], Vec::as_slice);
+    let known = rows.iter().find(|m| word(m, "ip") == ip).or(rows.first().filter(|_| only && rows.len() == 1));
     let made = match known {
         Some(m) => {
             let mut body = json!({"pin": code});
+            if word(m, "ip") != ip {
+                body["ip"] = ip.clone().into();
+                // Named by its address, as below, when nobody named it.
+                if word(m, "name") == word(m, "ip") {
+                    body["name"] = ip.clone().into();
+                }
+            }
             if let Some(name) = name {
                 body["name"] = name.into();
             }

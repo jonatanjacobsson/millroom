@@ -73,6 +73,47 @@ class Cutters(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Cutter T2 · Incomplete tool setup · tool.holder"):
             self.errors(job(tools={"1": SIX, "2": {**THREE, "holder": None}}))
 
+    def test_stock_says_which_cutter_has_no_sizes(self):
+        known, unknown = stock(job(), TWO), stock(job(tools={"1": SIX}), TWO)
+        self.assertNotIn("missing", known)
+        self.assertEqual(unknown["missing"], ["tools.2"])
+        self.assertTrue([t for t in unknown["limitations"] if "Cutter T2 has no sizes" in t])
+        self.assertEqual({m.get("no_sizes") for m in analyze(job(tools={"1": SIX}), {})["report"]["moves"] if m["line"] > 16}, {2})
+        self.assertFalse([m for m in analyze(job(), {})["report"]["moves"] if "no_sizes" in m])
+        # one cutter in the program, and the job lists another number only
+        one = TWO.replace("T1 M6", "T7 M6").replace("\nM6\n", "\n")
+        other = {k: v for k, v in job(one, tools={"1": SIX}).items() if k != "tool"}
+        self.assertEqual(stock(other, one)["missing"], ["tools.7"])
+
+    def test_the_job_cutter_does_not_stand_in_for_a_number_without_sizes(self):
+        """job.tool is the first cutter, but not when job.tools has it under another number."""
+        three = TWO.replace("T1 M6", "T3 M6")
+        self.assertEqual(said(self.errors(job(three)), "Cutter T3 has no sizes"), [4])
+        self.assertEqual(stock(job(three), three)["missing"], ["tools.3"])
+        self.assertEqual(self.errors(job(three, {"2": THREE})), [e.replace("T1", "T3") for e in self.errors(job())])
+        # the collision check leaves such a number out in place of taking job.tool for it
+        checked = validated(TWO, job(tools={"2": THREE}, tool=THREE))["result"]
+        self.assertTrue([g for g in checked["not_checked"] if "T1" in json.dumps(g)], checked["not_checked"])
+
+    def test_flat_then_ball(self):
+        """T1 is a 6 mm flat cutter, T2 a 6 mm ball: only the slot of T2 has a round floor."""
+        ball = {**SIX, "name": "Ball 6", "shape": "ball", "center_cut": False, "flute": 12}
+        both = {"1": SIX, "2": ball}
+        listed = [{"number": n, **t} for n, t in ((2, ball), (1, SIX))]
+        flat, mixed = stock(job(tools={"1": SIX, "2": SIX}), TWO), stock(job(tools=both), TWO)
+        # what a ball leaves standing beside its tip: a prism along the slot, and a ring at the two ends
+        corner = 2 * 3 * 3 - math.pi * 3 * 3 / 2
+        ends = math.pi * 3 ** 2 * 3 - 2 / 3 * math.pi * 3 ** 3
+        # T2 also ends the 10 mm deep part, where the half round start is 5 mm above the deep floor
+        left = area(flat) - area(mixed)
+        self.assertGreater(left, corner * 70 + ends)
+        self.assertLess(left, corner * 85 + 2 * ends)
+        self.assertAlmostEqual(area(stock(job(tools=listed), TWO)), area(mixed), places=6)
+        self.assertEqual(self.errors(job(tools=listed)), self.errors(job(tools=both)))
+        e = self.errors(job(tools={"1": SIX, "2": {**ball, "flute": 8}}))
+        self.assertEqual(said(e, "Descending cut"), [19, 21])
+        self.assertEqual(set(said(e, "Unfluted shank")), {21, 22, 23})
+
     def test_one_cutter_with_another_number(self):
         source = TWO.replace("T1 M6", "T7 M6").replace("\nM6\n", "\n")
         listed = analyze(job(source, [{"number": 7, **THREE}], tool=THREE), {})

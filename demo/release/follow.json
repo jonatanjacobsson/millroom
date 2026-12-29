@@ -6,10 +6,11 @@
  ],
  "fps": 30,
  "series": [
-  "viaduct-1",
-  "viaduct-2",
-  "viaduct-3"
+  "sign-1",
+  "sign-2",
+  "sign-3"
  ],
+ "open": "series/91/1",
  "ready": {
   "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
  },
@@ -90,13 +91,13 @@
     {
      "t": 0.02,
      "do": "eval",
-     "js": "location.hash='series/90/3'"
+     "js": "location.hash='series/91/1'"
     },
     {
      "t": 0.05,
      "do": "wait",
      "host": true,
-     "js": "document.querySelector('footer').dataset.ready==='true'&&/600/.test(document.querySelector('.panel').textContent)&&/20 min/.test(document.querySelector('.panel').textContent)",
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/720/.test(document.querySelector('.panel').textContent)&&/^01/.test(document.querySelector('nav[aria-label=\"Job series\"] [aria-current]').textContent)",
      "max": 60,
      "required": true
     },
@@ -148,7 +149,7 @@
   },
   {
    "id": "follow",
-   "dur": 18,
+   "dur": 24,
    "frame": "app",
    "layers": {
     "app": {
@@ -171,7 +172,7 @@
      "dur": 1.2
     },
     {
-     "t": 11.4,
+     "t": 13.7,
      "cx": 960,
      "cy": 480,
      "z": 1,
@@ -184,6 +185,18 @@
      "sel": ".panel button",
      "text": "Follow the cut",
      "click": true
+    },
+    {
+     "t": 16.6,
+     "sel": "nav.steps button",
+     "text": "Look",
+     "click": true
+    },
+    {
+     "t": 17.4,
+     "sel": "nav[aria-label=\"Job series\"] button",
+     "text": "02 text",
+     "click": true
     }
    ],
    "actions": [
@@ -193,8 +206,8 @@
      "host": true,
      "set": {
       "run": {
-       "progress": 46,
-       "clock": 30
+       "progress": 44,
+       "clock": 29
       }
      }
     },
@@ -211,29 +224,41 @@
      "do": "machine",
      "host": true,
      "set": {
-      "more": {
-       "state": "waiting",
-       "alarm": null,
-       "waiting": {
-        "reason": "tool_change"
-       },
-       "tool_in_spindle": 4
+      "run": {
+       "progress": 100,
+       "clock": 160
       }
      }
     },
     {
-     "t": 12.2,
+     "t": 13.6,
+     "do": "machine",
+     "host": true,
+     "set": {
+      "run": null
+     }
+    },
+    {
+     "t": 13.8,
      "do": "wait",
      "host": true,
-     "js": "/change the cutter/i.test(document.body.textContent)",
+     "js": "/finished/i.test(document.querySelector('.panel h2').textContent)",
      "max": 30,
+     "required": true
+    },
+    {
+     "t": 17.9,
+     "do": "wait",
+     "host": true,
+     "js": "document.querySelector('footer').dataset.ready==='true'&&/720/.test(document.querySelector('.panel').textContent)&&/^02/.test(document.querySelector('nav[aria-label=\"Job series\"] [aria-current]').textContent)",
+     "max": 60,
      "required": true
     }
    ],
    "badges": [
     {
      "t0": 0,
-     "t1": 17.8,
+     "t1": 23.8,
      "y": 130,
      "key": "badge.sim"
     }
@@ -246,13 +271,18 @@
     },
     {
      "t0": 5.4,
-     "t1": 11.2,
+     "t1": 13.4,
      "key": "cap.fol2"
     },
     {
-     "t0": 12.4,
-     "t1": 17.6,
-     "key": "rel.follow.v6"
+     "t0": 14.0,
+     "t1": 17.0,
+     "key": "rel.follow.done"
+    },
+    {
+     "t0": 17.4,
+     "t1": 23.6,
+     "key": "rel.follow.next"
     }
    ]
   },

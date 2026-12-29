@@ -14,10 +14,11 @@
     problem = "";
     try {
       const text = await file.text();
+      if (!text.trim()) throw Error("it is empty");
       // A new program never takes over the board and cutter of the last part unseen.
       if (draft.replace(blankState())) {
         draft.setSource(text, file.name);
-        show("make");
+        session.go("draft");
       }
     } catch (error) {
       problem = "Could not read the file: " + error.message;
@@ -38,9 +39,9 @@
   <a class="button" href={nav.href("agents")}><b>Make a part with Claude</b><small>Describe it in words. Claude writes the program and Millroom checks it</small></a>
   <button type="button" onclick={make}><b>Make a simple part</b><small>Pockets, holes, letters, shaped edges or a cut out shape</small></button>
   {#if !draft.empty}
-    <button type="button" onclick={() => (draft.gaps.length ? show("make") : session.go("draft"))}><b>Continue</b><small>{draft.state.brief || "The part you began"}</small></button>
+    <button type="button" onclick={() => (draft.gaps.length && draft.state.program !== "nc" ? show("make") : session.go("draft"))}><b>Continue</b><small>{draft.state.brief || "The part you began"}</small></button>
   {/if}
-  <button type="button" onclick={() => session.go("example")}><b>Try an example</b><small>Look around. Nothing is sent to the machine.</small></button>
+  <button type="button" onclick={() => session.go("series/0/1")}><b>Try an example</b><small>Look around. Nothing is sent to the machine.</small></button>
 </div>
 {#if problem}<p class="warn" role="alert">{problem}</p>{/if}
 <JobList onopen={(key) => session.go(key)} />

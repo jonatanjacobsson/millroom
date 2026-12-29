@@ -144,4 +144,4 @@ export const ART = {
   airRun: (tr) => table(206) + board(70, 180, 240, 26) + cutter(180, 110, 40, 30) + path("M80 126h210", C.ok, 3, 'stroke-dasharray="9 8" class="stepBlink"') + measure(330, 120, 330, 178, tr("luft", "air"), C.ok),
 };
 /** The drawing pieces, for other sets of drawings. */
-export const H = { C, text, rect, circle, path, arrow, good, wrong, measure, table, bit, nut, router, cutter, plug, socket, estop, screen, plan, ART };
+export const H = { C, text, rect, circle, path, arrow, good, wrong, measure, table, bit, nut, router, cutter, plug, socket, estop, screen, plan, clamp, board, ART };

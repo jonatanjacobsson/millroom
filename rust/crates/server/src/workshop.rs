@@ -123,7 +123,7 @@ pub fn check_size(source: &str) -> Res<()> {
 struct Setup {
     plate: Option<ZPlate>,
     /// (name, radius, from, to) above the tip.
-    router: [(&'static str, f64, f64, f64); 2],
+    router: Vec<(&'static str, f64, f64, f64)>,
     /// Highest place of the tip, and how far Z goes down from there.
     reach: Option<(f64, f64)>,
 }
@@ -131,29 +131,77 @@ struct Setup {
 struct ZPlate {
     height: f64,
     z: f64,
-    area: [f64; 4],
+    /// Where it is beside the cutter. None: only its height is known.
+    area: Option<[f64; 4]>,
 }
 
 impl Setup {
     fn new(geo: &Value, stickout: f64, table: f64) -> Res<Setup> {
-        let body = item(geo, "body")?;
-        let low = stickout + num(body, "start_above_nut")?;
+        let router = match geo.get("body") {
+            None => vec![],
+            Some(body) => {
+                let low = stickout + num(body, "start_above_nut")?;
+                vec![
+                    ("Collet nut", num(item(geo, "nut")?, "diameter")? / 2.0, stickout, low),
+                    ("Router body", num(body, "diameter")? / 2.0, low, 1e7),
+                ]
+            }
+        };
         let plate = geo.get("plate").map(|p| -> Res<ZPlate> {
-            let (height, half, front) = (num(p, "height")?, num(p, "width_x")? / 2.0, num(p, "front_from_cutter_centre")?);
-            Ok(ZPlate { height, z: table + height, area: [-half, front, half, front + num(p, "depth_y")?] })
+            let height = num(p, "height")?;
+            let area = match p.get("width_x") {
+                None => None,
+                Some(w) => {
+                    let (half, front) = (float(w)? / 2.0, num(p, "front_from_cutter_centre")?);
+                    Some([-half, front, half, front + num(p, "depth_y")?])
+                }
+            };
+            Ok(ZPlate { height, z: table + height, area })
         });
-        let reach = geo.get("z").map(|z| -> Res<(f64, f64)> {
+        let reach = geo.get("z").filter(|z| z.get("nut_to_table_at_top").is_some()).map(|z| -> Res<(f64, f64)> {
             Ok((table + num(z, "nut_to_table_at_top")? - stickout, num(z, "travel")?))
         });
         Ok(Setup {
             plate: plate.transpose()?,
-            router: [
-                ("Collet nut", num(item(geo, "nut")?, "diameter")? / 2.0, stickout, low),
-                ("Router body", num(body, "diameter")? / 2.0, low, 1e7),
-            ],
+            router,
             reach: reach.transpose()?,
         })
     }
+}
+
+/// What the review could check with the sizes that the user stated in Your machine, and what it had to leave out.
+fn own_machine(s: &Setup, travel: Option<f64>) -> String {
+    let mut done = Vec::new();
+    let mut left = Vec::new();
+    if s.router.is_empty() {
+        left.push("Router");
+    } else {
+        done.push("The router is checked with the sizes in Your machine.".to_string());
+    }
+    match &s.plate {
+        Some(p) => done.push(format!(
+            "The Z plate is checked by its height alone, {} mm above the table: how wide and deep it is, is not known.",
+            g(p.height)
+        )),
+        None => left.push("Z plate"),
+    }
+    match travel {
+        Some(t) if s.reach.is_some() => done.push(format!(
+            "How high and how low the cutter reaches is checked with the height of the nut and the Z travel, {} mm, that were stated.",
+            g(t)
+        )),
+        Some(t) => done.push(format!(
+            "The collision check compares the Z travel, {} mm, with how far the program goes up and down in all. \
+             Whether the cutter reaches down to the work is not checked.",
+            g(t)
+        )),
+        None => left.push("Z reach"),
+    }
+    let left = match &left[..] {
+        [] => "The dust boot is not checked: its size is not known".to_string(),
+        more => format!("{} and dust boot are not checked: their sizes are not known", more.join(", ")),
+    };
+    format!("{} {left}. Stock is taken to lie directly on the table", done.join(" "))
 }
 
 /// Checks the sizes of one cutter, and gives a tapered ball its tip.
@@ -244,7 +292,9 @@ impl App {
                 Some(h) if 0.0 < h.f() && h.f() < 300.0 => h,
                 _ => return value("plate_height_mm must be the plate's height above the table in mm"),
             };
-            if geo.get("plate").is_none() && geo.get("z").is_none() {
+            // The height of the nut is known only with the measured setup; the job's plate height counts anyway.
+            if geo["z"].get("nut_to_table_at_top").is_none() || geo.get("plate").is_none() {
+                geo["plate"] = json!({"height": height.json(), "status": "stated in the job"});
                 return Ok(Some(geo));
             }
             let bad = || PyError::new(Kind::Type, "setup-geometry.json has no numbers for the plate and Z");
@@ -254,6 +304,30 @@ impl App {
             geo["z"]["nut_to_table_at_top"] = (reach + (height - was)).json();
         }
         Ok(Some(geo))
+    }
+
+    /// POST /api/path: where a program goes, before its board and cutter are known. Only the text is read, so the
+    /// answer is always BLOCKED and asks for them. `/api/review` still refuses a job without them.
+    pub fn path_only(&self, source: &str) -> Res<Value> {
+        static A_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)A\s*[-+]?\.?\d").unwrap());
+        check_size(source)?;
+        let mut report = self.review(source, &self.profile()?, None)?;
+        report["sha256"] = sha256(source.as_bytes()).into();
+        if split_lines(source).iter().any(|l| A_WORD.is_match(&COMMENT.replace_all(l.split(';').next().unwrap_or(""), " "))) {
+            report["rotary"] = true.into();
+        }
+        let mut issues: Vec<Value> = vec![
+            "Board not stated · nothing is checked against the wood or the table".into(),
+            "Cutter not stated · nothing is checked for its size, its shaft and the router".into(),
+        ];
+        issues.extend(list(&report, "errors").iter().cloned());
+        report["status"] = "BLOCKED".into();
+        let mut limits: Vec<Value> = list(&report, "limitations").to_vec();
+        limits.push("Only the path was read. The board and the cutter are not known, so depth, reach and collisions are not checked".into());
+        report["limitations"] = limits.into();
+        report["findings"] = group_findings(&issues);
+        report["errors"] = issues.into();
+        Ok(json!({"source": source, "report": report}))
     }
 
     /// Review a job. With `nc`, check those exact bytes against the job setup.
@@ -335,6 +409,7 @@ impl App {
         };
         let source = nc.map(str::to_string).or_else(|| generated.clone()).unwrap_or_default();
         check_size(&source)?;
+        let cfg = &self.profile_for(cfg, &j, &sha256(source.as_bytes()))?;
         let before = self.earlier(&j)?;
         let cut_before = truthy(&before["before"]) && !truthy(&before["problems"]);
         let sunk = crate::sunk::is_sunk(&j)?;
@@ -428,9 +503,9 @@ impl App {
                                 }
                             }
                         }
-                        if let Some(p) = &s.plate {
+                        if let Some((p, area)) = s.plate.as_ref().and_then(|p| Some((p, p.area.as_ref()?))) {
                             for (name, b) in solid.iter().filter(|(_, b)| b[5] >= p.z) {
-                                if over_box(start, end, &p.area, b) {
+                                if over_box(start, end, area, b) {
                                     flag(format!("Z plate reaches {name} · it stays {} mm above the table", g(p.height)));
                                 }
                             }
@@ -489,6 +564,13 @@ impl App {
             }
             prev = Some(last);
         }
+        // Only the height of the plate is known: what is that tall may meet it, wherever it stands.
+        if let Some(p) = first.setup.as_ref().filter(|_| !turned).and_then(|s| s.plate.as_ref()).filter(|p| p.area.is_none()) {
+            for (name, b) in solid.iter().filter(|(_, b)| b[5] >= p.z) {
+                let tall = g(round(b[5] - stock[2], 3));
+                issues.push(format!("Z plate may reach {name} · it stays {} mm above the table, and this goes up to {tall} mm", g(p.height)).into());
+            }
+        }
         let under = crate::frame::check(
             &j,
             read_json(&self.root.join("web/table-frame.json")).ok().as_ref(),
@@ -528,9 +610,9 @@ impl App {
                     issues.push(format!("L{at} {TOO_FAST}").into());
                 }
             }
-            cutters.tag(crate::util::list_mut(&mut report, "moves"));
             report["cutters"] = cutters.changes().into();
         }
+        cutters.tag(crate::util::list_mut(&mut report, "moves"));
         let blocked = !issues.is_empty() || truthy(item(&report, "missing")?);
         report["status"] = if blocked { "BLOCKED" } else { "MANUAL REVIEW" }.into();
         let mut limits: Vec<Value> = list(&report, "limitations").to_vec();
@@ -572,15 +654,13 @@ impl App {
                           measure the height of the axis, and that the bar runs true, before the first cut"
                 .into(),
             _ if turned => "The height of the rotary unit is from drawings and listings, not measured".into(),
-            Some(Setup { plate: Some(p), reach: Some(_), .. }) => format!(
+            Some(Setup { plate: Some(p), reach: Some(_), .. }) if p.area.is_some() => format!(
                 "Router, Z plate and Z reach use measured setup sizes, plate {} mm above the table. \
                  Stock is taken to lie directly on the table. The dust boot is set by the operator and not checked",
                 g(p.height)
             )
             .into(),
-            Some(_) => "The router is checked with the sizes in Your machine. Z plate, Z reach and dust boot are not checked: \
-                        their sizes are not known. Stock is taken to lie directly on the table"
-                .into(),
+            Some(s) => own_machine(s, geo.as_ref().and_then(|g| g["z"]["travel"].as_f64())).into(),
             None => "Router, Z plate and Z reach not checked · their sizes are not known. Choose your router in Your machine"
                 .into(),
         });

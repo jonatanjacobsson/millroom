@@ -72,6 +72,14 @@ class Machine {
       this.busy = "";
     }
   }
+  // Now, not when the clock says so.
+  look() {
+    if (!this.busy) this.#poll();
+  }
+  // Gives MASSO Link the address and the access code.
+  setUp(host, code) {
+    return this.#act("Connecting", "link/machine", { host, code });
+  }
   connect(host) {
     return this.#act("Connecting", "controller/connect", { host });
   }

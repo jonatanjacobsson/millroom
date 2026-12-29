@@ -72,8 +72,8 @@ impl Failure {
     }
 }
 
-pub const NEEDS_CODE: &str = "The machine needs its access code. It is set on the MASSO screen in F1 > Network, and is \
-    given to MASSO Link with: millroom link3 add";
+pub const NEEDS_CODE: &str = "The machine needs its access code. It is set on the MASSO screen in F1 > Network. Type it \
+    under Connection in Millroom, or use: millroom link3 add";
 pub const OFFLINE: &str = "The machine is off or not on the network";
 
 impl From<Failure> for PyError {

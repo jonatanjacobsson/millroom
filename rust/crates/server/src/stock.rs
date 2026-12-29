@@ -7,6 +7,7 @@ use millroom_draft::program_from;
 use millroom_geom::Section;
 use millroom_py::{get, get_true, item, number, sha256, strip, truthy, value, Res};
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 use std::path::PathBuf;
 
@@ -280,6 +281,12 @@ impl App {
             None => num(&cad, "segments")? as u64,
         };
         let mut limits: Vec<Value> = Vec::new();
+        let unknown: BTreeSet<u64> = list(report, "moves").iter().filter_map(|m| m.get("no_sizes")?.as_u64()).collect();
+        for n in &unknown {
+            limits.push(
+                format!("Cutter T{n} has no sizes in the job. What it cuts is shown with another cutter and is wrong").into(),
+            );
+        }
         if approximate {
             limits.push(
                 format!(
@@ -326,6 +333,9 @@ impl App {
             "note": NOTE,
         });
         answer["checkpoints"][0]["mesh"] = blank;
+        if !unknown.is_empty() {
+            answer["missing"] = unknown.iter().map(|n| format!("tools.{n}")).collect();
+        }
         Ok((answer, mesh))
     }
 

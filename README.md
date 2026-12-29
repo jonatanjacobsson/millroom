@@ -13,7 +13,7 @@
 
 | Step | What it does |
 | --- | --- |
-| **Open** | Open an `.nc` file, make a simple part, or let an agent send one. What an agent drafts opens by itself. |
+| **Open** | Open an `.nc` file and see its path at once, make a simple part, or let an agent send one. What an agent drafts opens by itself. |
 | **Look** | See the part in 3D as it will be when the program is done, and play the cut. |
 | **Check** | Read in plain words what is wrong, and go to the line in the cut where it happens. |
 | **Get ready** | Follow a guide with pictures: switch on, fit the cutter, set zero. |
@@ -33,25 +33,27 @@
 
 | Computer | File | The first time |
 | --- | --- | --- |
-| Windows | `Millroom-0.1.1-windows.zip` | "Windows protected your PC": press **More info**, then **Run anyway** |
-| Mac, Intel and Apple | `Millroom-0.1.1-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
-| Linux x86-64 | `Millroom-0.1.1-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
+| Windows | `Millroom-0.1.2-windows.zip` | "Windows protected your PC": press **More info**, then **Run anyway** |
+| Mac, Intel and Apple | `Millroom-0.1.2-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
+| Linux x86-64 | `Millroom-0.1.2-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
 
 The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The files have been started on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, where an agent made a part in each. Those are test computers: nobody has yet clicked through the warnings above on a home computer with them.
+
+**The newest code** is built and tried at every change, as the pre-release [edge](https://github.com/jonatanjacobsson/millroom/releases/tag/edge) and the container `ghcr.io/jonatanjacobsson/millroom:edge`. It has passed the tests, but nobody has tried it at a machine.
 
 The same file is the server and the MCP server too: `millroom serve` and `millroom mcp`.
 
 **Or in Docker,** on a server or a computer that should have nothing installed:
 
 ```bash
-curl -LO https://github.com/jonatanjacobsson/millroom/releases/download/v0.1.1/compose.yaml
+curl -LO https://github.com/jonatanjacobsson/millroom/releases/download/v0.1.2/compose.yaml
 ```
 
 ```bash
 docker compose up -d
 ```
 
-Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.1-docker-amd64.tar.gz`.
+Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update, also MASSO Link and its settings. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too, but not with a machine that has V6: there is no MASSO Link for arm64. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.2-docker-amd64.tar.gz`.
 
 **There is no login**, so the page is open to this computer only. `compose.yaml` says what to change to reach it from others. The container and a real controller have not been tried together: if it does not connect over UDP on Linux, use `network_mode: host`.
 
@@ -79,7 +81,7 @@ scripts/millroom serve
 
 Open <http://127.0.0.1:8765> and press **Try an example**. A server on 127.0.0.1 does not connect to a machine until you ask it to.
 
-**Your own machine.** The start guide, later under More, Your machine, asks for the machine, its working area, the router and the controller. What you do not know you leave out: it is then not checked, and the check says so. The height of the Z plate and the Z travel are not asked for yet. A server built from the source uses the author's measured machine, an Onefinity Elite Journeyman (Gen 1) with a MASSO G3 Touch and a Makita, until you save your own there.
+**Your own machine.** The start guide, later under More, Your machine, asks for the machine, its working area, the router, the height of the Z plate, the Z travel and the controller. What you do not know you leave out: it is then not checked, and the check says so. Measure the height of the plate with a ruler, from the table to its lowest edge, and read the Z travel in the settings of the Z axis on the MASSO. Everything as high as the plate is pointed out, and a program that goes further up and down than your Z travel is a finding. Under More, Your machine, **Measure your machine** leads you through the limits of the axes, the highest speeds, the speeds of the router and the height of the collet nut, one number at a time with a picture. Under Get ready, **Tell how the machine stands** does the same for one program: the cutter, the zero, how high it must lift and how deep it may go. Until all of it is known a program stays `BLOCKED`. A server built from the source uses the author's measured machine, an Onefinity Elite Journeyman (Gen 1) with a MASSO G3 Touch and a Makita, until you save your own there.
 
 ## Connect to MASSO
 
@@ -88,15 +90,24 @@ You can use everything except Send and Follow without a connection, and move the
 | Software in the machine | Link | State |
 | --- | --- | --- |
 | v5 | UDP, straight to the controller. Type its address under Connection | Used on one real machine with v5.09. The protocol is worked out by the community, not published by MASSO |
-| V6 (public beta) | MASSO Link 3.00 on the same computer as Millroom, over its local API | Used on one real machine with 6.00.04B: connection, status when idle, screen picture, Wi-Fi and lubrication hours. The tool list, alarms, tool change and sending a file have been tried straight against MASSO Link there, but through Millroom only with a simulator. Nothing during a cut yet |
+| V6 (public beta) | MASSO Link 3.00, MASSO's own program. Millroom fetches it, starts it and stops it | Used on one real machine with 6.00.04B: connection, status when idle, screen picture, Wi-Fi and lubrication hours. The tool list, alarms, tool change and sending a file have been tried straight against MASSO Link there, but through Millroom only with a simulator. Nothing during a cut yet |
 
-For V6, start MASSO Link 3 and then Millroom:
+Under **Connection** you choose which software the machine has. For V6:
 
-```bash
-MILLROOM_CONTROLLER=link3 MILLROOM_LINK3_API=/full/path/to/api.json scripts/millroom serve
-```
+1. Press **Fetch MASSO Link**. The file is 14 to 28 MB and comes from www.masso.com.au, under MASSO's own terms. Millroom checks that it is the right one. If you have version 3.00 on the computer already, Millroom can use that copy.
+2. Type the address and the access code of the machine. Both are on its screen under F1, Network. The code goes to MASSO Link. Millroom does not store it.
 
-Only one program can hold the connection, so close MASSO Link when you use the UDP link. More in [MASSO V6 support](research/masso/v6-support.md).
+From then on MASSO Link starts and stops with Millroom, without a window.
+
+| Where Millroom runs | V6 through MASSO Link |
+| --- | --- |
+| Linux x86-64, and the x86-64 container | Yes. Needs glibc 2.34 or newer, such as Ubuntu 22.04 |
+| Windows, Mac | Built, but **not tried on a real computer yet**. Please tell how it goes |
+| Raspberry Pi, and the arm64 container | **No.** MASSO makes no MASSO Link for arm64 Linux. On a Mac with an Apple processor, use the Mac app instead of Docker |
+
+A real machine has not been reached yet through a MASSO Link that Millroom started, only through one that was started by hand.
+
+Only one program can hold the connection to the machine: close MASSO Link on other computers. If you start MASSO Link yourself on a server, point Millroom to it with `MILLROOM_CONTROLLER=link3` and `MILLROOM_LINK3_API=/full/path/to/api.json`. More in [MASSO V6 support](research/masso/v6-support.md).
 
 ## Use it with an AI agent
 
@@ -156,6 +167,7 @@ Use a new output folder each time. Exit code 2 with a report means blocked, whic
 | `web/` | The 3D view (three.js), the modules around it, and the pages for pictures and test parts |
 | `tests/` | Tests of the Rust program from the outside, and of the web modules |
 | [`demo/`](demo/README.md) | Makes the film and the pictures on this page |
+| `release/` | Builds the files to download. [The workflow](.github/workflows/release.yml) runs it: a push to `main` replaces `edge`, a tag such as `v0.1.2` makes a release |
 | `research/` | What is known about [Onefinity](research/onefinity/README.md), [MASSO](research/masso/README.md) and [CAM](research/cam/README.md), with sources |
 
 Run the tests:

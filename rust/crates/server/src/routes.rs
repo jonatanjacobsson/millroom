@@ -45,10 +45,15 @@ impl App {
             ("/api/front", Some(_)) => Ok(self.show_window()),
             ("/api/connect", _) => self.connect(data),
             ("/api/machine", _) => self.machine(data),
+            ("/api/measures", _) => self.measures(data),
             ("/api/measured", None) => self.json("docs/machine-measured.json"),
             ("/api/playbook", _) => self.playbook_request(data, None),
             ("/api/evidence", _) => self.evidence(data),
             ("/api/review", Some(d)) => self.review_job(d),
+            ("/api/path", Some(d)) => match d.get("source").and_then(Value::as_str) {
+                Some(s) if !strip(s).is_empty() => self.path_only(s),
+                _ => value("Empty program"),
+            },
             ("/api/export", Some(d)) => self.export(d),
             ("/api/mcp", _) => self.mcp_feed(data),
             ("/api/handoff", Some(d)) => self.handoff_prepare(d),
@@ -79,7 +84,9 @@ impl App {
                 self.page_asked();
                 Ok(answer)
             }
+            _ if under(route, "/api/link") => self.link_route(route, data),
             _ if route.starts_with("/api/controller") => {
+                self.before_controller(route, data);
                 let answer = self.controller.handle(route, data, &|source| self.series_find(source))?;
                 if matches!((route, data), ("/api/controller" | "/api/controller/status", None)) {
                     self.page_asked();

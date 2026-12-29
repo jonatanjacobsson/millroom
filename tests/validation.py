@@ -35,7 +35,7 @@ def controller_limits(g54=None):
     feed["A"] = axes["A"]["max_feed_deg_min"]
     travel = {k: axes[k]["travel_mm"] for k in "XYZ"}
     travel["A"] = axes["A"]["travel_deg"]
-    # the manual states X 1222 mm, the controller is set to 1250: positions between them are reported as limits
+    # the manual states X 1222 mm, which matters only when the file above allows more
     out = {"feed": feed, "travel": travel, "manual": {"X": [travel["X"][0], 1222.0]},
            "source": "docs/axis-limits.json"}
     if g54:

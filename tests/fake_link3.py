@@ -64,6 +64,7 @@ class FakeLink3:
         self.sends = []
         self.send_code = 0  # how the next send ends, by the vendor's code
         self.mangle = None  # changes a row while the machine saves it
+        self.headless = None  # what POST /shutdown does; only the engine without a window has it
 
     # ------------------------------------------------ the engine
     def start(self):
@@ -151,6 +152,11 @@ class FakeLink3:
             return web.answer(200, {"api": "1.0", "link": "3.00", "host": "SHOP-PC"})
         if path == "/events":
             return self.events(web)
+        if path == "/shutdown" and method == "POST":
+            if not self.headless:
+                return web.no(409, "window_app", "The MASSO Link window runs the engine")
+            web.answer(202, {"stopping": True})
+            return self.headless()
         if path == "/machines" and method == "GET":
             return web.answer(200, [{k: m.get(k) for k in ("id", "name", "ip", "connection", "busy", "serial")} | {"pinSet": True} for m in self.machines])
         if path == "/machines" and method == "POST":
@@ -168,8 +174,8 @@ class FakeLink3:
             return web.no(404, "machine_not_found", "No such machine")
         what = "/".join(parts[2:])
         if method == "PATCH" and not what:
-            right = body["pin"] == CODE
-            machine.update(connection="connected" if right else "pin_required", name=body.get("name", machine["name"]))
+            right = body.get("pin") == CODE
+            machine.update(connection="connected" if right else "pin_required", name=body.get("name", machine["name"]), ip=body.get("ip", machine["ip"]))
             return web.answer(200, {k: machine[k] for k in ("id", "name", "ip", "connection")})
         if what == "status":
             short = ("id", "name", "ip", "connection", "state", "busy", "lastSeen", "pinWaitSec", "holderIp")

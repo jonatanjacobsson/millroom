@@ -41,6 +41,10 @@ libc = "0.2"
 regex = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }
 unicode-normalization = "0.1"
+# Fetches MASSO Link from its maker, over HTTPS (src/link/fetch.rs). ring builds for every system that Millroom is made for
+# with a plain C compiler; aws-lc, the default, needs more.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 # On macOS the window belongs to the program itself. Elsewhere it is a program of its own (src/window.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -452,7 +452,7 @@ impl App {
         }
         feed["A"] = read("A", "max_feed_deg_min")?;
         travel["A"] = read("A", "travel_deg")?;
-        // The manual states X 1222 mm, the controller is set to 1250: positions between them are reported as limits.
+        // The manual states X 1222 mm, which matters only when the file above allows more.
         let manual = json!({"X": [travel["X"][0], 1222.0]});
         Ok(json!({"feed": feed, "travel": travel, "manual": manual, "source": LIMITS}))
     }
@@ -463,6 +463,10 @@ impl App {
         // The check takes `tool` as number 1. Any other number has to be named.
         if !cutters.known.is_empty() && !cutters.known.keys().eq([1].iter()) {
             job["tools"] = cutters.json();
+            // It would stand in for a number 1 without sizes. Without it that number is reported as not checked.
+            if cutters.unknown().iter().any(|(n, _)| *n == 1) {
+                job = without(&job, &["tool"]);
+            }
         }
         let mut own = without(&job, &["source", "_nc", "rotary"]);
         if get_true(&job, "series").is_some() {
@@ -476,16 +480,26 @@ impl App {
         }
         let mut limits = match limits.filter(|l| !l.is_null()) {
             Some(l) => l.clone(),
-            None => self.controller_limits()?,
+            None => {
+                let mut l = self.controller_limits()?;
+                // The zero was read for these bytes. Where A has its zero is not asked for, so not with a rotary unit.
+                if self.rotary_for(nc, &job).is_null() {
+                    if let Some(zero) = self.measured_zero(&millroom_py::sha256(nc.as_bytes()))? {
+                        l["g54"] = zero;
+                    }
+                }
+                l
+            }
         };
         let mut rotary = self.rotary_for(nc, &job);
         if crate::sunk::is_sunk(&job)? && rotary.is_object() {
             rotary["mount"] = self.sunk_bodies(crate::util::six(item(&job, "stock")?)?[0])?;
             limits = crate::sunk::limits(limits);
         }
+        let machine = self.profile_for(&self.profile()?, &job, &millroom_py::sha256(nc.as_bytes()))?;
         Ok(json!({
             "nc": crate::sunk::seen(&job, nc)?, "job": own, "rotary": rotary,
-            "geometry": millroom_model::machine::geometry(&self.root)?, "machine": self.profile()?, "index": self.gcodes(),
+            "geometry": millroom_model::machine::geometry(&self.root)?, "machine": machine, "index": self.gcodes(),
             "limits": limits, "options": all,
         }))
     }

@@ -526,7 +526,7 @@ impl Mcp {
         };
         let title = get_true(&live["job"], "brief").map(str);
         let page = if get_true(&live, "job").is_some() { "/#live" } else { "/" };
-        crate::shot::capture(&format!("{}{page}", self.at.url()), &png, &browser, wait(12.0)?, title.as_deref())?;
+        crate::shot::capture(&format!("{}{page}", self.at.url()), &png, &browser, wait(45.0)?, title.as_deref())?;
         let bytes = std::fs::metadata(&png).map_or(0, |m| m.len());
         if bytes < 100 {
             return value("Screenshot failed · no image");
@@ -774,6 +774,10 @@ impl Mcp {
             if !conflicts.is_empty() {
                 return Ok((None, Some(needs_decision(spec, conflicts))));
             }
+            // What the text leaves out is not missing: the job states it, and the review lists what the job lacks.
+            put(&mut spec, "status", "JOB SUPPLIED");
+            put(&mut spec, "missing", json!([]));
+            put(&mut spec, "assumed", json!([]));
             return Ok((Some(base), Some(spec)));
         }
         if get_true(args, "synthetic").is_some()
@@ -823,7 +827,8 @@ impl Mcp {
             let mut out = json!({
                 "drafted": false, "status": "NEEDS INPUT", "intake": intake, "missing": intake.get("missing"),
                 "unsupported": intake.get("unsupported"), "ask": intake.get("questions"),
-                "note": "A brief is not a posted job. Supply missing setup before drafting.",
+                "note": "A brief is not a posted job. Supply missing setup before drafting. When the user has already said it, \
+                         write it in the job field as in its example: then the text is only the title.",
             });
             // Sizes at the top of the job are easily written there, and would otherwise be lost without a word.
             let lost = get(args, "job").and_then(Value::as_object).into_iter().flat_map(Map::keys);
@@ -960,7 +965,15 @@ impl Mcp {
         if !DOCS.contains(&path) {
             return value("Document is not on the harness allowlist");
         }
-        Ok(json!({"path": path, "text": clip(&self.app.text(path)?, 20000)}))
+        let all = self.app.text(path)?;
+        let from = get_true(args, "from").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let total = all.chars().count();
+        let rest: String = all.chars().skip(from).collect();
+        let mut out = json!({"path": path, "text": clip(&rest, 20000)});
+        if from + 20000 < total {
+            out["cut_off"] = format!("{} of {total} characters. Read on with from {}.", from + 20000, from + 20000).into();
+        }
+        Ok(out)
     }
 
     pub fn call(&self, name: &str, args: &Value) -> Res<Value> {

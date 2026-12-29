@@ -6,10 +6,11 @@
  ],
  "fps": 30,
  "series": [
-  "viaduct-1",
-  "viaduct-2",
-  "viaduct-3"
+  "sign-1",
+  "sign-2",
+  "sign-3"
  ],
+ "open": "series/91/1",
  "ready": {
   "app": "document.querySelector('footer')?.dataset.ready==='true' && !!document.querySelector('.steps [aria-current]') && /Is this what/.test(document.querySelector('.panel').textContent)"
  },
@@ -120,8 +121,8 @@
      "host": true,
      "id": "c1",
      "tool": "draft_nc",
-     "job": "plate-clamp",
-     "jobBrief": "job.brief",
+     "job": "logo",
+     "jobBrief": "rel.brief",
      "readyAt": 3.4
     },
     {
@@ -130,15 +131,15 @@
      "host": true,
      "id": "c1p",
      "tool": "preview_live",
-     "job": "plate-clamp",
-     "jobBrief": "job.brief",
+     "job": "logo",
+     "jobBrief": "rel.brief",
      "readyAt": 5.2
     },
     {
      "t": 5.2,
      "do": "wait",
      "host": true,
-     "js": "/3 things to fix/.test(document.querySelector('.panel').textContent)&&!document.querySelector('.panel progress')",
+     "js": "/12 things to fix/.test(document.querySelector('.panel').textContent)&&!document.querySelector('.panel progress')",
      "max": 60,
      "required": true
     }
@@ -191,8 +192,8 @@
      "host": true,
      "id": "c2",
      "tool": "run_job",
-     "job": "plate-clamp",
-     "jobBrief": "job.brief",
+     "job": "logo",
+     "jobBrief": "rel.brief",
      "readyAt": 5.0
     },
     {
@@ -275,7 +276,7 @@
      "sel": ".view select",
      "click": true,
      "do": "set",
-     "value": "sideView"
+     "value": "pathView"
     }
    ],
    "actions": [
@@ -284,7 +285,7 @@
      "do": "scrub",
      "sel": ".track input",
      "from": 0,
-     "to": 0.853,
+     "to": 1,
      "dur": 3.4
     }
    ],
@@ -302,7 +303,7 @@
     {
      "t0": 9.2,
      "t1": 12.8,
-     "key": "cap.r2c",
+     "key": "rel.cap.r2b",
      "vars": "c2"
     }
    ]
@@ -334,7 +335,7 @@
    "scene": "prompt",
    "t": 0.8,
    "kind": "user",
-   "key": "prompt",
+   "key": "rel.prompt",
    "cps": 40
   },
   {
@@ -372,7 +373,7 @@
    "scene": "round1",
    "t": 5.8,
    "kind": "asst",
-   "key": "asst1b",
+   "key": "rel.asst1b",
    "after": "c1",
    "cps": 60
   },

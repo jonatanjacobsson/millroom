@@ -19,7 +19,7 @@
   {#if session.busy}
     <Loading text={session.busy} />
   {:else if !viewer.loaded}
-    <div class="over" role="status">{session.error || "No program open"}</div>
+    <div class="over none" role="status">{session.error || "No program open"}</div>
   {/if}
   {#if note}
     <details class="note">
@@ -35,5 +35,6 @@
   .stage { position: relative; scroll-margin-top: 60px; flex: 1; min-height: 220px; overflow: hidden; background: var(--stage); }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
   .over { position: absolute; inset: 0; display: flex; gap: 12px; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: rgb(6 13 16 / 0.72); }
+  .none { background: var(--stage); } /* the last program is still in the scene */
   .note { position: absolute; left: 8px; bottom: 8px; border: 0; max-width: min(340px, 70%); max-height: 55%; overflow: auto; padding: 6px 8px; font-size: 13px; line-height: 1.35; color: #d7e3e8; background: rgb(6 13 16 / 0.78); border: 1px solid #3a4a50; border-radius: 4px; }
 </style>

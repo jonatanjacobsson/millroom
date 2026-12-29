@@ -14,15 +14,15 @@ pub use packet::upload_remote_name;
 use serde_json::{json, Map, Value};
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 pub const DOWNLOAD_UNAVAILABLE: &str = "The documented MASSO Link protocol has no file-download or directory-list \
     opcode. Official MASSO Link sends files to the controller USB drive and does not retrieve them. Use the USB \
     archive or a local file for review.";
 
-pub const NEEDS_LINK3: &str = "This needs MASSO Link 3 on the server: MILLROOM_CONTROLLER=link3. The present link to the \
-    controller cannot do it. See research/masso/v6-support.md";
+pub const NEEDS_LINK3: &str = "This needs MASSO Link 3, for software V6: choose V6 under Connection in the app. The present link \
+    to the controller cannot do it. See research/masso/v6-support.md";
 
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -101,7 +101,7 @@ struct Inner {
     /// Held only to read or change fields, never while waiting for the controller.
     state: Mutex<State>,
     /// Set: every question goes to MASSO Link 3, and no UDP packet is sent.
-    link3: Option<Arc<link3::Session>>,
+    link3: RwLock<Option<Arc<link3::Session>>>,
 }
 
 /// The one session with the controller. Clones share it.
@@ -147,11 +147,22 @@ pub fn serial_of(machine: &str) -> Option<String> {
 impl Controller {
     pub fn new(config: Config) -> Controller {
         let link3 = config.link3.clone().map(|setup| link3::Session::new(setup, &config));
-        Controller(Arc::new(Inner { config, link: Mutex::new(None), state: Mutex::default(), link3 }))
+        Controller(Arc::new(Inner { config, link: Mutex::new(None), state: Mutex::default(), link3: RwLock::new(link3) }))
     }
 
     fn config(&self) -> &Config {
         &self.0.config
+    }
+
+    fn link3(&self) -> Option<Arc<link3::Session>> {
+        self.0.link3.read().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// The person chose the other link. The one before is let go first: the controller answers one client.
+    pub fn use_link3(&self, setup: Option<link3::Setup>) {
+        self.disconnect();
+        *self.0.link3.write().unwrap_or_else(PoisonError::into_inner) = setup.map(|s| link3::Session::new(s, self.config()));
+        self.state().held = false;
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -164,7 +175,7 @@ impl Controller {
 
     /// The controller's own job counter, from the last status.
     pub fn job_count(&self) -> Option<Value> {
-        if let Some(l) = &self.0.link3 {
+        if let Some(l) = self.link3() {
             return l.job_count();
         }
         self.state().status.as_ref().map(|s| s.job_count.into())
@@ -172,7 +183,7 @@ impl Controller {
 
     /// The session as last known. Sends nothing and never waits for an exchange.
     pub fn snapshot(&self) -> Value {
-        if let Some(l) = &self.0.link3 {
+        if let Some(l) = self.link3() {
             return l.snapshot();
         }
         let s = self.state();
@@ -231,10 +242,12 @@ impl Controller {
     }
 
     pub fn connect(&self, data: Option<&Value>) -> Res<Value> {
-        let (host, ip) = self.parse_host(data)?;
-        if let Some(l) = &self.0.link3 {
-            return l.connect(Some(&host));
+        if let Some(l) = self.link3() {
+            // MASSO Link knows the address, so it need not be named.
+            let named = data.is_some_and(|d| !d.is_object() || get_true(d, "host").is_some());
+            return if named { l.connect(Some(&self.parse_host(data)?.0)) } else { l.connect(None) };
         }
+        let (host, ip) = self.parse_host(data)?;
         self.connect_held(&mut self.link(), host, ip)
     }
 
@@ -332,7 +345,7 @@ impl Controller {
 
     /// Stays disconnected until the next manual connect.
     pub fn disconnect(&self) -> Value {
-        if let Some(l) = &self.0.link3 {
+        if let Some(l) = self.link3() {
             return l.disconnect();
         }
         self.state().held = true;
@@ -348,7 +361,7 @@ impl Controller {
 
     /// The status, asked for again unless another page just did.
     pub fn refresh(&self) -> Value {
-        if let Some(l) = &self.0.link3 {
+        if let Some(l) = self.link3() {
             return l.refresh();
         }
         let mut held = self.link();
@@ -387,7 +400,7 @@ impl Controller {
     }
 
     pub fn tools(&self) -> Res<Value> {
-        if let Some(l) = &self.0.link3 {
+        if let Some(l) = self.link3() {
             return l.tools();
         }
         let held = self.link();
@@ -410,7 +423,7 @@ impl Controller {
         }
         let name = remote_name(data)?;
         let payload = content_bytes(data)?;
-        if let Some(l) = &self.0.link3 {
+        if let Some(l) = self.link3() {
             let result = l.upload(&name, &payload, expected)?;
             return self.stored(data, &name, result);
         }
@@ -511,7 +524,7 @@ impl Controller {
     /// Changes of the machine's tool table: the list first, and then the write of exactly that list. `machine` is the
     /// serial number in the machine profile, with the model or without, such as G3-Touch-12345.
     pub fn change_tools(&self, route: &str, data: &Value, machine: &str) -> Res<Value> {
-        let Some(l) = &self.0.link3 else { return value(NEEDS_LINK3) };
+        let Some(l) = self.link3() else { return value(NEEDS_LINK3) };
         let Some(expected) = serial_of(machine) else {
             return value("The machine profile has no serial number, so it is not known which machine may be changed");
         };
@@ -526,7 +539,7 @@ impl Controller {
 
     /// Waits for the next thing that needs a person or ends the run.
     pub fn wait_alert(&self, data: &Value) -> Res<Value> {
-        match &self.0.link3 {
+        match self.link3() {
             Some(l) => l.wait_alert(data),
             None => value(NEEDS_LINK3),
         }
@@ -543,7 +556,8 @@ impl Controller {
         let Some(rest) = route.strip_prefix("/api/controller") else {
             return value("Unknown controller route");
         };
-        if let ("/check" | "/screen" | "/machines" | "/live" | "/picture" | "/health", l) = (rest, &self.0.link3) {
+        let link3 = self.link3();
+        if let ("/check" | "/screen" | "/machines" | "/live" | "/picture" | "/health", l) = (rest, &link3) {
             let Some(l) = l else { return value(NEEDS_LINK3) };
             return match (rest, data) {
                 ("/check", Some(d)) => l.check(&remote_name(d)?, &content_bytes(d)?),
@@ -559,7 +573,7 @@ impl Controller {
                 _ => value("Unknown controller route"),
             };
         }
-        match (rest, data, &self.0.link3) {
+        match (rest, data, &link3) {
             ("", None, Some(l)) => Ok(l.watch()),
             ("", None, None) => Ok(if self.maybe_auto()? { self.snapshot() } else { self.refresh() }),
             ("/connect", Some(_), l) => {

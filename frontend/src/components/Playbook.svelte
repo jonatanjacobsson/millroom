@@ -30,7 +30,7 @@
     book = null;
     problem = "";
     ticks = {};
-    if (result)
+    if (result && !result.bare)
       Promise.all([api("playbook", result.archive != null ? { archive: result.archive } : result.job), loadEvidence("f8")]).then(
         ([made, saved]) => {
           if (!current) return;
@@ -38,7 +38,7 @@
           const digest = made.sha256 || "Missing";
           book = {
             ...made,
-            example: result.archive == null && isExample(result.job),
+            example: result.job.series?.number === 0 || (result.archive == null && isExample(result.job)),
             sections: (made.sections ?? []).map((s) => ({ ...s, checks: s.checks?.map((c, i) => ({ ...c, id: [digest, s.id, i, c.action].join(" · ") })) })),
           };
         },
@@ -49,7 +49,10 @@
 </script>
 
 <h2>Checklist for this program</h2>
-{#if book}
+{#if session.bare}
+  <p>The list is made from the board, the cutter and the program. Millroom does not know the board and the cutter yet.</p>
+  <button type="button" class="go" onclick={() => show("make")}>Give the board and the cutter</button>
+{:else if book}
   {#if book.example}<p class="example" role="note">This is the built-in example, not your part.</p>{/if}
   <p>{session.title}</p>
   <div class="state">

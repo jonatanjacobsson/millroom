@@ -19,6 +19,14 @@ const UNDER: &str = "Pockets cut from the other side are not taken out, only cut
 /// Longest name of a project or a board.
 const LABEL: usize = 60;
 const FEED_CACHE: usize = 16;
+/// The sign behind "Try an example": three programs on one board, made by demo/release/sign.py. It has a number that
+/// no saved board can get, so it is never in the user's own list.
+const EXAMPLE: u64 = 0;
+const SIGN: [&str; 3] = [
+    include_str!("../../../../demo/jobs/sign-1.json"),
+    include_str!("../../../../demo/jobs/sign-2.json"),
+    include_str!("../../../../demo/jobs/sign-3.json"),
+];
 
 type Move = [f64; 6];
 /// One of a bar on the A axis: x, y, z, a at both ends.
@@ -48,6 +56,7 @@ pub fn parse(job: &Value) -> Res<Option<Series>> {
     }
     let whole = |key: &str, top: u64| match s.get(key).and_then(Value::as_u64) {
         Some(n) if (1..=top).contains(&n) => Ok(n),
+        Some(EXAMPLE) if key == "number" && get_true(job, "synthetic").is_some() => Ok(EXAMPLE),
         _ => value(format!("series.{key} must be a whole number from 1 to {top}")),
     };
     let (number, step) = (whole("number", 999)?, whole("step", 99)?);
@@ -97,6 +106,18 @@ pub fn filename(job: &Value) -> Res<Option<String>> {
     let brief = get_true(job, "brief").map_or_else(|| "job".into(), str);
     let name = if s.name.is_empty() { brief } else { s.name };
     Ok(Some(format!("{:03}-{:02}-{}.nc", s.number, s.step, slug(&name))))
+}
+
+/// One program of the example, marked as made up so that it is never sent to a machine.
+fn example(step: u64) -> Res<Value> {
+    let Some(text) = step.checked_sub(1).and_then(|i| SIGN.get(i as usize)) else {
+        return value(format!("The example has no step {step:02}"));
+    };
+    let mut job: Value = serde_json::from_str(text).map_err(|e| format!("The example cannot be read: {e}"))?;
+    job["brief"] = format!("Example only · {}", str(&job["brief"])).into();
+    job["synthetic"] = true.into();
+    job["series"]["number"] = EXAMPLE.into();
+    Ok(job)
 }
 
 fn digits(name: &str, n: usize) -> bool {
@@ -259,6 +280,9 @@ impl App {
     }
 
     fn series_load(&self, n: u64, step: u64) -> Res<Value> {
+        if n == EXAMPLE {
+            return example(step);
+        }
         if let Some(job) = self.planned.lock().unwrap_or_else(|e| e.into_inner()).get(&(n, step)) {
             return Ok(job.clone());
         }
@@ -343,25 +367,32 @@ impl App {
         Ok(out)
     }
 
+    fn step_row(&self, n: u64, k: u64) -> Res<Value> {
+        let j = self.series_load(n, k)?;
+        let mut row = parse(&j)?.map_or(json!({}), |s| s.json());
+        row["file"] = filename(&j)?.into();
+        row["brief"] = get_true(&j, "brief").cloned().unwrap_or_else(|| "".into());
+        row["tool"] = item(item(&j, "tool")?, "name")?.clone();
+        if let Some(tools) = j.get("tools").and_then(Value::as_object).filter(|t| t.len() > 1) {
+            row["tools"] = tools.iter().map(|(n, t)| json!({"number": n, "name": t["name"]})).collect();
+        }
+        row["stock"] = item(&j, "stock")?.clone();
+        if let Some(section) = get_true(&j, "section") {
+            row["section"] = section.clone();
+        }
+        Ok(row)
+    }
+
+    /// The example as one row of the listing, for the page to show its steps.
+    fn example_row(&self) -> Res<Value> {
+        let steps = (1..=SIGN.len() as u64).map(|k| self.step_row(EXAMPLE, k)).collect::<Res<Vec<_>>>()?;
+        Ok(json!({"number": EXAMPLE, "project": "Example", "board": "Onefinity sign", "steps": steps}))
+    }
+
     fn series_listing(&self) -> Res<Value> {
         let mut rows = Vec::new();
         for n in self.numbers() {
-            let mut steps = Vec::new();
-            for k in self.steps(n) {
-                let j = self.series_load(n, k)?;
-                let mut row = parse(&j)?.map_or(json!({}), |s| s.json());
-                row["file"] = filename(&j)?.into();
-                row["brief"] = get_true(&j, "brief").cloned().unwrap_or_else(|| "".into());
-                row["tool"] = item(item(&j, "tool")?, "name")?.clone();
-                if let Some(tools) = j.get("tools").and_then(Value::as_object).filter(|t| t.len() > 1) {
-                    row["tools"] = tools.iter().map(|(n, t)| json!({"number": n, "name": t["name"]})).collect();
-                }
-                row["stock"] = item(&j, "stock")?.clone();
-                if let Some(section) = get_true(&j, "section") {
-                    row["section"] = section.clone();
-                }
-                steps.push(row);
-            }
+            let steps = self.steps(n).into_iter().map(|k| self.step_row(n, k)).collect::<Res<Vec<_>>>()?;
             if !steps.is_empty() {
                 let mut row = json!({"number": n, "steps": steps});
                 millroom_py::update(
@@ -598,6 +629,9 @@ impl App {
         }
         if rest.is_empty() {
             return self.series_listing();
+        }
+        if rest == "example" {
+            return self.example_row();
         }
         static STEP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]{1,3})/([0-9]{1,2})$").unwrap());
         match STEP.captures(rest) {

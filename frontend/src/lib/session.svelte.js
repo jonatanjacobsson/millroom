@@ -1,11 +1,10 @@
 // The open program: what was asked for, the review of it and where the reader is in it.
-import { demo } from "$web/demo.mjs";
 import { buildMarks } from "$web/marks.mjs";
 import { stem } from "$web/series.mjs";
 import { segments } from "$web/toolpath.mjs";
 import { motionIndex } from "$web/validateui.mjs";
 import { api } from "./api.js";
-import { cutterChanges, cutterList, jobOf, stateOf } from "./cutters.js";
+import { cutterChanges, cutterList, gapsOf, jobOf, stateOf } from "./cutters.js";
 import { loading, painted } from "./loading.svelte.js";
 import { keepSetup } from "./remember.js";
 import { sortFindings } from "./words.js";
@@ -45,6 +44,7 @@ class Session {
   marks = $state.raw(undefined);
   report = $derived(this.result?.report ?? null);
   lines = $derived(this.result ? this.result.source.split(/\r?\n/) : []);
+  bare = $derived(!!this.result?.bare); // only the path was read: the board and the cutter are not known
   speeds = $derived(spindleSpeeds(this.lines));
   line = $derived(viewer.motion?.m.line ?? 0);
   title = $derived(this.result ? stem(this.report.series?.file) || this.result.job.brief || "Local NC program" : "");
@@ -59,6 +59,7 @@ class Session {
   draftJob = () => {
     throw Error("No draft");
   };
+  draftState = () => null;
   // Copies the open program into the draft. False when the user keeps the draft there is. Set by the draft.
   changePart = () => false;
   // Open a program and put it in the address, so a reload or a link comes back to it.
@@ -100,7 +101,7 @@ class Session {
     return [...pair, "Made by an AI agent. Not an approval to cut." + (differs ? " The program here is not the same as the agent's draft." : "")];
   }
 
-  // key: "draft", "live", "example", "job/<id>", "series/<number>/<step>", "archive/<index>" or "machine/<file>",
+  // key: "draft", "live", "job/<id>", "series/<number>/<step>", "archive/<index>" or "machine/<file>",
   // the copy kept when that file was sent. job: when the caller has it already.
   async open(key, { tab = key === "live" ? "check" : "look", job: given } = {}) {
     const turn = ++this.#turn, current = () => turn === this.#turn;
@@ -121,8 +122,10 @@ class Session {
       const motion = segments(result.report);
       this.result = result;
       this.motion = motion;
-      if (["draft", "live"].includes(key.split("/")[0])) keepSetup(result.job);
-      validation.start(result.source, result.job);
+      if (!result.bare) {
+        if (["draft", "live"].includes(key.split("/")[0])) keepSetup(result.job);
+        validation.start(result.source, result.job);
+      }
       if (!motion.length) {
         this.error = "The path of the cutter could not be read. Open Check to see why.";
         return;
@@ -134,7 +137,7 @@ class Session {
       shown = this.lines.length;
       this.marks = buildMarks({ source: result.source, paths: motion, trace: result.report.trace, tools: result.job.tools });
       // What you get is the first question, so the part is shown cut. Play starts over from the beginning.
-      if (tab === "look" && !result.report.rotary && motion.length < 50000) viewer.finished();
+      if (tab === "look" && !result.bare && !result.report.rotary && motion.length < 50000) viewer.finished();
     } catch (e) {
       if (current()) this.error = (this.result ? "No 3D view: " : "Could not check this: ") + e.message;
     } finally {
@@ -150,8 +153,16 @@ class Session {
     if (kind === "machine") return review(keptJob(await api("controller/program/" + a)));
     if (kind === "series") return review(await api(key));
     if (kind === "live") return this.#live(review);
-    if (kind === "draft") return review(this.draftJob());
-    if (kind === "example") return review(jobOf({ ...stateOf(demo), synthetic: true }));
+    if (kind === "draft") {
+      const state = this.draftState();
+      // A file whose board or cutter is not known yet: its path is shown, and nothing else is said about it.
+      if (state?.program === "nc" && state.source.trim() && gapsOf(state).length) {
+        const job = { brief: state.brief, source: state.source };
+        run.check(job);
+        return [job, { ...(await api("path", { source: state.source }, undefined, run.received)), job, bare: true }];
+      }
+      return review(this.draftJob());
+    }
     if (kind === "job") {
       const row = (await api("jobs")).find((r) => String(r.id) === a);
       if (!row) throw Error("Unknown saved job " + a);

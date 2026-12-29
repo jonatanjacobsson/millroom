@@ -4,6 +4,7 @@
 // Settings that are empty in machine.json. They are the same for every program.
 const MACHINE = {
   setup_source: "Who measured the machine, and when",
+  firmware: "Which controller and software you have",
   installed_tool: "Which cutter is fitted right now",
   g54_tool_center_bounds_mm: "How far the cutter can go from your zero in each direction",
   clearance_z_mm: "The height where moving sideways is allowed",
@@ -13,7 +14,11 @@ const MACHINE = {
   rpm_range: "The lowest and highest speed of the router",
 };
 
-// [pattern, group, title, what to do]. group: "fix" in the program, "look" at the machine, "machine" setting.
+// Those that hold only while the zero and the cutter are as they are: they are measured for each program.
+const NOW = ["installed_tool", "g54_tool_center_bounds_mm", "clearance_z_mm", "lowest_tip_z_mm"].map((k) => MACHINE[k]);
+export const holdsNow = (item) => NOW.includes(item.title);
+
+// [pattern, group, title, what to do]. group: "fix" in the program, "look" at the machine, "machine" setting, "setup" not said yet.
 const FINDINGS = [
   [/trace stops|unsupported|unparsed syntax/i, "fix", "Millroom cannot read the program past this line", "Nothing after it is checked. Use the MASSO post in your CAM program, or remove what it does not need."],
   [/^Cutter T(\d+) has no sizes/, "fix", "Cutter number $1 is not known", "Add its sizes. Until then its cuts are not really checked."],
@@ -37,6 +42,11 @@ const FINDINGS = [
   [/^M30 missing or trace incomplete/, "fix", "The end of the program was not reached", "The file may be cut short. Save it again from your CAM program."],
   [/XYZ path$/, "fix", "The path of the cutter is not complete", "The file may be cut short, or written for another machine."],
   [/^final clearance missing/, "fix", "The program ends without lifting the cutter clear", "Add a lift at the end, before M30."],
+  [/^RPM outside setup/, "fix", "The program asks for a speed your router does not have", "Change the router speed in the program to one between its lowest and highest."],
+  [/^max_feed_mm_min exceeded/, "fix", "The program cuts faster than you allow", "Lower the cutting speed in the program."],
+  [/^max_plunge_mm_min exceeded/, "fix", "The program goes down into the wood faster than you allow", "Lower the speed straight down in the program."],
+  [/^([XYZ]) outside tool-center bounds/, "fix", "The cutter would go further in $1 than the machine reaches", "Move the board and set zero again, then tell how the machine stands. Or make the part smaller."],
+  [/^too deep/, "fix", "The cutter goes deeper than you allow", "Cut less deep. Or measure again how deep it may go."],
   [/^rapid below clearance/, "fix", "The cutter moves fast below the height you allow", "Raise the travel height."],
   [/^too deep/, "fix", "It goes lower than you allow for this machine", "Cut less deep."],
   [/outside stock/, "fix", "A cut lies outside the board", "Move the cut, or check the size of the board and where zero is."],
@@ -46,6 +56,10 @@ const FINDINGS = [
   [/^work offset unset/, "look", "The program does not say which zero it uses", "It uses the one that is active at the machine, normally G54. Check that on the MASSO screen."],
   [/pause recorded/, "look", "The program stops and waits for you here", "Know why before you start again."],
   [/^Illustrative machine mesh · (.*)$/, "fix", (what) => "In the 3D picture: " + what.replace(" intersects ", " goes into the ").replace(" bed", " table"), "The machine in the picture is drawn, not measured in every part. Look closely at this place."],
+  // Not said about this program yet. Nothing is wrong in the file.
+  [/^Board not stated/, "setup", "Millroom does not know your board", "Without it nobody can tell if a cut goes too deep, or through the table."],
+  [/^Cutter not stated/, "setup", "Millroom does not know your cutter", "Without it nobody can tell if the cutter, its shaft or the router hits something."],
+  [/^Z plate may reach (stock|fixture \d+)/, "fix", (what) => `The plate that holds the router may hit ${thing(what)}`, "It is as high as that plate, or higher. Use something lower, or see that the plate never comes over it."],
   [/^Selected tool not confirmed/, "machine", MACHINE.installed_tool, ""],
 ];
 const thing = (what) => (what === "stock" ? "the wood" : what.replace("fixture", "clamp"));
@@ -64,7 +78,7 @@ const firstLine = (lines) => Number(String(lines ?? "").match(/\d+/)?.[0]) || nu
 
 // The review of one program, sorted by who can do something about it.
 export function sortFindings(report, extra = []) {
-  const out = { fix: [], look: [], machine: [] };
+  const out = { fix: [], look: [], machine: [], setup: [] };
   if (!report) return out;
   const rows = report.findings ?? (report.errors ?? []).map((text) => {
     const m = text.match(/^L(\d+) (.*)$/s);
@@ -96,6 +110,9 @@ const things = (n) => n + (n === 1 ? " thing" : " things");
 
 // check: the collision answer of web/validateui.mjs. status is BLOCKED or MANUAL REVIEW and is always shown.
 export function verdict(status, found, check) {
+  if (found.setup?.length) return {
+    fix: 0, title: "Tell Millroom about the board and the cutter", text: "Only the path of the cutter was read. Nothing is checked yet.", short: status + " · board and cutter not known, not checked",
+  };
   const fix = problems(found.fix, check?.sections).length;
   const undecided = check?.busy ? "Still looking for collisions." : check?.retry || check?.tone === "idle" ? "The collision check is not done." : "";
   const title = fix ? things(fix) + " to fix" : undecided ? "Not fully checked yet" : "Nothing to fix found in the program";
@@ -107,6 +124,14 @@ export function verdict(status, found, check) {
 }
 
 const NOT_CHECKED = [
+  [/^Z travel at the stated stickout · the height/, "If the cutter reaches down to the work. Only how far the program goes up and down in all is compared with your Z travel"],
+  [/^Z travel at the stated stickout/, "If Z reaches far enough up and down. You can give the Z travel under More, Your machine"],
+  [/^Z plate · only its height/, "Exactly where the plate that holds the router is, because only its height is known. Everything as high as the plate is pointed out"],
+  [/^Z plate/, "The plate that holds the router. You can give its height under More, Your machine"],
+  [/^collet nut, router body, clamp and Z plate/, "The router and the plate that holds it. You can choose your router and give the height of the plate under More, Your machine"],
+  [/^collet nut, router body and clamp/, "The router. You can choose yours under More, Your machine"],
+  [/^feed against the axis limits/, "If the program asks for more speed than the machine has"],
+  [/^X, Y, Z and A travel limits/, "If the job fits inside the machine's reach. You can give the working area under More, Your machine"],
   [/against the travel limits/, "If the job fits inside the machine's reach, because Millroom does not know where your zero is"],
   [/moves? before X, Y and Z were all known/, "The very first move, because Millroom does not know where the cutter starts"],
 ];
@@ -144,6 +169,9 @@ const CODES = {
   "plunge too deep": ["This cutter cannot go straight down into wood", "Let it slope down into the cut, or use a cutter that cuts in the centre."],
   "spindle off in cut": ["It cuts before the router is started", "Start the router before the first cut."],
   "tool undefined": ["The program uses a cutter Millroom does not know", "Add the sizes of that cutter."],
+  "x span": ["The program goes wider than your machine reaches", "Make the part smaller, or turn it. Check the working area under More, Your machine."],
+  "y span": ["The program goes deeper from front to back than your machine reaches", "Make the part smaller, or turn it. Check the working area under More, Your machine."],
+  "z span": ["The program goes further up and down than your Z travel", "Lower the travel height, or cut less deep. Check the Z travel under More, Your machine."],
   "feed over limit": ["It moves faster than the machine can", "Lower the cutting speed."],
 };
 // A group of the collision check, "Collet nut · stock", in words. The exact words stay in Details.

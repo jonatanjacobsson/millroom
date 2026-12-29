@@ -54,7 +54,7 @@ pub fn line_of(text: &str) -> Option<(u64, &str)> {
 pub struct Group {
     pub shown: Value,
     ranges: Vec<(u64, u64)>,
-    lines: Vec<u64>,
+    depth: f64,
 }
 
 /// The core's groups in the shape the loop returns: most serious first, line ranges instead of lines.
@@ -90,10 +90,6 @@ fn groups_of(result: &Value) -> Vec<Group> {
                 at += &format!(" · {} mm deep", depth.g());
             }
             let first_line = get_true(first, "line").cloned().or_else(|| ranges.first().map(|r| r.0.into()));
-            let mut lines: Vec<u64> = [&worst["line"], &first["line"]].iter().filter_map(|n| n.as_u64()).collect();
-            lines.retain(|n| *n > 0);
-            lines.sort_unstable();
-            lines.dedup();
             Group {
                 shown: json!({
                     "advice": get_true(fix, "text").cloned().unwrap_or_else(|| advice(&text).into()),
@@ -107,7 +103,7 @@ fn groups_of(result: &Value) -> Vec<Group> {
                     "needs_user": truthy(&fix["needs_user"]),
                 }),
                 ranges,
-                lines,
+                depth: worst["depth_mm"].as_f64().unwrap_or(0.0),
             }
         })
         .collect();
@@ -154,12 +150,6 @@ impl Found {
     fn any(&self) -> bool {
         !self.lines.is_empty() || !self.groups.is_empty()
     }
-
-    /// The program lines of all findings.
-    fn numbers(&self) -> Vec<u64> {
-        let own = self.lines.iter().filter_map(|e| line_of(e)).map(|(n, _)| n);
-        own.chain(self.groups.iter().flat_map(|g| g.lines.iter().copied())).collect()
-    }
 }
 
 fn grouped(found: &[String], source: &str) -> Vec<Value> {
@@ -182,16 +172,59 @@ fn grouped(found: &[String], source: &str) -> Vec<Value> {
     groups.into_iter().map(row).collect()
 }
 
+fn is_rapid(line: &str) -> bool {
+    static RAPID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(N\d+\s*)?G0?0\b").unwrap());
+    RAPID.is_match(strip(line))
+}
+
+/// What a reader must not miss in the groups: the same moves counted twice, rapid moves far down a list of lines,
+/// and advice about a longer tool when the clamp stands where the cutter cuts.
+fn tidy(groups: &mut Vec<Group>, source: &str) {
+    let lines: Vec<&str> = source.split('\n').collect();
+    let whose = |g: &Group| str(&g.shown["finding"]).rsplit_once(" · ").map(|(a, _)| a.to_string()).unwrap_or_default();
+    let hits: Vec<(String, Covered)> = groups
+        .iter()
+        .filter(|g| g.shown["severity"] == "collision")
+        .map(|g| (whose(g), Covered::new(std::slice::from_ref(g))))
+        .collect();
+    groups.retain(|g| {
+        let same = hits.iter().find(|(name, _)| g.shown["severity"] == "margin" && *name == whose(g));
+        same.is_none_or(|(_, hit)| !g.ranges.iter().all(|(a, b)| (*a..=*b).all(|n| hit.has(n))))
+    });
+    let mut in_cut = false;
+    for g in groups.iter_mut() {
+        let name = str(&g.shown["finding"]);
+        if g.shown["severity"] != "collision" || !name.contains("fixture") {
+            continue;
+        }
+        let covered = Covered::new(std::slice::from_ref(g));
+        let text = |n: usize| strip(lines[n - 1]).to_string();
+        let hit = (1..=lines.len()).filter(|n| covered.has(*n as u64));
+        let (rapid, cut): (Vec<usize>, Vec<usize>) = hit.partition(|n| is_rapid(lines[*n - 1]));
+        if !rapid.is_empty() {
+            g.shown["rapids"] = rapid.iter().take(5).map(|n| format!("L{n}: {}", text(*n))).collect::<Vec<_>>().into();
+        }
+        in_cut |= name.starts_with("flute") && !cut.is_empty();
+    }
+    if in_cut {
+        for g in groups.iter_mut().filter(|g| str(&g.shown["finding"]).contains("fixture")) {
+            g.shown["advice"] = "The fixture stands where the program cuts. This cannot be cut until the user moves the \
+                                 fixture. A longer tool or more stickout does not help."
+                .into();
+        }
+    }
+}
+
 /// Lift rapid moves over the highest fixture: the changed job and what changed.
 fn raise_clearance(job: &Value, found: &Found, source: &str) -> Option<(Value, String)> {
-    static RAPID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^G0?0\b").unwrap());
-    let lines: Vec<&str> = source.split('\n').collect();
-    let on_rapid = |n: u64| (n as usize).checked_sub(1).and_then(|i| lines.get(i)).is_some_and(|l| RAPID.is_match(strip(l)));
+    let covered = Covered::new(&found.groups);
+    let named: HashSet<u64> = found.lines.iter().filter_map(|e| line_of(e)).map(|(n, _)| n).collect();
     let tops = list(job, "fixtures")
         .iter()
         .filter_map(|f| f.as_array().filter(|f| f.len() == 6).and_then(|f| number(&f[5])))
         .reduce(Num::max)?;
-    if !found.numbers().into_iter().any(on_rapid) {
+    let mut numbered = (1u64..).zip(source.split('\n'));
+    if !numbered.any(|(n, line)| is_rapid(line) && (covered.has(n) || named.contains(&n))) {
         return None;
     }
     let wanted = (tops + Num::I(MARGIN_MM)).round(3);
@@ -220,6 +253,25 @@ fn raise_clearance(job: &Value, found: &Found, source: &str) -> Option<(Value, S
 
 /// Findings by group, and what was not covered.
 pub type Checked = (Vec<Group>, Vec<String>);
+
+/// The same job with so much more stickout that the holder passes over the fixture, when that is all that is wrong.
+fn more_stickout(job: &Value, found: &Found) -> Option<(Value, String)> {
+    if !found.lines.is_empty() || found.groups.iter().any(|g| g.shown["fix"] != "move_fixture") {
+        return None;
+    }
+    let old = job["tool"].get("stickout").and_then(number)?;
+    let more = found.groups.iter().map(|g| g.depth).fold(0.0, f64::max).ceil() as i64 + 2;
+    let wanted = old + Num::I(more);
+    let mut out = job.clone();
+    out["tool"]["stickout"] = wanted.json();
+    let choice = format!(
+        "{} mm stickout instead of {} mm, if the cutter is long enough and still held well. Checked: no findings left. \
+         A fixture {more} mm lower gives the same room.",
+        wanted.g(),
+        old.g()
+    );
+    Some((out, choice))
+}
 
 impl App {
     /// Runs the check of the core. `Err` is the reason when no answer came, otherwise the groups and what
@@ -285,6 +337,7 @@ impl App {
                 };
                 found.lines.retain(|e| !known(e));
                 found.groups = groups;
+                tidy(&mut found.groups, drafted["source"].as_str().unwrap_or(""));
                 found.reason = Some(reasons.join("; ")).filter(|r| !r.is_empty());
             }
         }
@@ -312,6 +365,15 @@ impl App {
             drafted = candidate;
             found = left;
         }
+        let generated = |job: &Value| job.get("source").is_none() && GENERATED.iter().any(|k| job.get(k).is_some());
+        let mut choices: Vec<String> = Vec::new();
+        if let Some((job, choice)) = more_stickout(&drafted["job"], &found).filter(|_| generated(&drafted["job"])) {
+            if !self.program_findings(&redraft(&job)?)?.any() {
+                choices.push(choice);
+                choices.push("Or the user moves the fixture away from the cut. Then run the check again with its new place.".into());
+            }
+        }
+        let raised = rounds.iter().rev().find(|r| r["kept"] == true).map(|r| str(&r["change"]));
         let flagged = found.any();
         let clean = !flagged && found.reason.is_none();
         let mut findings: Vec<Value> = found.groups.iter().map(|g| g.shown.clone()).collect();
@@ -341,6 +403,12 @@ impl App {
             "next": next,
             "authorizes_machining": false,
         });
+        if !choices.is_empty() {
+            report["choices"] = choices.into();
+        }
+        if let Some(change) = raised {
+            report["changed"] = format!("{change}. Tell the user.").into();
+        }
         if omitted > 0 {
             report["groups_omitted"] = omitted.into();
         }
@@ -354,7 +422,7 @@ mod tests {
 
     #[test]
     fn covered_lines_are_those_of_the_ranges() {
-        let group = |ranges: &[(u64, u64)]| Group { shown: json!({}), ranges: ranges.to_vec(), lines: Vec::new() };
+        let group = |ranges: &[(u64, u64)]| Group { shown: json!({}), ranges: ranges.to_vec(), depth: 0.0 };
         let groups = [group(&[(5, 9), (20, 20), (7, 12), (30, 28)]), group(&[]), group(&[(1, 2), (12, 13), (40, 90), (50, 60)])];
         let covered = Covered::new(&groups);
         for n in 0..100 {

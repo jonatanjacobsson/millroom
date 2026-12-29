@@ -3,13 +3,17 @@
 
     scripts/try_app.py PROGRAM [ARGUMENT]...    starts the app itself, in a folder of its own that is removed again
     scripts/try_app.py --at URL -- COMMAND...   the page is open already; COMMAND starts its MCP server
+    scripts/try_app.py --link ...               either of them, and then MASSO Link 3: fetched from MASSO, started, asked,
+                                                killed and stopped. Only with a copy that you can throw away
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -23,8 +27,19 @@ PLATE = {
 
 def get(url, data=None):
     body = None if data is None else json.dumps(data).encode()
-    with urllib.request.urlopen(urllib.request.Request(url, body, {"Content-Type": "application/json"}), timeout=20) as answer:
-        return json.load(answer)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, body, {"Content-Type": "application/json"}), timeout=30) as answer:
+            return json.load(answer)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{url}: {e.read().decode()}") from None
+
+
+def wait(what, ask, seconds=30):
+    until = time.monotonic() + seconds
+    while not (got := ask()):
+        assert time.monotonic() < until, what
+        time.sleep(0.3)
+    return got
 
 
 class Mcp:
@@ -79,31 +94,105 @@ def press_the_button(url, user):
     return entry
 
 
+CODE = "Zq9#xW"  # made up, for an address that belongs to nobody (192.0.2.0/24 is for examples)
+
+
+def fetch_link(url):
+    """From nothing to a MASSO Link that answers, with what the page can do and nothing else."""
+    def phase():
+        now = get(url + "/api/link")
+        assert not now["trouble"], now
+        return now["phase"] == "running" and now
+    now = get(url + "/api/link/choose", {"software": "v6"})
+    assert now["phase"] == "none", now
+    begun = time.monotonic()
+    get(url + "/api/link/fetch", {})
+    wait("MASSO Link did not start", phase, 240)
+    made = get(url + "/api/link/machine", {"host": "192.0.2.7", "code": CODE})["machine"]
+    assert made["connection"] in ("connecting", "offline"), made
+    said = wait("MASSO Link did not answer", lambda: (s := get(url + "/api/controller"))["link"] and s)
+    assert said["link"]["link"] == now["offer"]["version"] and not said["connected"], said
+    print(f"MASSO Link {said['link']['link']} from {now['offer']['from']} answers on {now['system']}, {time.monotonic() - begun:.0f} s after the button")
+
+
+def alive(pid):
+    if os.name == "nt":
+        return f'"{pid}"' in subprocess.run(["tasklist", "/fo", "csv", "/nh", "/fi", f"pid eq {pid}"], capture_output=True, text=True).stdout
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def link_pid(home):
+    try:
+        return json.loads(Path(home, "out", "masso-link", "settings", "api.json").read_text("utf-8"))["pid"]
+    except (OSError, ValueError):
+        return None
+
+
+def kill_link(url, home):
+    first = link_pid(home)
+    os.kill(first, signal.SIGTERM if os.name == "nt" else signal.SIGKILL)
+    second = wait("MASSO Link was not started again", lambda: (p := link_pid(home)) != first and get(url + "/api/link")["phase"] == "running" and p)
+    kept = get(url + "/api/controller/machines")["machines"]
+    assert [m["host"] for m in kept] == ["192.0.2.7"] and kept[0]["code_set"], kept
+    print("It was started again after a crash, and still has the machine and its code")
+    found = [f for f in Path(home, "out").rglob("*") if f.is_file() and f.stat().st_size < 1e6 and CODE.encode() in f.read_bytes()]
+    assert not found, found
+    return second
+
+
 def main(args):
+    link = args[0] == "--link"
+    args = args[link:]
     if args[0] == "--at":
-        return make_a_part(args[1].rstrip("/"), args[3:], None)
+        url = args[1].rstrip("/")
+        make_a_part(url, args[3:], None)
+        return link and fetch_link(url)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
         # A user folder of its own, so the button never touches the settings of the one who runs this.
         user = Path(home, "user")
         (user / ".cursor").mkdir(parents=True)
         env = {**os.environ, "MILLROOM_HOME": home, "HOME": str(user), "USERPROFILE": str(user)}
         env.pop("MILLROOM_URL", None)
-        app = subprocess.Popen([*args, "start"], env=env)
-        try:
-            at, until = Path(home, "out", "open-at"), time.monotonic() + 60
+        at = Path(home, "out", "open-at")
+
+        def start():
+            at.unlink(missing_ok=True)
+            app = subprocess.Popen([*args, "start"], env=env)
+            until = time.monotonic() + 60
             while not at.is_file():
                 assert app.poll() is None and time.monotonic() < until, "The app did not start"
                 time.sleep(0.2)
-            url = at.read_text()
+            return app, at.read_text()
+
+        app, url = start()
+        try:
             said = get(url + "/api/machine")
             print(f"Millroom {said['version']} is open at {url}")
             time.sleep(8)
             print("It has a window of its own" if get(url + "/api/front", {})["shown"] else "It is shown in the browser")
             command = press_the_button(url, user)
             make_a_part(url, [command["command"], *command["args"]], {**env, **command.get("env", {})})
+            if link:
+                fetch_link(url)
+                pid = kill_link(url, home)
         finally:
             app.terminate()
             app.wait(20)
+        if link:
+            wait("MASSO Link was left behind when Millroom stopped", lambda: not alive(pid), 15)
+            app, url = start()
+            try:
+                wait("MASSO Link did not start with Millroom", lambda: get(url + "/api/link")["phase"] == "running")
+                pid = link_pid(home)
+            finally:
+                app.kill()
+                app.wait(20)
+            wait("MASSO Link was left behind when Millroom was killed", lambda: not alive(pid), 15)
+            print("It stops with Millroom, also when Millroom is killed, and starts with it again")
 
 
 if __name__ == "__main__":

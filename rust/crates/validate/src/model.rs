@@ -283,6 +283,9 @@ fn plate(job: &Value, geo: Option<&Value>, table_z: f64) -> (Option<Plate>, Opti
         num(g, &["plate", "front_from_cutter_centre"]),
         num(g, &["plate", "depth_y"]),
     ) else {
+        if num(g, &["plate", "height"]).is_some() {
+            return (None, Some("only its height above the table is known, not its width and depth; the review warns about everything that reaches that height".into()));
+        }
         return (None, Some("plate dimensions missing in geometry".into()));
     };
     let Some(t) = g.get("visual").and_then(|v| num(v, &["plate", "thickness"])) else {

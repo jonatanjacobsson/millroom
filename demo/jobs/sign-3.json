@@ -1,0 +1,83 @@
+{
+ "brief": "Onefinity sign",
+ "origin": "Front left corner, top of the board",
+ "material": "Pine",
+ "stock": [
+  0,
+  0,
+  -18,
+  720,
+  305,
+  0
+ ],
+ "fixtures": [
+  [
+   195,
+   0,
+   0,
+   235,
+   26,
+   16
+  ],
+  [
+   195,
+   279,
+   0,
+   235,
+   305,
+   16
+  ],
+  [
+   485,
+   0,
+   0,
+   525,
+   26,
+   16
+  ],
+  [
+   485,
+   279,
+   0,
+   525,
+   305,
+   16
+  ]
+ ],
+ "tool": {
+  "name": "Downcut 6 mm",
+  "shape": "downcut",
+  "diameter": 6,
+  "flute": 22,
+  "shank": 6,
+  "stickout": 40,
+  "center_cut": true,
+  "holder": 25,
+  "rpm_limit": 24000
+ },
+ "breakthrough_allowance_mm": 0.3,
+ "operations": [
+  {
+   "clearance": 21,
+   "rpm": 16000,
+   "feed": 2000,
+   "plunge": 400,
+   "stepdown": 3,
+   "kind": "contour",
+   "name": "cut out",
+   "depth": 18.3,
+   "tab_width": 8,
+   "tab_height": 2.5,
+   "x": 40,
+   "y": 40,
+   "width": 640,
+   "height": 225,
+   "radius": 14
+  }
+ ],
+ "series": {
+  "number": 91,
+  "step": 3,
+  "name": "outline"
+ }
+}

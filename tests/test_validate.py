@@ -451,7 +451,7 @@ class LimitsAndProcess(unittest.TestCase):
             g = self.codes(r)["x_limit"]
             self.assertEqual(g["severity"], "limit")
             self.assertEqual(g["first"]["line"], line)
-            self.assertAlmostEqual(g["worst"]["depth_mm"], 1200 + 100 - 1249.99768, 3)
+            self.assertAlmostEqual(g["worst"]["depth_mm"], 1200 + 100 - 1220, 3)
 
     def test_z_travel_at_the_stickout(self):
         # table = stock bottom Z-20; nut 164 above the table at Z top; stickout 30 -> the tip tops out at Z114
@@ -651,7 +651,9 @@ class Rules(unittest.TestCase):
 
     def test_span_without_g54_and_manual_band(self):
         nc = self.H + "G0 X15 Y5\nG1 X1240 F800\nG0 Z10\nM5\nM30\n"
+        # a controller set to more than the manual states
         lim = validate.controller_limits()
+        lim["travel"]["X"] = [0, 1250]
         r = validate.run(nc, {"stock": [0, 0, -15, 1300, 40, 0], "tool": {"diameter": 6, "flute": 12, "shank": 6, "stickout": 30}, "start": [15, 5, 10]}, limits=lim)
         self.assertEqual(r["limits_source"], "docs/axis-limits.json")
         self.assertIn("x_span_manual", self.codes(r))
@@ -661,6 +663,7 @@ class Rules(unittest.TestCase):
         self.assertIn("x_span", self.codes(r))
         # with an offset the position is judged: 1240 - 10 = 1230 lies past the manual 1222 and inside the set 1250
         g54 = validate.controller_limits({"X": -10, "Y": 0, "Z": -50, "A": 0})
+        g54["travel"]["X"] = [0, 1250]
         r = validate.run(nc, {"stock": [0, 0, -15, 1300, 40, 0], "tool": {"diameter": 6, "flute": 12, "shank": 6, "stickout": 30}, "start": [15, 5, 10]}, limits=g54)
         self.assertIn("x_manual_limit", self.codes(r))
         self.assertNotIn("x_limit", self.codes(r))

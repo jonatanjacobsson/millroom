@@ -2,9 +2,10 @@
   import { formatInsight } from "$web/insight.mjs";
   import { draft } from "../lib/draft.svelte.js";
   import { session } from "../lib/session.svelte.js";
+  import { measures } from "../lib/measures.svelte.js";
   import { stayOpen } from "../lib/remember.js";
   import { validation } from "../lib/validation.svelte.js";
-  import { plainNotChecked, problems, verdict } from "../lib/words.js";
+  import { holdsNow, plainNotChecked, problems, verdict } from "../lib/words.js";
   import Collisions from "./Collisions.svelte";
   import Finding from "./Finding.svelte";
   import Program from "./Program.svelte";
@@ -15,6 +16,10 @@
   let found = $derived(session.found);
   let rows = $derived(problems(found.fix, check.sections));
   let says = $derived(verdict(session.report.status, found, check));
+  let once = $derived(found.machine.filter((m) => !holdsNow(m))), now = $derived(found.machine.filter(holdsNow));
+  // The collision check does not know the speeds you allow, but the review has compared them.
+  let speedsKnown = $derived(!session.report.missing.some((k) => /^max_(feed|plunge)/.test(k)));
+  let unseen = $derived((check.notChecked ?? []).filter((text) => !(speedsKnown && text.startsWith("feed against the axis limits"))));
   let replay = $derived(session.result.archive != null);
   // An agent made it, so the agent corrects it.
   let fromAgent = $derived(session.key === "live");
@@ -48,6 +53,11 @@
   <button type="button" onclick={() => validation.again()}>Check again</button>
 {/if}
 
+{#if session.bare}
+  {#each found.setup as item, i (i)}<Finding {item} />{/each}
+  <div class="row"><button type="button" class="go" onclick={() => show("make")}>Give the board and the cutter</button></div>
+  {#if found.fix.length}<h3>Already seen in the program</h3>{/if}
+{/if}
 <Collisions {rows} />
 {#if !replay && (says.fix || fromAgent)}<ToAgent go={fromAgent && !!says.fix} />{/if}
 {#if says.fix && !replay}
@@ -63,19 +73,31 @@
   <h3>Check at the machine</h3>
   {#each found.look as item, i (i)}<Finding {item} />{/each}
 {/if}
-<div class="row"><button type="button" class={{ go: !says.fix }} onclick={() => show("ready")}>Get the machine ready</button></div>
+{#if !session.bare}<div class="row"><button type="button" class={{ go: !says.fix }} onclick={() => show("ready")}>Get the machine ready</button></div>{/if}
 
 {#if found.machine.length}
   <details {@attach stayOpen("machine")}>
     <summary>{found.machine.length} {found.machine.length === 1 ? "thing is" : "things are"} not known about your machine</summary>
-    <p>This is the same for every program and says nothing about this one. Until they are measured and written in the machine profile, every program stays BLOCKED.</p>
-    <ul>{#each found.machine as item (item.title)}<li>{item.title}</li>{/each}</ul>
+    <p>This says nothing against the program. But until everything here is known, it stays BLOCKED. You are led through the measuring, with pictures.</p>
+    {#if once.length}
+      <h4>Once, for the machine</h4>
+      <ul>{#each once as item (item.title)}<li>{item.title}</li>{/each}</ul>
+      <div class="row">
+        <button type="button" onclick={() => measures.start("check", show)}>Measure your machine</button>
+        {#if once.some((m) => m.exact === "firmware")}<button type="button" onclick={() => show("machine")}>Choose your controller</button>{/if}
+      </div>
+    {/if}
+    {#if now.length}
+      <h4>For this program, when the cutter is fitted and zero is set</h4>
+      <ul>{#each now as item (item.title)}<li>{item.title}</li>{/each}</ul>
+      {#if !replay && !session.bare}<div class="row"><button type="button" onclick={() => measures.start("check", show, "standing")}>Tell how the machine stands</button></div>{/if}
+    {/if}
   </details>
 {/if}
-{#if check.notChecked?.length}
+{#if unseen.length}
   <details {@attach stayOpen("unseen")}>
-    <summary>{check.notChecked.length} {check.notChecked.length === 1 ? "thing" : "things"} the collision check could not see</summary>
-    <ul>{#each check.notChecked as text, i (i)}<li>{plainNotChecked(text)}</li>{/each}</ul>
+    <summary>{unseen.length} {unseen.length === 1 ? "thing" : "things"} the collision check could not see</summary>
+    <ul>{#each unseen as text, i (i)}<li>{plainNotChecked(text)}</li>{/each}</ul>
   </details>
 {/if}
 <details {@attach stayOpen("code")}>

@@ -83,6 +83,25 @@ class Series(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.save(bad)
 
+    def test_the_example_is_three_jobs_that_are_nowhere_else(self):
+        row = self.server.api("/api/series/example")
+        self.assertEqual([s["file"] for s in row["steps"]], ["000-01-logo.nc", "000-02-text.nc", "000-03-outline.nc"])
+        self.assertEqual(self.listing()["series"], [])
+        for step, before in ((1, []), (2, ["000-01-logo"]), (3, ["000-01-logo", "000-02-text"])):
+            example = self.server.api(f"/api/series/0/{step}")
+            self.assertIs(example["synthetic"], True)
+            result = self.server.api("/api/review", example)
+            self.assertEqual([b["name"] for b in result["report"]["series"]["before"]], before)
+            self.assertEqual(result["report"]["errors"], ["Selected tool not confirmed against machine profile"])
+            asked = {key: example[key] for key in ("stock", "series", "synthetic")}  # what the page sends to draw the board
+            self.assertEqual(bool(self.server.api("/api/stock", {"earlier": True, "job": asked})["cuts"]), bool(before))
+            self.assertNotIn("M6", result["source"])  # one cutter in each: no tool changer needed
+        self.assertEqual(self.save({"job": example})["file"], "001-03-outline.nc")  # saved, it is a board like any other
+        with self.assertRaises(ValueError):
+            self.server.api("/api/series/0/4")
+        with self.assertRaises(ValueError):
+            self.report(job(SLOT, series={"number": 0, "step": 1}))
+
     def picture(self, path):
         with urllib.request.urlopen(self.server.url + "/api/series/" + path, timeout=30) as reply:
             return reply.headers["Content-Type"], reply.read()

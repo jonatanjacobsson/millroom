@@ -4,6 +4,7 @@
 use millroom_py::{dumps_as, json, loads, repr, str, value, Res};
 use millroom_server::app::{find_root, App};
 use millroom_server::http::{RemoteMcp, Server};
+use millroom_server::link::{self, Setting};
 use millroom_server::os::on_stop;
 use millroom_server::util::{mkdirs, read, read_json, write};
 use millroom_server::{bundle, cad, client, job_hook, lua, mcp, model_loop};
@@ -90,18 +91,29 @@ fn exit(report: &Value) -> ExitCode {
 }
 
 /// MASSO Link's own command line cannot add a machine, and a server has no window to do it in.
-fn link3(mut args: Args) -> Res<ExitCode> {
-    if args.next().as_deref() != Some("add") {
+fn link3(root: Option<PathBuf>, mut args: Args) -> Res<ExitCode> {
+    let what = args.next();
+    #[cfg(unix)]
+    if what.as_deref() == Some("keep") {
+        let (Some(folder), Some(program)) = (args.next(), args.next()) else { return value("link3 keep FOLDER PROGRAM") };
+        return Ok(link::keep::keep(Path::new(&folder), Path::new(&program)));
+    }
+    if what.as_deref() != Some("add") {
         return value("link3 add --ip ADDRESS [--name NAME]");
     }
     let ip = args.option("--ip")?.ok_or("link3 add needs --ip")?.parse().map_err(|_| "--ip must be an IPv4 address")?;
     let name = args.option("--name")?;
     args.end()?;
-    let api = std::env::var("MILLROOM_LINK3_API").ok().filter(|p| !p.is_empty());
-    let api = api.ok_or("Set MILLROOM_LINK3_API to the full path of MASSO Link's api.json")?;
+    let api = match link::setting()? {
+        Setting::Outside(api) => api,
+        _ => match std::env::var_os("MILLROOM_LINK3_API").filter(|p| !p.is_empty()) {
+            Some(api) => api.into(),
+            None => link::own_api(&find_root(root)?),
+        },
+    };
     let code = millroom_server::os::hidden_line("Access code from F1 > Network on the machine (not shown): ")
         .map_err(|e| e.to_string())?;
-    let made = millroom_masso::link3::add_machine(api.into(), ip, name.as_deref(), &code)?;
+    let made = millroom_masso::link3::add_machine(api, ip, name.as_deref(), &code, false)?;
     print(&dumps_as(&made, json::INDENT));
     Ok(ExitCode::from(u8::from(made["connection"] != "connected")))
 }
@@ -120,15 +132,15 @@ fn serve(root: PathBuf, mut args: Args) -> Res<ExitCode> {
     if std::env::var("MILLROOM_ENGINE").is_ok_and(|e| !e.is_empty() && e != "rust") {
         return value("MILLROOM_ENGINE=python is only in the Python backend. This server calculates with its Rust core");
     }
-    if let Some(setup) = millroom_server::app::link3_setup()? {
-        eprintln!("millroom · the controller is asked through MASSO Link 3 · {}", setup.api.display());
+    if let Setting::Outside(api) = link::setting()? {
+        eprintln!("millroom · the controller is asked through MASSO Link 3 · {}", api.display());
     }
     mkdirs(&root.join("out"))?;
     let local = matches!(bind.as_str(), "127.0.0.1" | "localhost" | "::1");
     // The open port of a local copy never takes the controller link.
     let app = Arc::new(App::new(root, !local));
     let own = app.clone();
-    on_stop(move || own.validate.stop());
+    on_stop(move || own.end());
     if !local {
         let own = app.clone();
         std::thread::spawn(move || own.keep_watching());
@@ -136,6 +148,7 @@ fn serve(root: PathBuf, mut args: Args) -> Res<ExitCode> {
     let listener = std::net::TcpListener::bind((bind.as_str(), port))
         .map_err(|e| format!("{bind}:{port} is not available · {}", millroom_py::os_text(&e)))?;
     let port = listener.local_addr().map_or(port, |a| a.port());
+    app.link.begin();
     let mut allowed = vec![format!("127.0.0.1:{port}"), format!("localhost:{port}")];
     if !local {
         allowed.push(format!("{bind}:{port}"));
@@ -163,6 +176,7 @@ const FIRST_PORT: u16 = 8765;
 
 /// The app for someone who double-clicks the program: a server for this computer only and a window that shows it.
 fn start(root: PathBuf, mut args: Args) -> Res<ExitCode> {
+    link::setting()?;
     let show = !args.rest.iter().any(|a| a == "--no-window");
     args.rest.retain(|a| a != "--no-window");
     args.end()?;
@@ -184,11 +198,12 @@ fn start(root: PathBuf, mut args: Args) -> Res<ExitCode> {
         let root_installed = millroom_model::machine::is_installed(&root);
         let app = Arc::new(App::new(root, false));
         let own = app.clone();
-        on_stop(move || own.validate.stop());
+        on_stop(move || own.end());
         if root_installed {
             app.on_this_computer.store(true, std::sync::atomic::Ordering::Relaxed);
             app.say_where(url.trim_end_matches('/'))?;
         }
+        app.link.begin();
         println!("Millroom {} is open at {url}", env!("CARGO_PKG_VERSION"));
         println!("Your work is kept in {}", app.root.display());
         println!("Millroom cannot start, stop or move the machine.");
@@ -200,7 +215,7 @@ fn start(root: PathBuf, mut args: Args) -> Res<ExitCode> {
         }
         std::thread::spawn(move || server.run(listener));
         millroom_server::window::show(&app, &url);
-        app.validate.stop();
+        app.end();
         return Ok(ExitCode::SUCCESS);
     }
     value(format!("Ports {FIRST_PORT} to {} are all taken by other programs", FIRST_PORT + 9))
@@ -421,7 +436,7 @@ fn run() -> Res<ExitCode> {
             print(&dumps_as(&report, json::INDENT));
             return Ok(ExitCode::from(if report["syntax"] == true { 0 } else { 2 }));
         }
-        "link3" => return link3(args),
+        "link3" => return link3(given, args),
         _ => {}
     }
     let root = find_root(given)?;

@@ -1,6 +1,6 @@
 [
   {
-    "name": "CMT 178.702.11 · Planfräs med vändskär Ø34.9 Z3",
+    "name": "CMT 178.702.11 · Facing cutter, insert knives Ø34.9 Z3",
     "sku": "178.702.11",
     "shape": "face",
     "diameter": 34.9,
@@ -19,7 +19,7 @@
     "center_cut": null
   },
   {
-    "name": "CMT 758.002.11 · Skriftfräs 35° Ø6 Z1",
+    "name": "CMT 758.002.11 · Engraving cutter 35° Ø6 Z1",
     "sku": "758.002.11",
     "shape": "engraving",
     "diameter": 6,
@@ -38,7 +38,7 @@
     "center_cut": null
   },
   {
-    "name": "CMT 191.635.11 · Spiralfräs HM Ø3.5 Z2",
+    "name": "CMT 191.635.11 · Carbide spiral cutter Ø3.5 Z2",
     "sku": "191.635.11",
     "shape": "straight",
     "diameter": 3.5,
@@ -57,7 +57,7 @@
     "center_cut": null
   },
   {
-    "name": "CMT 191.060.11 · Spiralfräs HM Ø6 Z2",
+    "name": "CMT 191.060.11 · Carbide spiral cutter Ø6 Z2",
     "sku": "191.060.11",
     "shape": "straight",
     "diameter": 6,
@@ -76,7 +76,7 @@
     "center_cut": null
   },
   {
-    "name": "CMT 152.060.162 · Konisk kulfräs Ø1.6 Z3",
+    "name": "CMT 152.060.162 · Tapered ball cutter Ø1.6 Z3",
     "sku": "152.060.162",
     "shape": "tapered_ball",
     "diameter": 1.6,

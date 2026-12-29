@@ -64,9 +64,45 @@ class StartGuide(unittest.TestCase):
         self.assertIn("plate dimensions missing", text)
         self.assertNotIn("10160", text)  # the author's fastest move
 
+    def checked(self, server, job):
+        nc = server.api("/api/review", job)["source"]
+        state = server.api("/api/validate", {"nc": nc, "job": job})
+        for _ in range(600):
+            if state["state"] in ("done", "error"):
+                break
+            core.time.sleep(0.05)
+            state = server.api("/api/validate/" + state["id"])
+        self.assertEqual(state["state"], "done", state)
+        return json.dumps(state, ensure_ascii=False)
+
+    def test_a_stated_plate_height_is_checked_by_height_alone(self):
+        server = self.installed()
+        server.api("/api/machine", {"plate_height_mm": 80})  # the clamps of SMALL go up to 90 mm, 102 above the table
+        found, limits = findings(server)
+        self.assertIn("Z plate may reach fixture 1 · it stays 80 mm above the table, and this goes up to 102 mm", found)
+        self.assertNotIn("Router body reaches", found)
+        self.assertIn("The Z plate is checked by its height alone, 80 mm above the table", limits)
+        self.assertIn("Router, Z reach and dust boot are not checked", limits)
+        server.api("/api/machine", {"plate_height_mm": 120})
+        self.assertNotIn("Z plate may reach", findings(server)[0])
+
+    def test_a_stated_z_travel_is_compared_with_the_program(self):
+        server = self.installed()
+        server.api("/api/machine", {"z_travel_mm": 133})
+        self.assertIn("compares the Z travel, 133 mm", findings(server)[1])
+        self.assertNotIn("z_span", self.checked(server, SMALL))
+        high = {**SMALL, "fixtures": [], "rectangle": {**SMALL["rectangle"], "clearance": 60}}
+        server.api("/api/machine", {"z_travel_mm": 40})
+        self.assertIn("z_span", self.checked(server, high))
+        server.api("/api/machine", {"router": "unknown"})  # left out: not checked, and it says so
+        text = self.checked(server, high)
+        self.assertNotIn("z_span", text)
+        self.assertIn("Z travel at the stated stickout", text)
+        self.assertIn("Z reach", findings(server)[1])
+
     def test_wrong_answers_are_refused_and_nothing_is_stored(self):
         server = self.installed()
-        for bad in ({"router": "other"}, {"area_mm": [1, 2]}, {"controller": "x"}):
+        for bad in ({"router": "other"}, {"area_mm": [1, 2]}, {"controller": "x"}, {"plate_height_mm": -1}, {"z_travel_mm": "133"}):
             with self.assertRaises(ValueError):
                 server.api("/api/machine", bad)
         self.assertFalse((server.root / "my-machine.json").exists())

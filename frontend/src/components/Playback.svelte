@@ -5,6 +5,9 @@
   import { viewer } from "../lib/viewer.svelte.js";
   import { cutterName } from "../lib/words.js";
 
+  // Without a board and a cutter there is a path to look at, and nothing more.
+  const PATH_ONLY = ["pathView", "topView", "sideView", "showRapids", "showFuture"];
+  const has = ([id]) => !viewer.bare || PATH_ONLY.includes(id);
   const VIEWS = [["pathView", "Part"], ["overview", "Whole machine"], ["detail", "Router"], ["topView", "From above"], ["sideView", "From the side"]];
   const LAYERS = [
     ["showMachine", "Machine"], ["showStock", "Board"], ["showEdges", "Edges"], ["showRemaining", "Wood that is left"],
@@ -62,7 +65,7 @@
   <label class="view">
     <span>Look at</span>
     <select value={viewer.view} disabled={!viewer.loaded} onchange={(e) => viewer.setView(e.currentTarget.value)}>
-      {#each VIEWS as [id, name] (id)}<option value={id}>{name}</option>{/each}
+      {#each VIEWS.filter(has) as [id, name] (id)}<option value={id}>{viewer.bare && id === "pathView" ? "Path" : name}</option>{/each}
     </select>
   </label>
 </div>
@@ -82,7 +85,7 @@
   </div>
   <div class="now" hidden={viewer.following}>
     <button type="button" disabled={!viewer.loaded} onclick={() => viewer.seek(0)}>To the start</button>
-    <button type="button" disabled={!viewer.loaded} onclick={() => viewer.finished()}>Finished part</button>
+    <button type="button" disabled={!viewer.loaded || viewer.bare} onclick={() => viewer.finished()}>Finished part</button>
     <label>Playing speed
       <select value={viewer.rate} onchange={(e) => viewer.setRate(Number(e.currentTarget.value))}>
         {#each [0.25, 0.5, 1, 2, 5, 20] as rate (rate)}<option value={rate}>{rate} ×</option>{/each}
@@ -91,7 +94,7 @@
     <button type="button" aria-expanded={camera} onclick={() => (camera = !camera)}>Camera</button>
   </div>
   <div class="now" role="group" aria-label="Show in the picture">
-    {#each LAYERS as [id, name] (id)}
+    {#each LAYERS.filter(has) as [id, name] (id)}
       <label class="layer"><input type="checkbox" checked={viewer.layers[id]} onchange={(e) => viewer.setLayer(id, e.currentTarget.checked)} /> {name}</label>
     {/each}
   </div>

@@ -39,7 +39,12 @@ impl App {
         let guide = self.text("research/onefinity/guide.md")?;
         let sources = self.json("research/onefinity/sources.json")?;
         let book = |reviewed: &Value, from: &str| -> Res<Value> {
-            let mut book = generate(reviewed, &own, &guide, &sources)?;
+            // An archived program is shown as it was, with nothing measured since.
+            let known = match reviewed["report"]["sha256"].as_str().filter(|_| from != "archive") {
+                Some(sha) => self.profile_for(&own, &reviewed["job"], sha)?,
+                None => own.clone(),
+            };
+            let mut book = generate(reviewed, &known, &guide, &sources)?;
             book["job_source"] = from.into();
             Ok(book)
         };

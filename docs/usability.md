@@ -102,8 +102,7 @@ Two levels: what you need now, and **Details** with everything else. Nothing is 
 - The followed place is always "about" and "estimated".
 - Tools, Agents, Part bench, the old app and layers move to More or Details. All addresses keep working.
 
-Possible API wish, not needed to begin: open a program and show its path without stock and tool. Until then the app
-must ask for them first.
+A program can be opened and its path shown without stock and tool (`POST /api/path`). The app asks for them after that.
 
 ## The three layouts
 
@@ -122,8 +121,8 @@ Layout A, in `frontend/src`. One question for each screen, the exact data one pr
 
 | Step | Shows | Kept under Details or More |
 | --- | --- | --- |
-| Open | Open a program, make a simple part, continue, try an example, saved parts | |
-| Look | The finished part, board, cutter, zero, deepest cut, about how long | Views, layers, stops, speed, camera |
+| Open | Open a program and see its path at once, make a simple part, continue, try an example, saved parts | |
+| Look | Before the board and the cutter are known: only the path, BLOCKED. Then the finished part, board, cutter, zero, deepest cut, about how long | Views, layers, stops, speed, camera |
 | Check | How many things to fix, each in plain words with what to do and "Show me line N" | Exact texts, file insight, limits, SHA-256, G-code |
 | Get ready | Four tasks for the machine, opened in the guide | Checklist for this program |
 | Send | Status, file name, send or save for a USB stick | Address, list of cutters, another file, the volume comparison |
@@ -137,6 +136,7 @@ Decisions worth keeping:
 - What is missing in `machine.json` is the same for every program, so it is counted and folded, apart from the program's own faults.
 - When the review and the collision check see the same fault at the same line it is told once.
 - The board is asked as width, depth, thickness and where zero is. Zero is never preselected. The draft still stores six numbers.
+- A new file shows its path at once, with BLOCKED and "Only the path was read". No board, cutter or machine is drawn, since none is known, and Send and saving for a USB stick stay off until the board and the cutter are given.
 - A new file starts a new draft, so it cannot take over an earlier board and cutter unseen. "Open the corrected file" on Check keeps them.
 - The example is marked as synthetic and cannot be sent.
 - The app is not a CAD or CAM program. Most jobs are made together with an AI agent and arrive over MCP; the app shows them, follows them and helps at the machine. Work goes there first, not into the form for own parts.
@@ -151,5 +151,3 @@ Decisions worth keeping:
 
 Not tested: a real controller (Send and Follow were tried with made-up answers inside the page), and people
 who are new to CNC. The next useful test is to watch two or three Onefinity owners open their own file.
-
-Ideas that need the server: show the path of a file before the board and the cutter are known.

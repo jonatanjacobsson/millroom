@@ -49,13 +49,14 @@ Source: `scripts/workshop.py`. All are ported.
 | `/api/bench/<id>.nc\|mesh\|stl` | GET | `http.rs` |
 | `/api/live/stream` (server-sent events) | GET | `http.rs`, `live.rs` |
 | `/api/bench`, `/api/profile`, `/api/measured` | GET | `routes.rs` |
-| `/api/review`, `/api/jobs`, `/api/tools` | POST, GET+POST | `routes.rs`, `workshop.rs`, `db.rs` |
+| `/api/review`, `/api/path`, `/api/jobs`, `/api/tools` | POST, GET+POST | `routes.rs`, `workshop.rs`, `db.rs` |
 | `/api/insight` | POST | `core.rs` |
 | `/api/cutters` | GET, POST | `routes.rs`, crate `cutters` |
 | `/api/stock` | POST | `stock.rs`, `blank.rs`, `replay_cache.rs` |
 | `/api/cad` | GET | `stock.rs` |
 | `/api/archive`, `/api/archive/<n>` | GET | `archive.rs` |
 | `/api/series`, `/api/series/<n>/<step>` | GET, POST | `series.rs` |
+| `/api/series/example`, `/api/series/0/<step>`: the built-in example, never in the list | GET | `series.rs` |
 | `/api/export` | POST | `export.rs` |
 | `/api/handoff`, `/api/handoff/send` | POST | `handoff.rs` |
 | `/api/playbook` | GET, POST | `playbook.rs`, crate `playbook` |
@@ -83,7 +84,7 @@ Source: `scripts/mcp.py`, 27 tools. Rust: `mcp.rs`, with the same tool list in `
 | lua_events, lua_check, draft_lua_app | ported (the interpreter `lua5.4` and `luac` are still external programs) |
 | controller_connect, controller_status, controller_tools, controller_disconnect | ported |
 | controller_upload | new, Rust only |
-| controller_check_tools, controller_screen, controller_position, controller_health, controller_tools_plan, controller_tools_write, controller_wait_alert | new, only with MASSO Link 3 (`MILLROOM_CONTROLLER=link3`) |
+| controller_check_tools, controller_screen, controller_position, controller_health, controller_tools_plan, controller_tools_write, controller_wait_alert | new, only with MASSO Link 3 (software V6) |
 | render_tests | ported (`node scripts/render_check.mjs` is still an external program) |
 | screenshot_preview | ported (needs a local Chrome or Chromium, as before) |
 | run_model, model_status | ported, with the loop, the planner and the part check |
@@ -149,7 +150,7 @@ Only STEP files need a CAD kernel: `millroom-cad` turns them into triangles, and
 - `out/series`, `out/export`, `out/handoff`, `out/controller`, `out/hook`, `out/mcp`, `out/render`, `out/loop`: the same files.
 - `out/replay-cache` and `out/validate`: the keys contain the program that calculated the entry, so each backend makes its own entries. Results are calculated again once after a switch or a rollback. Nothing has to be deleted.
 - Read: `private/masso-20261220` (archive), `machine.json`, `docs/`, `research/`, `examples/`, `lua/`, `web/setup-geometry.json`.
-- Environment: `MILLROOM_URL`, `MILLROOM_VALIDATE_DIR`, `MILLROOM_VALIDATE_LIMIT_S`, `MILLROOM_VALIDATE_WAIT_S`, `MILLROOM_LOOP_DIR`, `MILLROOM_CORE` (only for collision validation) as before. New: `MILLROOM_ROOT`, `MILLROOM_CAD`, `MILLROOM_CAD_KERNEL`. For MASSO Link 3: `MILLROOM_CONTROLLER`, `MILLROOM_LINK3_API`, `MILLROOM_LINK3_MACHINE` (research/masso/v6-support.md).
+- Environment: `MILLROOM_URL`, `MILLROOM_VALIDATE_DIR`, `MILLROOM_VALIDATE_LIMIT_S`, `MILLROOM_VALIDATE_WAIT_S`, `MILLROOM_LOOP_DIR`, `MILLROOM_CORE` (only for collision validation) as before. New: `MILLROOM_ROOT`, `MILLROOM_CAD`, `MILLROOM_CAD_KERNEL`. For MASSO Link 3: `MILLROOM_CONTROLLER`, `MILLROOM_LINK3_API`, `MILLROOM_LINK3_MACHINE`, `MILLROOM_LINK3_PROGRAM`, `MILLROOM_LINK3_RELEASE` (research/masso/v6-support.md).
 
 ## Long programs
 
@@ -219,6 +220,10 @@ Not tested: the real controller, real cameras, and the guest itself.
 Deliberate messages, status codes, fields and files are the same. These differ:
 
 - **Longer programs are accepted**, see [Long programs](#long-programs).
+- **Programs with several cutters.** Python at first judged and drew the whole program with `job.tool`. Now the review, the remaining stock (`/api/stock` and MCP `simulate_job`) and the collision check use the cutter that T and M6 have fitted at each move, and the report has `tool` on each move and every change in `cutters`. `job.tools` is an object by number or a list with `number`.
+  - A number without sizes is a finding in the review. Its moves have `no_sizes` with that number, and `tool` is then the cutter used in its place. `/api/stock` names it in `missing` (`tools.2`) and in `limitations`.
+  - `job.tool` is the first cutter only when `job.tools` does not have it under another number. In a program that changes cutter it so never stands in for a number without sizes, also not in the collision check.
+  - Programs with one cutter have the same answers as before. In `tests/golden` only the steps with an unknown cutter, and the texts of `tools/list`, were recorded again for this.
 - **MCP answers without the program twice.** For a program over 24,000 characters Python leaves out `source` but repeats it in `job.source`. Rust leaves out both; `source_file` has the exact bytes.
 - **Repair of a 3D model.** Python uses `networkx` to turn faces the right way, and skips that silently because the package is not in the project environment. Rust does it. A model with mixed faces can therefore get another plan (one test part: 41,898 mm³ and ready, against 13,477 mm³ with questions).
 - **3D model loop.** No FreeCAD is used and `post.log` is not written. A model with `-0.0` in its STL can get another cache key.
@@ -237,7 +242,6 @@ Deliberate messages, status codes, fields and files are the same. These differ:
 These bugs came along from the Python backend. They can be mended now that nothing is compared with it.
 
 - MCP `run_model` with only `model_path` calls `model_plan.plan_for`, which does not exist. Rust answers `NEEDS INPUT` for it.
-- The remaining stock of a program with several cutters is drawn with `job.tool` for every move, because the review does not say which cutter a move uses. Series and the model loop state it and are right. The collision check reads the tool changes itself. `/api/review` also judges the whole program with `job.tool`.
 - After a loop ends, `state.json` keeps the state of its start, and a resume with all rounds used loses the open questions.
 - A planar part more than 65.5 mm from zero wraps in the loop's `mesh.gz` picture.
 - The planner stops with a type error for an ASCII STL and for `planar` as an answer, and its search over the jaws can pass a limit by about 1 mm.
