@@ -39,10 +39,10 @@ jobs:
           npm --prefix frontend ci --no-audit --no-fund
           npm --prefix frontend run check
           npm --prefix frontend run build
-      - run: cd rust && cargo build --release --locked --workspace --target x86_64-unknown-linux-musl
+      - run: cd rust && cargo build --release --locked --target x86_64-unknown-linux-musl
       # Without --target, see rust/BACKEND.md. The test left out compares with recorded answers that hold digests of the
       # author's own machine.json, which is not the one in this repository.
-      - run: cd rust && cargo test --release --locked --workspace -- --skip answers_like_the_python_server
+      - run: cd rust && cargo test --release --locked -- --skip answers_like_the_python_server
       - run: node --test tests/*.mjs
       - run: python -m unittest discover -s tests
 

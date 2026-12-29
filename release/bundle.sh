@@ -8,6 +8,8 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 src="$(cd "$1" && pwd)"; version="$2"; mkdir -p "$3"; out="$(cd "$3" && pwd)"
 [ -z "$(ls -A "$out")" ] || { echo "$out is not empty" >&2; exit 2; }
+# The version of Rust that rust/ asks for: cargo is called from the folder above, where it would not be found.
+export RUSTUP_TOOLCHAIN="$(sed -n 's/^channel = "\(.*\)"/\1/p' "$src/rust/rust-toolchain.toml")"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$src/rust/target}"
 export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo/registry/src=/cargo --remap-path-prefix=$src=/millroom"
 stage="$(mktemp -d)"; trap 'rm -rf "$stage"' EXIT
