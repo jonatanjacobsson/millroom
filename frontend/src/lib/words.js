@@ -280,6 +280,25 @@ export const KINDS = { rect: "Groove around a rectangle", pocket: "Pocket", circ
   vcarve: "Carve letters or a drawing with a V cutter", engrave: "Engrave thin lines", edge: "Shape an edge", groove: "Dovetail or T-slot groove",
   keyhole: "Keyhole, to hang it on a screw", drill: "Drill holes", inlay: "Inlay: a pocket and a plug of other wood", other: "Drafted by an agent",
 };
+
+// How hard the cuts work the cutter: what the server says about them, and the numbers. Advice, never a finding.
+export function loadRows(advice) {
+  const of = (own, rule, unit) => own + unit + (rule == null ? "" : " (start rule " + rule + ")");
+  return (advice?.cuts ?? []).map(({ at, name, kind, says = [], load }) => {
+    const n = load.first_pass ?? load, parts = [of(load.chip_mm, load.chip_rule_mm, " mm for each cutting edge") + (load.assumed_edges ? ", if it has " + load.assumed_edges : "")];
+    if (load.depth_mm != null) parts.push(of(load.depth_mm, load.depth_rule_mm, " mm deep"), n.width_mm + " mm wide" + (load.first_pass ? " at first, then " + load.width_mm : ""), of(n.removed_cm3_min, load.removed_rule_cm3_min, " cm³ of wood a minute"));
+    if (load.finish) parts.push("last lap " + load.finish.width_mm + " mm wide and " + load.finish.depth_mm + " deep");
+    const title = (name || KINDS[kind === "rectangle" ? "rect" : kind] || "Cut out several parts") + (at.length > 1 ? ", and " + (at.length - 1) + " more like it" : "");
+    return { title, says: says.map((t) => t.replace("tool.teeth is not stated", "how many it has is not known: add it to the sizes of the cutter")), numbers: parts.join(", ") };
+  });
+}
+// What is worth a word, once for all cuts that it holds for.
+export function loadTips(rows) {
+  const tips = new Map();
+  for (const { title, says } of rows) if (says.length) tips.set(says.join("\n"), { says, titles: [...(tips.get(says.join("\n"))?.titles ?? []), title] });
+  return [...tips.values()].map(({ says, titles }) => ({ says, title: titles.join("; ") }));
+}
+
 export const FIELDS = {
   x: "Start X, from zero (mm)", y: "Start Y, from zero (mm)", width: "Width, X (mm)", height: "Depth on the table, Y (mm)", diameter: "Finished diameter (mm)",
   depth: "How deep into the wood (mm)", stepdown: "Depth of each pass (mm)", stepover: "Width of each pass (mm)", clearance: "Travel height above zero (mm)",

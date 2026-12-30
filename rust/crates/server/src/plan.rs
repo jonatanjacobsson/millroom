@@ -149,6 +149,11 @@ impl Mcp {
                 "result": found["result"], "findings": found["findings"], "not_checked": found["not_checked"],
                 "series_problems": drafted["report"]["series"]["problems"],
             }));
+            // only what is worth reading: the numbers are in the answer of run_job for the step
+            let says: Vec<&Value> = list(&drafted["advice"], "cuts").iter().flat_map(|c| list(c, "says")).collect();
+            if !says.is_empty() {
+                rows.last_mut().unwrap()["advice"] = json!(says);
+            }
             let mut done = done;
             done["source"] = source.into();
             self.app.planned.lock().unwrap_or_else(|e| e.into_inner()).insert((number, last.1), done.clone());
