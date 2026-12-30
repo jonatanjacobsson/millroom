@@ -305,6 +305,21 @@ pub fn open_browser(url: &str) -> bool {
     })
 }
 
+/// Chrome or Edge where their installers put them on Windows: they are not on the PATH there.
+pub fn installed_browser() -> Option<std::path::PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    let roots: Vec<_> = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
+        .iter()
+        .filter_map(|name| std::env::var_os(name).filter(|v| !v.is_empty()).map(std::path::PathBuf::from))
+        .collect();
+    ["Google/Chrome/Application/chrome.exe", "Chromium/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"]
+        .iter()
+        .flat_map(|path| roots.iter().map(move |root| root.join(path)))
+        .find(|p| is_program(p))
+}
+
 pub fn home_folder() -> Option<std::path::PathBuf> {
     std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).filter(|v| !v.is_empty()).map(Into::into)
 }

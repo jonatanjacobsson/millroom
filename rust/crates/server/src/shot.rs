@@ -1,6 +1,6 @@
 //! A screenshot of the Millroom page after the preview has loaded, through a local headless browser.
 use crate::client::{connect, parse, request};
-use crate::util::write;
+use crate::util::{mkdtemp, write, TempDir};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use millroom_py::{get_true, loads, os_error, os_text, str, value, Kind, PyError, Res};
 use serde_json::{json, Value};
@@ -24,14 +24,17 @@ fn io(e: std::io::Error) -> PyError {
 const SLOW_START_S: u64 = 45;
 const START_S: u64 = 8;
 
-struct Browser(Child);
+/// The browser, and the folder with its profile where it has one of its own.
+struct Browser(Child, Option<TempDir>);
 
 impl Drop for Browser {
     fn drop(&mut self) {
+        #[cfg(windows)]
+        crate::os::kill_group(self.0.id()); // also its helpers, which hold files in the profile
         crate::os::ask_to_end(&mut self.0);
         let end = Instant::now() + Duration::from_secs(3);
         while Instant::now() < end {
-            if !matches!(self.0.try_wait(), Ok(None)) {
+            if !matches!(self.0.try_wait(), Ok(None)) && self.1.as_ref().is_none_or(|p| std::fs::remove_dir_all(&p.0).is_ok() || !p.0.exists()) {
                 return;
             }
             std::thread::sleep(Duration::from_millis(30));
@@ -143,7 +146,11 @@ impl Page {
 
 pub fn capture(url: &str, dest: &Path, browser: &Path, wait: f64, expect_title: Option<&str>) -> Res<()> {
     let port = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map_err(io)?.port();
+    // On Windows a browser that is open already would take over the page, without the port, and Chrome opens no port on
+    // the user's own profile.
+    let profile = if cfg!(windows) { Some(TempDir(mkdtemp(&std::env::temp_dir(), "millroom-browser-")?)) } else { None };
     let child = Command::new(browser)
+        .args(profile.iter().map(|p| format!("--user-data-dir={}", p.0.display())))
         .args(["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run"])
         .arg(format!("--remote-debugging-port={port}"))
         .args(["--window-size=1440,960", "--enable-webgl", "--ignore-gpu-blocklist"])
@@ -153,7 +160,7 @@ pub fn capture(url: &str, dest: &Path, browser: &Path, wait: f64, expect_title: 
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| os_error(&e, browser))?;
-    let mut browser = Browser(child);
+    let mut browser = Browser(child, profile);
     let list = parse(&format!("http://127.0.0.1:{port}/json/list"), "http").ok_or("DevTools address")?;
     let started = Instant::now();
     let socket = loop {
