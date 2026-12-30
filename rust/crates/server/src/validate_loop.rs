@@ -137,6 +137,8 @@ impl Covered {
 /// What the checks of one program found.
 struct Found {
     lines: Vec<String>,
+    /// Cuts that take away holding tabs. They belong to no single line.
+    tabs: Vec<String>,
     groups: Vec<Group>,
     /// Why the program is not fully checked.
     reason: Option<String>,
@@ -144,11 +146,11 @@ struct Found {
 
 impl Found {
     fn total(&self) -> u64 {
-        self.lines.len() as u64 + self.groups.iter().map(|g| g.shown["count"].as_u64().unwrap_or(0)).sum::<u64>()
+        (self.lines.len() + self.tabs.len()) as u64 + self.groups.iter().map(|g| g.shown["count"].as_u64().unwrap_or(0)).sum::<u64>()
     }
 
     fn any(&self) -> bool {
-        !self.lines.is_empty() || !self.groups.is_empty()
+        !self.lines.is_empty() || !self.tabs.is_empty() || !self.groups.is_empty()
     }
 }
 
@@ -323,7 +325,8 @@ impl App {
             }
         }
         lines.retain(|e| !e.contains("M00 pause recorded")); // a planned stop, nothing to correct
-        let mut found = Found { lines, groups: Vec::new(), reason: None };
+        let tabs = list(report, "errors").iter().map(str).filter(|e| line_of(e).is_none() && millroom_cam::tabs::is_finding(e)).collect();
+        let mut found = Found { lines, tabs, groups: Vec::new(), reason: None };
         if list(report, "moves").is_empty() {
             found.reason = Some("The collision check did not run · no moves".into());
             return Ok(found);
@@ -378,6 +381,10 @@ impl App {
         let clean = !flagged && found.reason.is_none();
         let mut findings: Vec<Value> = found.groups.iter().map(|g| g.shown.clone()).collect();
         findings.extend(grouped(&found.lines, drafted["source"].as_str().unwrap_or("")));
+        findings.extend(found.tabs.iter().map(|t| {
+            let (text, advice) = t.rsplit_once(" · ").unwrap_or((t, "Move one of the cuts."));
+            json!({"finding": text, "count": 1, "lines": [], "advice": format!("{}{}", advice[..1].to_uppercase(), &advice[1..])})
+        }));
         let omitted = findings.len().saturating_sub(SHOWN_GROUPS);
         findings.truncate(SHOWN_GROUPS);
         let (result, next) = if flagged {

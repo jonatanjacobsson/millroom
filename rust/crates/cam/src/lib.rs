@@ -9,8 +9,10 @@ pub mod middle;
 mod ops;
 pub mod post;
 mod svg;
+pub mod tabs;
 
-pub use ops::{post, KINDS};
+pub use millroom_geom as geom;
+pub use ops::{post, posted, KINDS};
 use serde_json::{json, Value};
 
 /// `{shape, tool, stock, at}` gives `{source}`.

@@ -276,6 +276,19 @@ class Series(unittest.TestCase):
         self.assertTrue(out["limitations"][0].startswith("Pockets cut from the other side"))
         self.assertEqual(self.earlier(job(SLOT, series={"number": 88, "step": 1})), {"before": [], "cuts": [], "limitations": []})
 
+    def test_an_earlier_cut_over_a_holding_tab(self):
+        cut = {"stepdown": 3, "clearance": 5, "rpm": 18000, "feed": 1000, "plunge": 300}
+        out = {"kind": "contour", "x": 25, "y": 23, "width": 50, "height": 27, "depth": 13, **cut}
+        second = job("", series={"number": 88, "step": 2}, operations=[out], stock=[0, 0, -13, 100, 60, 0])
+        second["tool"]["center_cut"] = True
+        del second["source"]
+        # the slot of the first step lies along the lower side of the part; the same slot 4 mm up does not reach the tabs
+        for z, found in ((0, 1), (4, 0)):
+            self.save({"job": job(SLOT.replace("Z0", f"Z{z}").replace("Z6", f"Z{max(z, 6)}")), "number": 88, "step": 1, "replace": True})
+            tabs = [e for e in self.report(second)["errors"] if " tabs that hold " in e]
+            self.assertEqual(len(tabs), found, tabs)
+            self.assertTrue(all(e.startswith("088-01-test-part cuts away 1 of the") for e in tabs), tabs)
+
     def test_stored_program_is_recognised(self):
         kept = lambda: self.server.api("/api/controller/program/old-name.nc")["job"]
         keep = lambda source, j: self.server.api("/api/controller/program", {"name": "old-name.nc", "content": source, "job": j})

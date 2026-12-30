@@ -1,6 +1,7 @@
 //! Port of `scripts/sheet.py`: nested outer contours, rounded profiles, tabs and predrill holes.
 //! Tool-center paths only. No G41/G42. Isolated synthetic values must stay labeled.
 use crate::mill::{comment_text, cut_values, flag, value_at};
+use millroom_cam::tabs::Held;
 use millroom_py::{get, get_true, item, number, round, str, strip, truthy, type_error, type_name, value, Num, Res};
 use regex::{Captures, Regex};
 use serde_json::{json, Map, Value};
@@ -281,6 +282,54 @@ fn has_tabs(part: &Value, tool_r: f64, tab_width: f64) -> Res<bool> {
     Ok(false)
 }
 
+/// The tabs that `emit_contour` leaves around one part. `bottom` is the Z of the bottom of the board, `floor` of the cut.
+fn held(part: &Value, tool_r: f64, tabs: &Tabs, bottom: f64, floor: f64) -> Res<Option<Held>> {
+    let (start, segments) = part_segments(part, tool_r)?;
+    let (mut from, mut run) = (start, 0.0);
+    let (mut ring, mut at) = (vec![[start.0, start.1]], Vec::new());
+    for seg in &segments {
+        let end = seg.end();
+        match seg {
+            Line(_) => {
+                at.extend(line_tabs(from, end, tabs.width, tool_r * 2.0).iter().map(|(a, b)| (run + (a + b) / 2.0, (b - a) / 2.0)));
+            }
+            Arc(_, c) => {
+                let a = (from.1 - c.1).atan2(from.0 - c.0);
+                let turn = ((end.1 - c.1).atan2(end.0 - c.0) - a).rem_euclid(std::f64::consts::TAU);
+                let n = 24;
+                ring.extend((1..n).map(|i| a + turn * f64::from(i) / f64::from(n)).map(|t| [c.0 + length(from, *c) * t.cos(), c.1 + length(from, *c) * t.sin()]));
+            }
+        }
+        ring.push([end.0, end.1]);
+        run = ring.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+        from = end;
+    }
+    ring.pop(); // back at the start
+    Ok((tabs.on && !at.is_empty()).then_some(Held { ring, r: tool_r, top: tabs.z, bottom, floor, at }))
+}
+
+/// The tabs of a `profile` or a `sheet` that was posted without an error.
+pub fn tabs_of(shape: &Value, tool: &Value, at: &str, stock_bottom: Option<Num>) -> Res<Vec<Held>> {
+    let diameter = value_at(tool, "diameter", "tool", true)?;
+    let tool_r = diameter.f() / 2.0;
+    if get_true(shape, "kind").and_then(Value::as_str) == Some("profile") {
+        let depth = value_at(shape, "depth", at, true)?;
+        let tabs = profile_tabs(shape, at, diameter, depth, stock_bottom)?;
+        let mut part = shape.clone();
+        part["profile"] = "rect".into();
+        return Ok(held(&part, tool_r, &tabs, -tab_floor(depth, stock_bottom).f(), -depth.f())?.into_iter().collect());
+    }
+    let thickness = value_at(shape, "thickness", at, true)?;
+    let z = sheet_tab_z(thickness, value_or(shape, "tab_height", Num::I(3), at, true)?);
+    let width = value_or(shape, "tab_width", Num::I(10), at, true)?.f();
+    let past = value_or(shape, "breakthrough", Num::F(0.4), at, false)?.f();
+    let mut out = Vec::new();
+    for part in shape["parts"].as_array().into_iter().flatten() {
+        out.extend(held(part, tool_r, &Tabs { z, width, on: part.get("tabs").is_none_or(truthy) }, -thickness.f(), -thickness.f() - past)?);
+    }
+    Ok(out)
+}
+
 struct Tabs {
     z: f64,
     width: f64,
@@ -384,6 +433,32 @@ fn part_values(part: &Value, at: &str, diameter: Num) -> Res<()> {
     }
 }
 
+/// Tab thickness is measured from stock bottom, or the cut floor if higher.
+fn tab_floor(depth: Num, stock_bottom: Option<Num>) -> Num {
+    match stock_bottom {
+        Some(bottom) if bottom.f() < 0.0 => depth.min(-bottom),
+        _ => depth,
+    }
+}
+
+fn profile_tabs(shape: &Value, at: &str, diameter: Num, depth: Num, stock_bottom: Option<Num>) -> Res<Tabs> {
+    let mut tabs = Tabs { z: -depth.f(), width: 10.0, on: flag(shape, "tabs", true, at)? };
+    if tabs.on {
+        tabs.width = check_tab_width(shape, at, diameter)?.f();
+        let height = value_or(shape, "tab_height", Num::I(3), at, true)?;
+        let floor = tab_floor(depth, stock_bottom);
+        if height >= floor {
+            return value(format!("{at}.tab_height must be less than {floor} mm"));
+        }
+        tabs.z = r(-(floor - height).f());
+    }
+    Ok(tabs)
+}
+
+fn sheet_tab_z(thickness: Num, tab_height: Num) -> f64 {
+    r(-(thickness - tab_height).f())
+}
+
 /// Cut outside one rectangular contour, leaving holding tabs.
 pub fn draft_profile(shape: &Value, tool: &Value, at: &str, stock_bottom: Option<Num>) -> Res<String> {
     let (Some(fields), true) = (shape.as_object(), tool.is_object()) else {
@@ -394,20 +469,7 @@ pub fn draft_profile(shape: &Value, tool: &Value, at: &str, stock_bottom: Option
     let [depth, step, clearance, rpm, feed, plunge] = v[..] else { unreachable!() };
     part_values(shape, at, diameter)?;
     let tool_r = diameter.f() / 2.0;
-    let mut tabs = Tabs { z: -depth.f(), width: 10.0, on: flag(shape, "tabs", true, at)? };
-    if tabs.on {
-        tabs.width = check_tab_width(shape, at, diameter)?.f();
-        let height = value_or(shape, "tab_height", Num::I(3), at, true)?;
-        // Tab thickness is measured from stock bottom, or the cut floor if higher.
-        let floor = match stock_bottom {
-            Some(bottom) if bottom.f() < 0.0 => depth.min(-bottom),
-            _ => depth,
-        };
-        if height >= floor {
-            return value(format!("{at}.tab_height must be less than {floor} mm"));
-        }
-        tabs.z = r(-(floor - height).f());
-    }
+    let tabs = profile_tabs(shape, at, diameter, depth, stock_bottom)?;
     let mut part = fields.clone();
     let name = get_true(shape, "name").map_or_else(String::new, |n| comment_text(&str(n)));
     part.insert("name".into(), if name.is_empty() { "profile".into() } else { name.into() });
@@ -460,7 +522,7 @@ pub fn draft_sheet(shape: &Value, tool: &Value, at: &str) -> Res<String> {
     }
     let tool_r = diameter.f() / 2.0;
     let total = r((thickness + breakthrough).f());
-    let tab_z = r(-(thickness - tab_height).f());
+    let tab_z = sheet_tab_z(thickness, tab_height);
     let depths = pass_depths(Num::F(total), step, at)?;
     // Only read, and then checked, when a part has tabs.
     let tab_width = fields.get("tab_width").map_or(10.0, |w| w.as_f64().unwrap_or(f64::NAN));
