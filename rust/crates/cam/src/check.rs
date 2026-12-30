@@ -68,14 +68,16 @@ fn cuts(v: &Value, c: &Cutter, stock: Option<[f64; 6]>) -> Result<Cuts, String> 
             let r = c.reach(depth);
             let inner = v["side"] == "inside";
             let own = if v["side"] == "on" { shapes(v, at)? } else { corners(v, at, shapes(v, at)?, r, inner)? };
+            // with a finishing pass the kerf is wider by what roughing leaves
+            let k = r + crate::finish(v, at)?.unwrap_or(0.0) / 2.0;
             match v["side"].as_str().unwrap_or("outside") {
-                "inside" => o.wood = band(&offset(&own, -r), r),
+                "inside" => o.wood = band(&offset(&own, -k), k),
                 "on" => {
                     o.wood = band(&own, r);
                     o.parts = offset(&own, -r);
                 }
                 _ => {
-                    o.wood = band(&offset(&own, r), r);
+                    o.wood = band(&offset(&own, k), k);
                     o.parts = own;
                 }
             }
@@ -243,8 +245,9 @@ pub fn findings(ops: &[(String, &Value)], tool: &Value, stock: Option<[f64; 6]>)
                 // found from both sides when both cut into each other
                 let back = !apart(&a.wood, &b.parts) && size(&common(&a.wood, &offset(&b.parts, -SLACK))) > 0.01;
                 if i < j || !back {
+                    let left = crate::finish(ops[j].1, "").ok().flatten().unwrap_or(0.0);
                     let gap = along(&b.parts, 1.0).into_iter().map(|p| if inside(p, &a.parts) { 0.0 } else { to_edge(p, &a.parts) }).fold(f64::INFINITY, f64::min);
-                    out.push(format!("{one} cuts into the part of {other}: {} mm between them, the cutter needs {} mm · move them apart", show(gap), show(2.0 * c.radius())));
+                    out.push(format!("{one} cuts into the part of {other}: {} mm between them, the cutter needs {} mm · move them apart", show(gap), show(2.0 * c.radius() + left)));
                 }
             } else if j > i && a.through && (hit || b.dots.iter().any(|p| inside(*p, &core))) {
                 out.push(format!("{one} comes after {other} but cuts inside that part, which is loose or held only by tabs then · list {} before {}", ops[j].0, ops[i].0));

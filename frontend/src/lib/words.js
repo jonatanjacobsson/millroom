@@ -287,7 +287,7 @@ export const FIELDS = {
   radius: "Corner radius (mm, empty = 0)", tabs: "Tabs that hold the part", tab_width: "Tab length (mm, empty = 10)", tab_height: "Tab thickness (mm, empty = 3)",
   outline: "What to cut", text: "The words", letters: "Height of the capital letters (mm)", font: "Letters", svg: "Drawing, as an SVG file or its path", svg_width: "Width of the drawing (mm, empty = as drawn)",
   dxf: "Drawing, as the text of a DXF file", layer: "Layer in the drawing (empty = all)", part: "Which of the two pieces",
-  lead: "Come in beside the outline, radius (mm, empty = no)", glue_gap: "Room for glue under the plug (mm, empty = 0.5)", fit: "Play around the plug (mm, empty = 0.1 for a flat cutter, 0 for a V cutter)",
+  lead: "Come in beside the outline, radius (mm, empty = no)", finish: "Finishing pass: wood left for one last lap along the wall (mm, empty = no)", glue_gap: "Room for glue under the plug (mm, empty = 0.5)", fit: "Play around the plug (mm, empty = 0.1 for a flat cutter, 0 for a V cutter)",
   proud: "How far the plug stands up (mm, empty = 1.5, V cutter only)", vee_angle: "Angle of the V cutter that follows (degrees, only for a flat cutter)", cleared_by: "Flat cutter that went before (mm across, only for a V cutter)",
   points: "Points, one per line: X, Y (mm)", side: "Which side of the outline", size: "Width of the bevel (mm, only for a V cutter)", groove_width: "Width at the bottom (mm, empty = the cutter)",
   length: "Length of the slot (mm)", angle: "Direction (degrees, empty = 90, straight back)",
