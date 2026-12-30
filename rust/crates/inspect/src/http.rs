@@ -24,7 +24,7 @@ fn protocol<T>(msg: impl Into<String>) -> Res<T> {
 fn socket_text(e: &std::io::Error) -> String {
     match e.raw_os_error() {
         Some(code) => match code {
-            11 => "timed out".into(),
+            11 | 10060 => "timed out".into(), // 10060 is Windows
             101 => "[Errno 101] Network is unreachable".into(),
             110 => "[Errno 110] Connection timed out".into(),
             113 => "[Errno 113] No route to host".into(),

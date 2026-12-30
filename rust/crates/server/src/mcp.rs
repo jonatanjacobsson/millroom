@@ -518,7 +518,8 @@ impl Mcp {
         let folder = self.out("shot")?;
         let png = folder.join("preview.png");
         let browser = crate::stock::find_program(&["google-chrome-stable", "google-chrome", "chromium"])
-            .ok_or("No local Chromium or Chrome binary found for screenshots")?;
+            .or_else(crate::os::installed_browser)
+            .ok_or("No local Chrome, Chromium or Edge found for screenshots")?;
         let live = match self.page("/api/live", None, 8.0) {
             Ok(live) => live,
             Err(e) if e.kind == Kind::Value => json!({}),

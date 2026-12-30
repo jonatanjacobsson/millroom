@@ -75,6 +75,8 @@ cargo build --release --target x86_64-unknown-linux-musl --manifest-path rust/Ca
 npm --prefix frontend ci && npm --prefix frontend run build
 ```
 
+On Windows, build with the MSVC tools instead: `cargo build --release --target x86_64-pc-windows-msvc --manifest-path rust/Cargo.toml`. `scripts/millroom` finds that build when it is started from Git Bash, or by an agent with the `sh` of Git for Windows on the PATH.
+
 ```bash
 scripts/millroom serve
 ```

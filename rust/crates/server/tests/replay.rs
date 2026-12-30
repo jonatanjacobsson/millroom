@@ -203,6 +203,7 @@ fn serves_the_svelte_app_below_next() {
     project.write("web/next/.env", "x");
     project.write("web/next/other/x.js", "x");
     project.write("web/later.mjs", "export {}");
+    #[cfg(unix)] // a normal user of Windows may not make links
     std::os::unix::fs::symlink(project.0.join("machine.json"), project.0.join("web/next/link.json")).unwrap();
     let port = project.serve();
     let get = |path: &str| ask(port, "GET", path, &[], None);

@@ -39,6 +39,12 @@ fn os(e: Error) -> PyError {
     PyError::new(Kind::Os, os_text(&e))
 }
 
+/// Windows says on the next read that nobody listened to an earlier packet. The other systems say nothing: that is
+/// silence, and the controller may still answer.
+fn port_closed(e: &Error) -> bool {
+    cfg!(windows) && e.kind() == ErrorKind::ConnectionReset
+}
+
 /// On Windows a second program with SO_REUSEADDR would take packets from the first.
 #[cfg(windows)]
 fn bind(port: u16) -> std::io::Result<UdpSocket> {
@@ -87,7 +93,7 @@ impl Link {
 
     fn drain(&self) {
         if self.socket.set_nonblocking(true).is_ok() {
-            while self.socket.recv_from(&mut [0; 4096]).is_ok() {}
+            while self.socket.recv_from(&mut [0; 4096]).map_or_else(|e| port_closed(&e), |_| true) {}
         }
     }
 
@@ -109,6 +115,7 @@ impl Link {
                 }
                 Ok(_) => {}
                 Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {}
+                Err(e) if port_closed(&e) => {}
                 Err(e) => return Err(os(e)),
             }
         }
