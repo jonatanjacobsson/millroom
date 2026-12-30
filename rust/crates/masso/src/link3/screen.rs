@@ -440,9 +440,9 @@ pub mod draw {
                 s.text("small", axes[i], 726 - i % 2, top, (20, 241));
             }
             s.fill(428, 142, 250, 26, 15);
-            s.text("feed", "1000", 540, 147, (15, 241));
+            s.text("feed", "2998", 540, 147, (15, 241));
             s.glyph("feed", ',', 544, 147, (15, 241));
-            s.text("feed", "100", 590, 147, (15, 241));
+            s.text("feed", "136", 590, 147, (15, 241));
             s.glyph("feed", '%', 596, 147, (15, 241));
             s.fill(467, 365, 294, 216, 20);
             s.fill(468, 371 + marked * LINE_STEP, 292, 19, 62);
@@ -519,7 +519,7 @@ mod tests {
         assert_eq!(got["work"], json!({"x": -141.529, "y": 70.836, "z": -6.007, "a": 9.728}));
         assert_eq!(got["machine"], got["work"]);
         assert_eq!((&got["to_go"], &got["offset"], &got["line"], &got["page"]), (&Value::Null, &json!("G54"), &json!(19667), &json!("F2")));
-        assert_eq!((&got["feed"], &got["feed_percent"], &got["why"]), (&json!(1000), &json!(100), &Value::Null));
+        assert_eq!((&got["feed"], &got["feed_percent"], &got["why"]), (&json!(2998), &json!(136), &Value::Null));
     }
 
     #[test]

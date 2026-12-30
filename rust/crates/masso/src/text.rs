@@ -36,7 +36,7 @@ pub fn link3_notes() -> Value {
         "Upload writes to the USB drive in the controller. It does not load or run the file.",
         "The API has no axis positions. Millroom reads them, and the program line, from the picture of the MASSO screen: only what the page there shows, some seconds old. What it cannot read is null. Between two pictures the place shown is an estimate.",
         "The tool table is changed in two steps: a list of the changes, and after the person's yes the write of exactly that list. Refused while the machine runs or waits in a program.",
-        "Seen on the real machine with software 6.00.04B on 2026-12-28, but not yet during a cut.",
+        "Seen on the real machine with software 6.00.04B on 2026-12-28, and during one cut on 2026-12-29. The program line has not been read during a cut.",
         "A successful upload or HTTP reply is not mill-review and does not make a program machinable. Archived programs remain BLOCKED.",
         "Start, pause, stop, jog, home, unlock and Cycle Start stay at the controller.",
     ])

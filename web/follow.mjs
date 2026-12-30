@@ -150,6 +150,7 @@ export const STEER = {
 export function createTracker(plan) {
   let shown = 0, speed = 0, seen = null, jump = true;
   let s = 0, last = null, at = 0, state = "waiting", still = 0, joined = false;
+  let ran = false; // the program's clock was seen going: V6 says 100 % for some seconds before a start, with the clock still
   let real = null, pace = 1; // the last reading of the screen, and the speed set at the machine
   const ago = (now) => (real ? (now - real.at) / 1000 : Infinity);
   // One reading of the machine's screen, taken `age` seconds ago.
@@ -167,6 +168,8 @@ export function createTracker(plan) {
     if (!status) return;
     const running = status.active === 2, p = status.progress, clock = status.clock_s ?? status.line;
     const wall = last ? (now - at) / 1000 : 0;
+    const went = last ? (clock - last.clock + CLOCK) % CLOCK : 0;
+    const forward = wall > 200 || (went > 0 && went <= wall + 5);
     const fresh = running && (last ? (state === "waiting" || state === "finished" || p < last.progress - 1) : false);
     if (!last && running) {
       // Opened in the middle of a run: percent is all there is.
@@ -176,10 +179,12 @@ export function createTracker(plan) {
       s = 0;
       jump = true;
       joined = false;
+      ran = false;
       real = null;
       pace = 1;
     } else if (running) {
-      let dt = (clock - last.clock + CLOCK) % CLOCK;
+      ran ||= forward;
+      let dt = went;
       if (dt > wall + 5) dt = wall; // the clock byte wrapped or the page slept
       if (wall > 200) dt = wall;
       still = dt > 0 ? 0 : still + wall;
@@ -190,7 +195,8 @@ export function createTracker(plan) {
     if (status.prompt === 0) state = "operator";
     else if (running) state = still > 4 ? "held" : "running";
     else if (last && (state === "running" || state === "held" || state === "operator")) {
-      state = p >= 100 || last.progress >= 100 ? "finished" : "stopped"; // the percent goes back to 0 some seconds after the end
+      ran ||= forward;
+      state = p < 100 && last.progress < 100 ? "stopped" : ran ? "finished" : "waiting"; // the percent goes back to 0 some seconds after the end
       if (state === "finished") s = plan.total;
     } else if (!last) state = "waiting";
     s = Math.max(0, Math.min(plan.total, s));

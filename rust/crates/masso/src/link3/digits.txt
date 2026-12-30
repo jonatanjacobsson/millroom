@@ -1,4 +1,4 @@
-# Digits of the MASSO G3 Touch screen, software 6.00.04B, upright 768 x 1024, cut from pictures of 2026-12-28.
+# Digits of the MASSO G3 Touch screen, software 6.00.04B, upright 768 x 1024, cut from pictures of 2026-12-28 and 29.
 # A field, a character, then its rows: how much of each pixel is ink, 0 to f, and a dot for none. See screen.rs.
 big -
 ...........
@@ -408,6 +408,40 @@ feed 7
 ...dfe.....
 ..1ffc.....
 ..2ffb.....
+...........
+...........
+feed 8
+..3aefeb5..
+.4fffefff6.
+.dff4.3efe.
+.ffc...bff2
+.efd...bff1
+.8ff514ffa.
+..8efffe91.
+.2affeffc3.
+.dfd2.2cfe2
+4ff8...6ff6
+5ff8...6ff7
+2ffd3.2cff4
+.8fffffffa.
+..5befec6..
+...........
+...........
+feed 9
+..3aefd91..
+.5ffffffd1.
+.eff738ff9.
+3ffa...cfe.
+4ff8...8ff3
+3ffa...aff5
+1eff516fff5
+.7fffffdff5
+..6dfd86ff4
+.......8ff2
+.ada...dfd.
+.aff63aff7.
+.2efffffb..
+..3aefd7...
 ...........
 ...........
 label A

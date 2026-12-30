@@ -1,6 +1,8 @@
-# Millroom 0.1.2
+# Millroom 0.1.3
 
-**New in 0.1.2.** **Try an example** opens an Onefinity sign as three jobs on one board, one for each cutter, with four clamps. The logo in it belongs to Onefinity. An `.nc` file shows its path at once, before you have told Millroom about the board and the cutter. The start guide also asks for the height of the Z plate and the Z travel. New measuring steps with pictures ask for the rest that the checks need to know: how far and how fast the machine goes, the speeds of the router, and, for each program, where the zero is and which cutter is fitted. A program with several cutters is judged with the right one at every line, and a cutter without sizes is named. The names of the CMT cutters are in English.
+**New in 0.1.3.** The first whole program was cut with V6 while Millroom followed it, and two faults came to light. Millroom could say that a program was done before it had begun, because V6 says 100 % for some seconds before a start. Now the clock of the program must have been going. The feed and the feed override were not read from the MASSO screen when the number had an 8 or a 9 in it, so an override of 136 % was not seen. Now they are read.
+
+**In 0.1.2.** **Try an example** opens an Onefinity sign as three jobs on one board, one for each cutter, with four clamps. The logo in it belongs to Onefinity. An `.nc` file shows its path at once, before you have told Millroom about the board and the cutter. The start guide also asks for the height of the Z plate and the Z travel. New measuring steps with pictures ask for the rest that the checks need to know: how far and how fast the machine goes, the speeds of the router, and, for each program, where the zero is and which cutter is fitted. A program with several cutters is judged with the right one at every line, and a cutter without sizes is named. The names of the CMT cutters are in English.
 
 Also: Claude can plan and run a 3D model from its STL file alone, and says what it had to assume. The planner uses the reach that you gave your machine. The rotary axis has a cutting speed limit of its own. A slow answer from MASSO Link no longer tells of a stop or an alarm twice. An e-mail address in a description no longer stops the reading, and the login of a camera is hidden also when the password has an @ in it.
 
@@ -27,7 +29,7 @@ Millroom shows, checks and follows CNC jobs for an Onefinity with a MASSO G3 con
 | Software | Link | Tried on a real machine |
 | --- | --- | --- |
 | v5.09 | UDP | Status, tool list, sending and following real cuts |
-| V6, 6.00.04B (public beta) | MASSO Link 3.00, which Millroom fetches and runs | 28 December 2026, through Millroom: connection, status when idle, picture of the screen, Wi-Fi and lubrication hours. Straight against MASSO Link, which Millroom talks to, but not through Millroom: tool list, alarms, waiting for a tool change, and one upload of 44 bytes. **Nothing during a cut** |
+| V6, 6.00.04B (public beta) | MASSO Link 3.00, which Millroom fetches and runs | 28 December 2026, through Millroom: connection, status when idle, picture of the screen, Wi-Fi and lubrication hours. 29 December, through Millroom: a program of 116 kB sent, and one cut of 36 minutes followed to its end, with the position from the screen, an E-stop and lost contact. Straight against MASSO Link, but not through Millroom: waiting for a tool change. **The program line has not been read during a cut** |
 
 V6 does not answer the UDP link, so V6 needs MASSO Link 3. **New: Millroom takes care of it.** Under Connection, choose version 6 and press the button that fetches MASSO Link from MASSO (14 to 28 MB). Then type the address and access code of the machine. Millroom starts it, starts it again if it stops, and closes it with itself. It is not part of these files, because MASSO's terms do not allow passing it on.
 
@@ -39,9 +41,9 @@ Also for V6: the review knows G38.3 to G38.5, G210 and G54.1, and the Lua check 
 
 | Computer | File | The first time |
 | --- | --- | --- |
-| Windows | `Millroom-0.1.2-windows.zip` | Unpack, double-click Millroom. "Windows protected your PC": **More info**, **Run anyway** |
-| Mac, Intel and Apple | `Millroom-0.1.2-mac.zip` | Unpack, open Millroom. If macOS refuses: System Settings, Privacy & Security, **Open Anyway** |
-| Linux x86-64 | `Millroom-0.1.2-linux.tar.gz` | Unpack, double-click `millroom` |
+| Windows | `Millroom-0.1.3-windows.zip` | Unpack, double-click Millroom. "Windows protected your PC": **More info**, **Run anyway** |
+| Mac, Intel and Apple | `Millroom-0.1.3-mac.zip` | Unpack, open Millroom. If macOS refuses: System Settings, Privacy & Security, **Open Anyway** |
+| Linux x86-64 | `Millroom-0.1.3-linux.tar.gz` | Unpack, double-click `millroom` |
 | Docker, x86-64 and arm64 | `compose.yaml` | `docker compose up -d`, then <http://localhost:8765> |
 
 The app opens in a window of its own and asks which machine you have. The programs are not signed by a paid developer account, which is why the systems warn. `SHA256SUMS` lets you check a file.

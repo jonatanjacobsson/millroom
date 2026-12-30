@@ -25,6 +25,8 @@ pub struct Run {
     pub progress: i64,
     /// Seen for the first time when it was already under way.
     pub joined: bool,
+    /// The clock of the program was seen going. V6 says 100 % for some seconds before a start, with the clock still.
+    ran: bool,
     clock: i64,
     seen: f64,
 }
@@ -39,27 +41,33 @@ impl Run {
     }
 }
 
+/// Whether the clock went on and was not set back. It is one byte and begins again after 255.
+fn forward(before: i64, clock: i64, passed: f64) -> bool {
+    let went = (clock - before).rem_euclid(256) as f64;
+    passed > 200.0 || (went > 0.0 && went <= passed + 3.0)
+}
+
 /// One status answer. Gives the run that goes on now, and the one that ended with how it ended.
 pub fn follow(run: Option<Run>, status: &Value, now: f64) -> (Option<Run>, Option<(Run, &'static str)>) {
     let number = |k: &str| status[k].as_i64().unwrap_or(0);
     let (progress, clock) = (number("progress"), number("clock_s"));
     let file = status["file"].as_str().unwrap_or("");
     let active = number("active") == 2;
-    let ended = |r: Run| {
-        // the percent goes back to 0 some seconds after the end
-        let state = if r.progress >= 100 { "finished" } else { "stopped" };
-        (r, state)
+    // the percent goes back to 0 some seconds after the end
+    let ended = |r: Run| match r.progress >= 100 {
+        true => r.ran.then_some((r, "finished")),
+        false => Some((r, "stopped")),
     };
     let Some(mut r) = run else {
         if !active || file.is_empty() {
             return (None, None);
         }
-        let new = Run { file: file.into(), digest: None, started: now, cut: 0.0, waited: 0.0, unseen: 0.0, progress, joined: progress > 3, clock, seen: now };
+        let new = Run { file: file.into(), digest: None, started: now, cut: 0.0, waited: 0.0, unseen: 0.0, progress, joined: progress > 3, ran: false, clock, seen: now };
         return (Some(new), None);
     };
     if active && (file != r.file || progress < r.progress - 1) {
         let new = follow(None, status, now).0;
-        return (new, Some(ended(r)));
+        return (new, ended(r));
     }
     let passed = (now - r.seen).max(0.0);
     if passed > GAP {
@@ -67,8 +75,10 @@ pub fn follow(run: Option<Run>, status: &Value, now: f64) -> (Option<Run>, Optio
     }
     if !active {
         r.progress = r.progress.max(progress);
-        return (None, Some(ended(r)));
+        r.ran |= file == r.file && forward(r.clock, clock, passed);
+        return (None, ended(r));
     }
+    r.ran |= forward(r.clock, clock, passed);
     if number("prompt") == 0 || (clock == r.clock && passed > 0.0) {
         r.waited += passed;
     } else {
@@ -173,5 +183,27 @@ mod tests {
         // started again before anyone saw it end
         step(status(2, 80, 7, 1), 600.0);
         assert_eq!(step(status(2, 1, 1, 1), 610.0).unwrap().1, "stopped");
+    }
+
+    /// As seen on 2026-12-29: V6 says 100 % and running for ten seconds before the start. That is no run.
+    #[test]
+    fn a_hundred_percent_before_the_start_is_not_in_the_history() {
+        let mut run = None;
+        let mut step = |s: Value, t: f64| {
+            let (next, ended) = follow(run.take(), &s, t);
+            run = next;
+            ended
+        };
+        assert!(step(status(2, 100, 90, 1), 0.0).is_none());
+        assert!(step(status(2, 100, 0, 1), 5.0).is_none());
+        assert!(step(status(2, 100, 0, 1), 10.0).is_none());
+        assert!(step(status(2, 0, 0, 1), 15.0).is_none());
+        for t in 1..=10 {
+            assert!(step(status(2, t * 10, t * 5, 1), (15 + t * 5) as f64).is_none());
+        }
+        let (r, state) = step(status(0, 100, 50, 1), 70.0).unwrap();
+        assert_eq!((state, r.joined, r.cut), ("finished", false, 50.0));
+        assert!(step(status(2, 100, 50, 1), 80.0).is_none());
+        assert!(step(status(0, 100, 0, 1), 85.0).is_none());
     }
 }

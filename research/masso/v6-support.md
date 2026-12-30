@@ -9,19 +9,19 @@ built from their examples (tests/fake_link3.py).
 
 | Feature | Use in Millroom | State |
 | --- | --- | --- |
-| Status | Alarm text, the cutter in the spindle, waiting for a tool change, run time | Seen on the machine, not yet during a cut |
-| Position and line | X, Y, Z, A, work offset, feed and program line, read from the picture of the screen | Read from real pictures, not yet during a cut |
+| Status | Alarm text, the cutter in the spindle, waiting for a tool change, run time | Seen on the machine, also during a cut |
+| Position and line | X, Y, Z, A, work offset, feed and program line, read from the picture of the screen | X, Y, Z and offset read during a cut. The line not yet |
 | Follow a run | The 3D picture goes to the real place at each reading, estimated in between | Simulator only |
 | Picture of the screen | Live view in the app, one picture for all viewers, one switch that turns it off | Seen on the machine |
 | Wi-Fi and hours | Signal, spindle hours, lubrication hours | Seen on the machine |
 | Live events | A short log: alarms, tool changes, sent files | Alarms and tool change seen on the machine |
-| Sending with progress | Percent while a file is sent | One upload of 44 bytes worked |
+| Sending with progress | Percent while a file is sent | A program of 115,815 bytes was sent through Millroom on 2026-12-29 and cut |
 | A program's cutters | Beside the machine's list, and a warning when a number has no name | Seen on the machine |
 | Lua API 2.0 | Checks a script against the version of the controller | Professional level needed |
 | G38.3, G38.4, G38.5, G210, G54.1 | Known by the review when the profile says V6 | Built |
 | A on V6 | The review tells when A stands in a G20 program or goes outside -36000 to 36000 | Built |
 | Writing the tool table | From the app and from an MCP client, after a list of the changes and the person's yes | Simulator only. The same steps by hand worked on the machine |
-| Run alerts | An MCP client waits for a tool change, an alarm, the end of the program or lost contact | Simulator only |
+| Run alerts | An MCP client waits for a tool change, an alarm, the end of the program or lost contact | The end, an E-stop, a homing alarm and lost contact seen on the machine. A tool change in the simulator only |
 | Folder sync, QR codes | Not needed: a sync deletes files on the drive, and there is no scanner | Left out |
 
 The API has no jog, Cycle Start, stop or MDI.
@@ -37,7 +37,7 @@ text recognition and no guess: what does not match exactly, or is covered, is nu
 | Work position | The big digits on F2 and F3 | A with a 5, a 6 or a minus. A long A, such as 308.480, is drawn with smaller digits, and of those only 0, 3, 4 and 8 are known. The machine position of A has all digits |
 | Work offset | The name at the top | Only G54 has been seen. G55 to G59 use the same digits and should work |
 | Machine position or distance to go | The small panel, and which of the two is lit | To go has not been seen on the machine |
-| Feed and its percent | Beside A | A feed with an 8 or a 9 |
+| Feed and its percent | Beside A | A feed with decimals |
 | Program line | The marked row of the list on F2 | 0 and 7 are found from the rows above and below, else null |
 
 - A screen of 1024 x 768, upright or lying down, with software 6.00.04B. Both draw the same characters in other places.
@@ -47,10 +47,12 @@ text recognition and no guess: what does not match exactly, or is covered, is nu
   a program in it. To go has not been seen lit.
 - A number too long for its field, such as -1219.000, is not known: its minus would stand outside the field.
 - The spindle speed is not read. The router has no readout.
+- The line is on the screen only while G-code is chosen there. With Overrides chosen it is null.
 - The line on the screen is the line in the file, counted from 1. Whether the marked line is the one that cuts or the
   one that was read ahead is not known before a real run. `placeOf` in web/follow.mjs therefore lets the position
   decide among the lines before it.
-- The big and the small numbers are not updated at the same moment, so they may differ a little while it moves.
+- The big and the small numbers are not updated at the same moment. At 2992 mm/min they were up to 4.3 mm apart, so one
+  picture taken while it moves says nothing of a zero that has moved. Compare when it stands still.
 - Pictures with digits that are not known are kept on the server in `out/controller/unread`, at most 12 per start, so
   that the digits can be cut out later. They may show file names, so keep them private.
 
@@ -102,7 +104,7 @@ pictures, and nothing more is asked of the controller.
 | `tool_change`, `operator` | The machine waits. `operator` when it does not say for what |
 | `estop`, `alarm` | One alert, with every alarm of the same stop in `alarms`. After code 129 also those within 10 s |
 | `lost_contact` | Once, until there is contact again |
-| `finished` | The program was at 100 % |
+| `finished` | The program was at 100 %, and its clock was seen going. A program shorter than a second is not told |
 | `stopped` | It stands still before its end for 3 s. A pause looks the same |
 | `rewound` | It is back at an earlier percent, and had not passed 95 % |
 | `ended` | It no longer runs, and how it ended is not known |
@@ -317,13 +319,34 @@ was never tried here. The message therefore does not claim that 5.09 lacks it.
   the table and its revision were the same after it. T101 to T104 can be changed on this machine, T105 to T118 cannot.
 - `spindleHours` is 0, since the router is not switched by the controller. Zero hours are not shown.
 
+## Seen during a real cut, 2026-12-29
+
+One program, `105-02-laptophylla-alla-delar.nc`, 6 mm downcut in plywood, 35 min 38 s, software 6.00.04B, followed through
+the deployed server.
+
+- The contact held for the whole run, and no alarm came.
+- At most 13 pictures were taken, and nothing was seen to suffer from it. Closer pictures were not tried.
+- X, Y, Z, offset and machine position were read in every picture. Feed and percent were not: the screen said
+  `2992, 136 %`, and the digits 8 and 9 of that field were missing, which took the percent with it. They were cut out of
+  these pictures and are known since 0.1.3.
+- The feed override stood at 136 %. The API does not tell it, so the picture is the only way to see it.
+- The percent follows the lines of the program and not the time, as in v5. It was 80 % after 26 min 46 s, 90 % after
+  29 min 22 s, and the last 10 % took 6 min 16 s.
+- **Running at 100 % is not always the end.** Three times the status said running and then ready at 100 % with
+  `runTimeSec` 0, the last time just before the start of the program. What the machine did then is not known. Millroom
+  told of a finished program each time, and kept such runs in the history. Since 0.1.3 the clock of the program must have
+  been seen going. The two real ends of that evening were told rightly.
+- At the end the status was `ready`, 100 %, with the whole run time, and stayed so.
+- An E-stop (129), a homing alarm (131) and lost contact were told. The contact went about 35 s after an E-stop, twice.
+- `partsCounter` is the number at Jobs on the screen: 96 during the run. The screen said 97 after it.
+- The spindle speed on the screen is 0, since the router is not switched by the controller.
+
 ## Still unknown
 
-- Everything during a real cut: the marked line, the pace of the pictures, and how close the 3D picture stays.
+- The marked line during a cut, the pace of closer pictures, and how close the 3D picture stays.
 - Whether a pause for M0 or a feed hold counts as `waiting`. Until that is seen, such a program is shown as running.
-- The first write of the tool table through Millroom, and an alert from a real run. How the percent and the state look in
-  the last seconds of a real program decides whether `finished` is always told, or sometimes `ended`.
-- Whether `partsCounter` is the same number as the job counter that names new job series.
+- The first write of the tool table through Millroom, and a tool change in a real run.
+- What the machine does when it says running at 100 % with the clock at 0.
 - File format and names of the `.mcs` scripts in V6.
 
 ## Sources

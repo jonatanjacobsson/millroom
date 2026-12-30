@@ -157,3 +157,16 @@ test("a turned part needs A, and the speed set at the machine is followed", () =
   for (let i = 1; i < 10; i++) { k.update(status(100 + i), i * 1000); k.read(i * 1000); }
   assert.ok(Math.abs(k.read(9000).time - 699.5 - 4.5) < 1, String(k.read(9000).time));
 });
+
+// Seen on 2026-12-29: MASSO V6 says running at 100 % for some seconds before the start, with the clock standing still.
+test("a hundred percent before the start is not a finished run", () => {
+  const k = createTracker(plan), idle = { active: 0, prompt: 1, progress: 100, clock_s: 0 };
+  k.update({ ...idle, progress: 0, clock_s: 12 }, 0);
+  for (let s = 1; s <= 10; s++) k.update({ ...idle, active: 2 }, 1000 * s);
+  k.update(idle, 11000);
+  assert.equal(k.read(11000).state, "waiting");
+  for (let s = 0; s < 50; s++) k.update(status(s), 1000 * (12 + s));
+  assert.ok(Math.abs(k.read(61000).time - 49 * RATE) < 5);
+  k.update({ ...idle, clock_s: 50 }, 62000);
+  assert.equal(k.read(62000).state, "finished");
+});

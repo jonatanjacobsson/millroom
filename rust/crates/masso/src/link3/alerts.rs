@@ -45,6 +45,9 @@ impl Alert {
 /// The program that goes on: seen running, and how far it was when it was first and last seen.
 struct Going {
     file: String,
+    /// Its clock was seen going. Before a start V6 says running at 100 % for some seconds with the clock standing still,
+    /// so 100 % alone is no end.
+    ran: bool,
     first: (f64, f64),
     last: (f64, f64),
 }
@@ -153,7 +156,11 @@ impl Alerts {
                 let (percent, time) = place(status);
                 let same = word(&status["job"], "file") == going.file;
                 // A move typed at the machine is also running, with the percent and the time standing still.
-                if going.first == going.last && (!same || going.first == (percent, time)) {
+                if !going.ran && going.first == going.last && (!same || going.first == (percent, time)) {
+                    return;
+                }
+                let ran = going.ran || same && time > going.last.1;
+                if !ran && (same && percent >= 100.0 || going.last.0 >= 100.0) {
                     return;
                 }
                 let file = &going.file;
@@ -191,10 +198,15 @@ impl Alerts {
             self.add(ended);
         }
         match &mut self.going {
-            Some(g) if g.file == file => g.last = at,
+            Some(g) if g.file == file => {
+                g.ran |= at.1 > g.last.1;
+                g.last = at;
+            }
             _ => {
+                let goes_on = before.is_some();
                 let first = before.map_or(at, |e| (0.0, e.status["job"]["runTimeSec"].as_f64().unwrap_or(0.0)));
-                self.going = Some(Going { file: file.into(), first, last: at });
+                // What stood still for a moment and goes on is the same run.
+                self.going = Some(Going { file: file.into(), ran: goes_on, first, last: at });
             }
         }
     }
@@ -333,6 +345,21 @@ mod tests {
         assert_eq!(kinds(&near), ["ended"]);
         let all = [&run[..], &[status("running", 100.0, 500.0), status("ready", 0.0, 0.0)]].concat();
         assert_eq!(kinds(&all), ["finished"]);
+    }
+
+    /// Seen on the machine on 2026-12-29: three times "done" with the clock at 0, one of them just before the start.
+    #[test]
+    fn a_hundred_percent_with_the_clock_standing_still_is_no_end() {
+        let before = [status("ready", 0.0, 12.0), status("running", 0.0, 12.0), status("running", 100.0, 0.0), status("ready", 100.0, 0.0)];
+        assert_eq!(kinds(&before), [""; 0]);
+        assert_eq!(kinds(&[status("running", 100.0, 2138.0), status("running", 100.0, 0.0), status("ready", 0.0, 0.0)]), [""; 0]);
+        let cut = [status("running", 0.0, 0.0), status("running", 40.0, 1043.0), status("running", 99.0, 2130.0), status("ready", 100.0, 2138.0)];
+        assert_eq!(kinds(&[&before[..], &cut].concat()), ["finished"]);
+        // The same program once more: it begins with the time of the run before.
+        let again = [status("running", 100.0, 2138.0), status("running", 0.0, 0.0), status("running", 100.0, 2138.0), status("ready", 100.0, 2138.0)];
+        assert_eq!(kinds(&again), ["finished"]);
+        // So short that it was seen running once only.
+        assert_eq!(kinds(&[status("running", 0.0, 0.0), status("ready", 100.0, 1.0)]), ["finished"]);
     }
 
     #[test]
