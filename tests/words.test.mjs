@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alarmHelp, boardSize, cutterGaps, healthLines, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace, holdsNow, noPicture } from "../frontend/src/lib/words.js";
+import { alarmHelp, boardSize, cutterGaps, healthLines, plain, plainCollision, plainGap, problems, readBar, readBoard, sortFindings, turnsBar, verdict, writeBar, writeBoard, zeroPlace, holdsNow, noPicture, loadRows, loadTips } from "../frontend/src/lib/words.js";
 import { GEOMETRY_LABELS } from "../web/draft.mjs";
 
 const report = {
@@ -154,4 +154,20 @@ test("what is measured for one program is told apart from what is measured once"
 test("a computer without 3D graphics is told so, and that the checks still work", () => {
   assert.match(noPicture(Error("Error creating WebGL context.")), /no 3D graphics.*virtual.*The checks/);
   assert.equal(noPicture(Error("bad stock")), "No 3D view: bad stock");
+});
+
+test("the load of the cutter is told in plain words, and what is said about it is kept", () => {
+  assert.deepEqual(loadRows(undefined), []);
+  const load = { assumed_edges: 2, chip_mm: 0.0625, chip_rule_mm: 0.15, depth_mm: 3, width_mm: 2.4, removed_cm3_min: 14.4, first_pass: { width_mm: 6, removed_cm3_min: 36 }, depth_rule_mm: 3, removed_rule_cm3_min: 45 };
+  const [a, b, c] = loadRows({ cuts: [
+    { at: ["operations[0]", "operations[2]"], name: "seat", kind: "area", load, says: ["If two (tool.teeth is not stated), each"] },
+    { at: ["shape"], kind: "sheet", load: { chip_mm: 0.1 } },
+    { at: ["rectangle"], kind: "rectangle", load: { chip_mm: 0.1, depth_mm: 18, width_mm: 6, removed_cm3_min: 20, finish: { depth_mm: 18, width_mm: 0.3 } } },
+  ] });
+  assert.equal(a.title, "seat, and 1 more like it");
+  assert.equal(a.numbers, "0.0625 mm for each cutting edge (start rule 0.15), if it has 2, 3 mm deep (start rule 3), 6 mm wide at first, then 2.4, 36 cm³ of wood a minute (start rule 45)");
+  assert.doesNotMatch(a.says[0], /tool\./);
+  assert.deepEqual([b.title, b.says, b.numbers], ["Cut out several parts", [], "0.1 mm for each cutting edge"]);
+  assert.deepEqual(loadTips([a, b, { ...a, title: "part" }]), [{ says: a.says, title: "seat, and 1 more like it; part" }]);
+  assert.match(c.numbers, /last lap 0.3 mm wide and 18 deep$/);
 });

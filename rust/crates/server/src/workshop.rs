@@ -703,6 +703,10 @@ impl App {
         // Moved in: json! would copy the moves of the whole program.
         let mut out = json!({"job": j, "source": source, "report": null});
         out["report"] = report;
+        // Beside the report: it changes no status, no finding and no revision.
+        if let Some(a) = millroom_cutters::advice(&out["job"]).filter(|_| nc.is_none()) {
+            out["advice"] = a;
+        }
         Ok(out)
     }
 }

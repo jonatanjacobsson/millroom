@@ -5,7 +5,7 @@
   import { measures } from "../lib/measures.svelte.js";
   import { stayOpen } from "../lib/remember.js";
   import { validation } from "../lib/validation.svelte.js";
-  import { holdsNow, plainNotChecked, problems, verdict } from "../lib/words.js";
+  import { holdsNow, loadRows, loadTips, plainNotChecked, problems, verdict } from "../lib/words.js";
   import Collisions from "./Collisions.svelte";
   import Finding from "./Finding.svelte";
   import Program from "./Program.svelte";
@@ -20,6 +20,7 @@
   // The collision check does not know the speeds you allow, but the review has compared them.
   let speedsKnown = $derived(!session.report.missing.some((k) => /^max_(feed|plunge)/.test(k)));
   let unseen = $derived((check.notChecked ?? []).filter((text) => !(speedsKnown && text.startsWith("feed against the axis limits"))));
+  let load = $derived(loadRows(session.result.advice)), tips = $derived(loadTips(load));
   let replay = $derived(session.result.archive != null);
   // An agent made it, so the agent corrects it.
   let fromAgent = $derived(session.key === "live");
@@ -73,6 +74,11 @@
   <h3>Check at the machine</h3>
   {#each found.look as item, i (i)}<Finding {item} />{/each}
 {/if}
+{#if tips.length}
+  <h3>Speeds and depth worth a thought</h3>
+  <p class="dim">Nothing here is wrong with the program. It is compared with a general rule for a hobby router.</p>
+  {#each tips as { title, says }, i (i)}<div class="state calm"><b>{title}</b>{#each says as text, k (k)}<p>{text}.</p>{/each}</div>{/each}
+{/if}
 {#if !session.bare}<div class="row"><button type="button" class={{ go: !says.fix }} onclick={() => show("ready")}>Get the machine ready</button></div>{/if}
 
 {#if found.machine.length}
@@ -114,6 +120,11 @@
   {#each (check.sections ?? []).flatMap((x) => x.groups) as g (g.id)}<p class="dim">{g.title} · {g.ranges}{g.fix ? " · " + g.fix : ""}</p>{/each}
   {#each check.notChecked ?? [] as text, i (i)}<p class="dim">{text}</p>{/each}
   {#if check.missing?.length}<p class="dim">Missing setup data · {check.missing.join(", ")}</p>{/if}
+  {#if load.length}
+    <h4>How hard the cutter works</h4>
+    {#each load as { title, numbers }, i (i)}<p class="dim">{title}: {numbers}</p>{/each}
+    {#if session.result.advice.not_compared}<p class="dim">{session.result.advice.not_compared}</p>{/if}
+  {/if}
   <h4>The file</h4>
   {#each formatInsight(session.report.insight || session.result.insight) as text, i (i)}<p class="dim">{text}</p>{/each}
   <h4>Limits of this check</h4>
