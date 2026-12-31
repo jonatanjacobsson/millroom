@@ -19,7 +19,8 @@ fn review(op: Value, nc: Option<&str>) -> (String, String) {
 
 #[test]
 fn going_down_where_the_cutter_has_passed_is_no_plunge() {
-    for op in [json!({"kind": "contour"}), json!({"kind": "contour", "tabs": false}), json!({"kind": "contour", "lead": true}), json!({"kind": "area", "stepover": 2, "depth": 6})] {
+    for op in [json!({"kind": "contour"}), json!({"kind": "contour", "tabs": false}), json!({"kind": "contour", "lead": true}), json!({"kind": "contour", "width": null, "height": null, "x": 60, "y": 50, "diameter": 57.3, "tabs": false}),
+        json!({"kind": "area", "stepover": 2, "depth": 6})] {
         let mut op = op;
         op["finish"] = true.into();
         let (errors, nc) = review(op.clone(), None);

@@ -20,8 +20,9 @@ const MAX_CHARS: usize = 40_000_000;
 const RAMP_SLOPE: f64 = 0.125;
 /// Programs state 0.001 mm: on a move of a few hundredths that alone makes a ramp look steeper than it is.
 const ROUNDING: f64 = 0.0015;
-/// Coordinates and chords of arcs are rounded, mm: a place this near to an earlier path lies on it.
-const ON_PATH: f64 = 0.01;
+/// A place this near to an earlier path lies on it, mm: an arc of a program may be 0.016 mm off the outline that it
+/// stands for (`BULGE` in the cam crate), and is followed here in chords.
+const ON_PATH: f64 = 0.025;
 
 /// How deep the middle of the cutter has been at `p` while feeding along these moves.
 fn passed(moves: &[(u32, [f64; 3], [f64; 3])], cutter: u32, p: [f64; 2]) -> f64 {
