@@ -254,7 +254,7 @@ impl Op<'_> {
         }
         let held = |l: &Loop| top.map(|t| (t, lifted(l, &cores, r)));
         let others: Vec<Shape> = self.others.iter().chain(&cores).cloned().collect();
-        let own = Op { v: self.v, at: self.at, c: self.c, centre: self.centre, stock: self.stock, others: &others };
+        let own = Op { v: self.v, at: self.at, c: self.c, centre: self.centre, stock: self.stock, others: &others, held: Default::default() };
         // without tabs the last bit of the board is left to the finishing lap: it holds the part until then
         let thick = self.stock.map_or(cut.depth, |s| s[5] - s[2]);
         let open = if top.is_some() { cut.depth } else { cut.depth.min(thick - SKIN.min(thick / 3.0)) };
