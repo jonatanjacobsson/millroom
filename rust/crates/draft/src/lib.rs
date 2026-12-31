@@ -5,6 +5,6 @@ mod report;
 pub mod sheet;
 
 pub use mill::{
-    comment_text, cut_values, draft, draft_operations, draft_shape, flag, program_from, value_at, with_vacuum,
+    comment_text, cut_values, draft, draft_operations, draft_shape, flag, program_from, value_at, with_tabs, with_vacuum,
 };
 pub use report::{group_findings, svg};

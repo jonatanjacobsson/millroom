@@ -231,6 +231,26 @@ fn draft_beside(
     }
 }
 
+/// The program of one entry of `ops` and the tabs it leaves, for the check of what the entries do to each other.
+/// None when it cannot be posted.
+pub fn with_tabs(ops: &[Value], i: usize, tool: &Value, stock: Option<&Value>) -> Option<millroom_cam::tabs::Posted> {
+    let bottom = stock.and_then(Value::as_array).filter(|s| s.len() == 6).and_then(|s| number(&s[2]));
+    let (op, at) = (ops.get(i).filter(|o| o.is_object())?, format!("operations[{i}]"));
+    let others = beside(ops, i, tool);
+    let kind = kind_of(op);
+    if millroom_cam::KINDS.contains(&kind.as_str()) {
+        return millroom_cam::posted(&kind, op, tool, &at, millroom_cam::box_of(stock), &others).ok();
+    }
+    let source = draft_beside(op, tool, &at, bottom, stock, &others).ok()?;
+    let tabs = if matches!(kind.as_str(), "profile" | "sheet") { sheet::tabs_of(op, tool, &at, bottom).ok()? } else { vec![] };
+    Some((source, tabs))
+}
+
+/// Only a lead looks beyond its own outline.
+fn beside(ops: &[Value], i: usize, tool: &Value) -> Vec<millroom_cam::flat::Shape> {
+    if ops[i].get("lead").is_some() { millroom_cam::check::parts_of_others(ops, i, tool) } else { vec![] }
+}
+
 /// Program comments free of parentheses, semicolons and line breaks.
 pub fn comment_text(text: &str) -> String {
     let keep = |c: char| c.is_ascii_alphanumeric() || " _.,+#/-".contains(c);
@@ -268,8 +288,7 @@ pub fn draft_operations(operations: &Value, tool: &Value, stock_bottom: Option<N
             Some(Value::String(s)) if s.chars().count() <= 80 => {}
             Some(_) => return value(format!("{at}.name must be text of at most 80 characters")),
         }
-        // only a lead looks beyond its own outline
-        let others = if op.get("lead").is_some() { millroom_cam::check::parts_of_others(ops, i, tool) } else { vec![] };
+        let others = beside(ops, i, tool);
         posted.push((op, draft_beside(op, tool, &at, stock_bottom, stock, &others)?));
     }
     let mut clearance = None;

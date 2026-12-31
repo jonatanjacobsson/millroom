@@ -23,7 +23,7 @@ struct Cuts {
     old: bool,
 }
 
-fn kind(v: &Value) -> &str {
+pub(crate) fn kind(v: &Value) -> &str {
     v.get("kind").and_then(Value::as_str).filter(|k| !k.is_empty()).unwrap_or("rectangle")
 }
 
@@ -193,7 +193,7 @@ fn twice(a: &Value, b: &Value) -> bool {
     !apart(&a, &b) && size(&without(&a, &b)) + size(&without(&b, &a)) < 1e-3 * size(&a)
 }
 
-fn label(at: &str, v: &Value) -> String {
+pub(crate) fn label(at: &str, v: &Value) -> String {
     match v.get("name").and_then(Value::as_str).filter(|n| !n.is_empty()) {
         Some(n) => format!("{at} {} \"{n}\"", kind(v)),
         None => format!("{at} {}", kind(v)),

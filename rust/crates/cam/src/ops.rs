@@ -3,6 +3,7 @@ use crate::figures::corners;
 use crate::flat::*;
 use crate::middle::Net;
 use crate::post::{show, stepover, Cut, Out, RAMP};
+use crate::tabs::{Held, Posted};
 use millroom_cutters::{cutter, resolve};
 use millroom_geom::{Cutter, Tip};
 use serde_json::Value;
@@ -29,12 +30,19 @@ struct Op<'a> {
     stock: Option<[f64; 6]>,
     /// Parts of other operations, which a lead must not touch.
     others: &'a [Shape],
+    /// The tabs that were placed.
+    held: std::cell::RefCell<Vec<Held>>,
 }
 
 pub fn post(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6]>, others: &[Shape]) -> Result<String, String> {
+    posted(kind, v, tool, at, stock, others).map(|p| p.0)
+}
+
+/// The program, and the tabs that it leaves.
+pub fn posted(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6]>, others: &[Shape]) -> Result<Posted, String> {
     let t = resolve(tool)?;
     let c = cutter(&t)?;
-    let o = Op { v, at, c, centre: t["center_cut"] == true || c.pointed(), stock, others };
+    let o = Op { v, at, c, centre: t["center_cut"] == true || c.pointed(), stock, others, held: Default::default() };
     if o.c.undercut() && !matches!(kind, "groove" | "keyhole") {
         return Err(format!("{at}: this cutter is wider at the bottom. Use it for a groove or a keyhole"));
     }
@@ -44,7 +52,7 @@ pub fn post(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6
     if finish::stated(v, at)?.is_some() && !matches!(kind, "contour" | "area" | "inlay") {
         return Err(format!("{at}.finish works with contour, area and an inlay with straight walls, not with {kind}"));
     }
-    match kind {
+    let source = match kind {
         "surface" => o.surface(),
         "contour" => o.contour(),
         "area" => o.area(),
@@ -56,17 +64,18 @@ pub fn post(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6
         "drill" => o.drill(),
         "inlay" => o.inlay(),
         _ => Err(format!("{at}.kind is unknown · {kind}")),
-    }
+    }?;
+    Ok((source, o.held.take()))
 }
 
 /// A closed path by length.
-struct Loop {
+pub(crate) struct Loop {
     p: Ring,
     s: Vec<f64>,
 }
 
 impl Loop {
-    fn new(mut p: Ring) -> Loop {
+    pub(crate) fn new(mut p: Ring) -> Loop {
         // a ring smaller than that keeps its points: without length there is no way around it
         if p.iter().any(|q| dist(*q, p[0]) >= 0.02) {
             p.dedup_by(|b, a| dist(*a, *b) < 0.02);
@@ -81,11 +90,11 @@ impl Loop {
         Loop { p, s }
     }
 
-    fn length(&self) -> f64 {
+    pub(crate) fn length(&self) -> f64 {
         self.s[self.p.len()]
     }
 
-    fn point(&self, s: f64) -> P2 {
+    pub(crate) fn point(&self, s: f64) -> P2 {
         let s = s.rem_euclid(self.length());
         let i = self.s.partition_point(|x| *x <= s).clamp(1, self.p.len()) - 1;
         let (a, b) = (self.p[i], self.p[(i + 1) % self.p.len()]);
@@ -101,6 +110,15 @@ impl Loop {
         let mut places: Vec<f64> = [0.5, 0.3, 0.7, 0.15, 0.85].iter().flat_map(|t| sides.iter().map(|i| self.s[*i] + t * (self.s[i + 1] - self.s[*i])).collect::<Vec<_>>()).collect();
         places.extend((0..64).map(|i| (i as f64 + 0.5) * self.length() / 64.0));
         places
+    }
+
+    /// The stretch from length `a` to `b`, less than a lap.
+    pub(crate) fn piece(&self, a: f64, b: f64) -> Ring {
+        let l = self.length();
+        let mut on: Vec<f64> = (-1..=1).flat_map(|k| self.s[..self.p.len()].iter().map(move |s| s + f64::from(k) * l)).filter(|s| *s > a && *s < b).collect();
+        on.insert(0, a);
+        on.push(b);
+        on.into_iter().map(|s| self.point(s)).collect()
     }
 
     /// Feeds from length `a` to `b` with `z` at every corner and at the lengths in `stops` (within a lap).
@@ -435,7 +453,9 @@ impl Op<'_> {
         if mids.len() as f64 * 2.0 * half > 0.9 * lap {
             return self.fail(": the tabs take up the whole outline. Use fewer or narrower tabs");
         }
-        Ok(Some((top, mids.into_iter().map(|m| (m, half)).collect())))
+        let placed: Vec<(f64, f64)> = mids.into_iter().map(|m| (m, half)).collect();
+        self.held.borrow_mut().push(Held { ring: ring.clone(), r, top, bottom, floor: -cut.depth, at: placed.clone() });
+        Ok(Some((top, placed)))
     }
 
     /// Along an outline: outside, inside or on it.
