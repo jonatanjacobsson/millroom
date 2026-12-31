@@ -190,6 +190,7 @@ test("operations for shaped cutters go through the form unchanged", () => {
     { kind: "contour", x: 10, y: 10, width: 50, height: 30, radius: 4, side: "inside", tabs: false, ...cut },
     { kind: "contour", x: 10, y: 10, diameter: 30, tabs: 5, ...cut },
     { kind: "area", svg: "M0 0 L9 0 L9 9 Z", width: 40, x: 5, y: 5, stepover: 1, ...cut },
+    { kind: "area", x: 5, y: 5, diameter: 40, stepover: 1, strategy: "adaptive", ...cut },
     { kind: "vcarve", text: "Åsa & Bo", height: 20, x: 10, y: 20, font: "serif-bold", clearance: 5, rpm: 8000, feed: 300, plunge: 90 },
     { kind: "engrave", points: [[0, 0], [10.5, -2]], ...cut },
     { kind: "edge", x: 0, y: 0, width: 100, height: 70, size: 3, clearance: 5, rpm: 8000, feed: 300, plunge: 90 },
@@ -197,13 +198,14 @@ test("operations for shaped cutters go through the form unchanged", () => {
     { kind: "keyhole", x: 50, y: 20, length: 15, angle: 90, depth: 9, clearance: 5, rpm: 8000, feed: 300, plunge: 90 },
     { kind: "drill", points: [[10, 10]], ...cut },
     { kind: "contour", dxf: "0\nSECTION", layer: "cut", width: 80, x: 5, y: 5, lead: 3, ...cut },
-    { kind: "contour", x: 1, y: 1, diameter: 30, lead: true, ...cut },
+    { kind: "contour", x: 1, y: 1, diameter: 30, lead: true, finish: true, ...cut },
+    { kind: "area", x: 1, y: 1, width: 30, height: 20, stepover: 2, finish: 0.4, ...cut },
     { kind: "inlay", part: "plug", text: "A", height: 40, x: 10, y: 20, glue_gap: 0.4, proud: 2, ...cut },
     { kind: "edge", points: [[0, 0], [9, 0], [9, 9]], ...cut }, // no field for it: kept as an agent's cut
   ];
   const { shape: _, ...setup } = job;
   const state = stateFromJob({ ...setup, operations: ops });
-  assert.deepEqual(state.ops.map((o) => o.type), ["surface", "contour", "contour", "area", "vcarve", "engrave", "edge", "groove", "keyhole", "drill", "contour", "contour", "inlay", "other"]);
+  assert.deepEqual(state.ops.map((o) => o.type), ["surface", "contour", "contour", "area", "area", "vcarve", "engrave", "edge", "groove", "keyhole", "drill", "contour", "contour", "area", "inlay", "other"]);
   assert.deepEqual(missing(state), []);
   assert.deepEqual(buildJob(state).operations, ops);
 });

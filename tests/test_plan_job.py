@@ -73,6 +73,27 @@ class Plans(unittest.TestCase):
         left = self.server.ask("/api/offcuts")[1]["offcuts"]
         self.assertNotIn(shelf[0]["id"], [o["id"] for o in left])
 
+    def test_a_cut_over_a_holding_tab_is_found(self):
+        def part(x):
+            return {"kind": "contour", "side": "outside", "x": 0, "y": 0, "width": 100, "height": 60, "depth": 12, **CUT}, {
+                "kind": "engrave", "points": [[x, 10], [x, 50]], "depth": 12, **CUT}
+        more = {"stock": [0, 0, -12, 600, 400, 0], "breakthrough_allowance_mm": 0}
+        # packed parts keep their tabs
+        self.plan({"kind": "nest", "parts": [{"name": "p", "count": 8, "operations": [part(0)[0]]}]}, **more)
+        plan = {"kind": "nest", "parts": [{"name": "p", "count": 2, "operations": [*part(103)]}]}
+        out = self.call({"job": job(plan, **more), "save": True, "project": "Test", "name": "tabs"})
+        found = out["steps"][0]["findings"]
+        self.assertEqual((out["findings"], out["saved"], out["status"]), (2, False, "BLOCKED"))
+        self.assertIn('engrave "p 1" cuts away 1 of the 4 tabs that hold the part of operations[0] contour "p 1": 0 of 8 mm', found[0]["finding"])
+        self.assertTrue(found[0]["advice"].startswith("Move one of them"))
+        one = {k: v for k, v in job(None, **more).items() if k != "plan"}
+        two = [{**part(0)[0], "x": x, "y": y} for x, y in ((15, 20), (121, 40))]
+        loop = self.call({"job": {**one, "operations": two}}, "run_job")["validation_loop"]
+        self.assertEqual((loop["result"], len(loop["findings"])), ("FIX AND RUN AGAIN", 1))
+        two[1]["y"] = 20
+        loop = self.call({"job": {**one, "operations": two}}, "run_job")["validation_loop"]
+        self.assertEqual(loop["findings"], [])
+
     def test_two_sides_meet_on_pins(self):
         out = self.plan({"kind": "two_sides", "axis": "x", **PINS}, [(1, 1, "lock pin holes"), (1, 2, "lock front"), (1, 3, "lock back")],
                         stock=[0, 0, -18, 260, 160, 0], operations=[groove(60, 40, 140, 80)], back=[groove(70, 50, 120, 60)],

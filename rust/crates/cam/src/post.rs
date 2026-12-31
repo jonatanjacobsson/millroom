@@ -248,6 +248,23 @@ impl Out {
         self.pos
     }
 
+    /// Where the program is now. `back` drops what was written after it, and `since` shows it.
+    pub fn mark(&mut self) -> (usize, Option<[f64; 3]>, f64) {
+        self.flush();
+        (self.lines.len(), self.pos, self.feed)
+    }
+
+    pub fn back(&mut self, m: (usize, Option<[f64; 3]>, f64)) {
+        self.path.clear();
+        self.lines.truncate(m.0);
+        (self.pos, self.feed) = (m.1, m.2);
+    }
+
+    pub fn since(&mut self, line: usize) -> &[String] {
+        self.flush();
+        &self.lines[line..]
+    }
+
     pub fn count(&self) -> usize {
         self.lines.len() + self.path.len()
     }

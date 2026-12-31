@@ -49,6 +49,9 @@ const HEARTBEAT: Duration = Duration::from_secs(5);
 pub static TOOLS: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("mcp_tools.json")).expect("the built-in tool list is JSON"));
 
+/// Cuts whose load is shown in one answer.
+const ADVICE_CUTS: usize = 12;
+
 fn server() -> Value {
     json!({"name": "millroom", "version": "2.0.0"})
 }
@@ -115,6 +118,14 @@ pub fn slim(mut out: Value) -> Value {
     if out.get("mill_review").is_some_and(Value::is_object) {
         out["mill_review"] = slim_review(&out["mill_review"]);
         out = without(&out, &["validation"]);
+    }
+    // Many different cuts: those that something is said about come first, the rest only while there is room.
+    let cuts = list(&out["advice"], "cuts");
+    if cuts.len() > ADVICE_CUTS {
+        let (says, quiet): (Vec<Value>, Vec<Value>) = cuts.iter().cloned().partition(|c| c.get("says").is_some());
+        let omitted = cuts.len() - ADVICE_CUTS;
+        out["advice"]["cuts"] = says.into_iter().chain(quiet).take(ADVICE_CUTS).collect();
+        out["advice"]["cuts_omitted"] = omitted.into();
     }
     let length = out.get("source").and_then(Value::as_str).map_or(0, |s| s.chars().count());
     if let Some(folder) = get_true(&out, "out").map(str).filter(|_| length > SOURCE_LIMIT) {
@@ -665,6 +676,9 @@ impl Mcp {
             "missing_profile": self.missing_profile()?,
             "note": "mill-review completed. BLOCKED until setup is verified. Preview cannot authorize machining.",
         });
+        if let Some(advice) = own.get_mut("advice") {
+            result["advice"] = advice.take();
+        }
         if synthetic {
             put(&mut result, "label", SYNTHETIC_NOTE);
         }
@@ -1322,6 +1336,13 @@ mod tests {
         // Another program in the job is not in that file.
         assert_eq!(slim(answer(&nc, "G21"))["job"]["source"], "G21");
         assert_eq!(slim(answer("G21", "G21")), answer("G21", "G21"));
+    }
+
+    #[test]
+    fn advice_about_many_cuts_keeps_what_is_said() {
+        let cut = |i: usize| if i == 19 { json!({"at": [i], "says": ["x"]}) } else { json!({"at": [i]}) };
+        let out = slim(json!({"advice": {"cuts": (0..20).map(cut).collect::<Vec<_>>()}}));
+        assert_eq!((list(&out["advice"], "cuts").len(), &out["advice"]["cuts"][0], &out["advice"]["cuts_omitted"]), (12, &cut(19), &json!(8)));
     }
 }
 

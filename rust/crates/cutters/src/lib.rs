@@ -7,10 +7,12 @@ use serde_json::{json, Value};
 
 mod carving;
 mod library;
+mod load;
 mod speeds;
 mod standard;
 pub use carving::{carving, carving_tip, library_row};
 pub use library::library;
+pub use load::{advice, material_of};
 pub use speeds::speeds;
 pub use standard::{from_codes, has_codes, sizes, standard, unknown};
 

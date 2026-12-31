@@ -1,6 +1,7 @@
 //! Declared geometry that leaves the stock, or cuts that endanger a part. Port from `scripts/workshop.py`.
 use crate::util::{list, num, six, text};
 use crate::workshop::GEOMETRY;
+use millroom_cam::tabs::Earlier;
 use millroom_py::{format_g as g, get, get_true, item, round, str, Res};
 use serde_json::Value;
 
@@ -149,7 +150,17 @@ impl<'a> Checker<'a> {
     }
 }
 
-pub fn geometry_findings(j: &Value) -> Res<Vec<String>> {
+/// What the earlier steps of the series cut on this board. A cutter that cannot be read is left out.
+fn earlier(prior: &[Value]) -> Vec<Earlier> {
+    let read = |p: &Value| {
+        let moves = p["moves"].as_array()?.iter().map(|m| millroom_cam::box_of(Some(m))).collect::<Option<_>>()?;
+        Some(Earlier { name: p["name"].as_str()?.into(), c: millroom_cutters::cutter(&p["tool"]).ok()?, moves })
+    };
+    prior.iter().filter_map(read).collect()
+}
+
+/// `prior` holds the cuts of the earlier steps, as `earlier` of the series gives them.
+pub fn geometry_findings(j: &Value, prior: &[Value]) -> Res<Vec<String>> {
     if j.get("source").is_some() || !GEOMETRY.iter().any(|k| j.get(k).is_some()) {
         return Ok(Vec::new());
     }
@@ -165,6 +176,9 @@ pub fn geometry_findings(j: &Value) -> Res<Vec<String>> {
         }
     };
     let flat = millroom_cam::check::findings(&entries, item(j, "tool")?, millroom_cam::box_of(j.get("stock")));
+    let ops: Vec<Value> = entries.iter().map(|e| e.1.clone()).collect();
+    let post = |i: usize| millroom_draft::with_tabs(&ops, i, &j["tool"], j.get("stock"));
+    let tabs = millroom_cam::tabs::findings(&entries, item(j, "tool")?, &earlier(prior), &post);
     let mut c = Checker { stock, d, findings: Vec::new(), parts: Vec::new(), outlines: Vec::new() };
     let mut features = Vec::new();
     for (index, (at, v)) in entries.iter().enumerate() {
@@ -240,6 +254,7 @@ pub fn geometry_findings(j: &Value) -> Res<Vec<String>> {
         }
     }
     c.findings.extend(flat);
+    c.findings.extend(tabs);
     Ok(c.findings)
 }
 

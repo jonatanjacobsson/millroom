@@ -75,8 +75,8 @@ const DOWN = ["depth", "stepdown", "clearance", "rpm", "feed", "plunge"];
 const ONCE = ["depth", "clearance", "rpm", "feed", "plunge"];
 export const MORE_TYPES = {
   surface: { kind: "surface", label: "Flatten the whole board", fields: [...DOWN, "stepover"], optional: [] },
-  contour: { kind: "contour", label: "Cut along an outline", outline: ["rect", "circle", "text", "svg", "dxf"], fields: ["side", ...DOWN, "tabs", "tab_width", "tab_height", "lead"], optional: ["side", "tabs", "tab_width", "tab_height", "lead"] },
-  area: { kind: "area", label: "Clear out a shape", outline: ["rect", "circle", "text", "svg", "dxf"], fields: [...DOWN, "stepover"], optional: [] },
+  contour: { kind: "contour", label: "Cut along an outline", outline: ["rect", "circle", "text", "svg", "dxf"], fields: ["side", ...DOWN, "tabs", "tab_width", "tab_height", "lead", "finish"], optional: ["side", "tabs", "tab_width", "tab_height", "lead", "finish"] },
+  area: { kind: "area", label: "Clear out a shape", outline: ["rect", "circle", "text", "svg", "dxf"], fields: [...DOWN, "stepover", "strategy", "finish"], optional: ["strategy", "finish"] },
   vcarve: { kind: "vcarve", label: "V-carved letters or drawing", outline: ["text", "svg", "dxf", "rect", "circle"], fields: DOWN, optional: ["depth", "stepdown"] },
   engrave: { kind: "engrave", label: "Engraved lines", outline: ["text", "line", "svg", "dxf", "rect", "circle"], fields: DOWN, optional: ["stepdown"] },
   edge: { kind: "edge", label: "Shaped edge", outline: ["rect", "circle", "svg", "dxf"], fields: ["side", "size", ...DOWN], optional: ["side", "size", "depth", "stepdown"] },
@@ -86,8 +86,8 @@ export const MORE_TYPES = {
 };
 MORE_TYPES.inlay = {
   kind: "inlay", label: "Inlay: pocket or plug", outline: ["text", "svg", "dxf", "rect", "circle"],
-  fields: ["part", ...DOWN, "stepover", "glue_gap", "fit", "proud", "vee_angle", "cleared_by"],
-  optional: ["stepover", "glue_gap", "fit", "proud", "vee_angle", "cleared_by"],
+  fields: ["part", ...DOWN, "stepover", "glue_gap", "fit", "proud", "vee_angle", "cleared_by", "finish"],
+  optional: ["stepover", "glue_gap", "fit", "proud", "vee_angle", "cleared_by", "finish"],
 };
 const ALL_TYPES = { ...TYPES, ...MORE_TYPES };
 const OUTLINES = {
@@ -108,7 +108,9 @@ const MORE_LABELS = {
   svg_width: "Drawing width",
   dxf: "DXF drawing",
   layer: "Layer",
+  strategy: "Strategy",
   lead: "Lead radius",
+  finish: "Finishing pass",
   part: "Pocket or plug",
   glue_gap: "Room for glue",
   fit: "Play",
@@ -125,7 +127,7 @@ const MORE_LABELS = {
 export const LABELS = { ...GEOMETRY_LABELS, ...MORE_LABELS };
 // Form fields whose key in the job is another one.
 const JOB_KEY = { letters: "height", svg_width: "width", groove_width: "width" };
-const WORDS = ["text", "font", "svg", "dxf", "layer", "side", "part"];
+const WORDS = ["text", "font", "svg", "dxf", "layer", "side", "part", "strategy"];
 
 const outlineOf = (op) => {
   const list = ALL_TYPES[op.type]?.outline;
@@ -190,7 +192,7 @@ function opFromObject(object) {
     if (key === "name" || key === "kind") continue;
     const own = Object.keys(JOB_KEY).find((k) => JOB_KEY[k] === key && fields.includes(k)) ?? key;
     if (key === "tabs" && typeof value === "number") extra[key] = value;
-    else if ((key === "lead" && typeof value === "boolean") || (key === "layer" && Array.isArray(value))) extra[key] = value;
+    else if (((key === "lead" || key === "finish") && typeof value === "boolean") || (key === "layer" && Array.isArray(value))) extra[key] = value;
     else if (key === "points" && fields.includes(key) && Array.isArray(value)) values[key] = value.map((p) => p.join(", ")).join("\n");
     else if (fields.includes(own)) values[own] = text(value);
     else if (value != null) extra[key] = value;

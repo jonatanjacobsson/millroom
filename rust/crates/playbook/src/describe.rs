@@ -148,6 +148,9 @@ fn describe(entry: &Value, kind: &Value) -> Words {
     if matches!(name, "pocket" | "circle" | "surface" | "area") {
         values.push(format!("stepover {}", c.mm("stepover")));
     }
+    if name == "area" && get(entry, "strategy").is_some_and(|s| s == "adaptive") {
+        values.push("adaptive".into());
+    }
     values.push(format!("clearance {}", c.mm("clearance")));
     values.push(format!("feed {}", c.unit("feed", " mm/min")));
     values.push(format!("plunge {}", c.unit("plunge", " mm/min")));

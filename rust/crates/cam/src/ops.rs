@@ -1,22 +1,30 @@
 //! The operations. X and Y as the job states them, Z0 is the top of the board.
+use crate::adaptive;
 use crate::figures::corners;
 use crate::flat::*;
 use crate::middle::Net;
 use crate::post::{show, stepover, Cut, Out, RAMP};
-use millroom_cutters::{cutter, resolve};
+use crate::tabs::{Held, Posted};
+use millroom_cutters::{cutter, resolve, speeds};
 use millroom_geom::{Cutter, Tip};
 use serde_json::Value;
+
+#[path = "finish.rs"]
+pub mod finish;
 
 /// Room beside the board where the cutter goes down in the air.
 const ROOM: f64 = 2.0;
 /// Wood that a flat cutter leaves in front of the slope of a V cutter.
 const BEFORE_WALL: f64 = 0.2;
 const MAX_LINES: usize = 900_000;
+/// Wood that a tab leaves along the outline when nothing is stated.
+const TAB_WIDTH: f64 = 8.0;
 
 pub const KINDS: [&str; 10] = ["surface", "contour", "area", "vcarve", "engrave", "edge", "groove", "keyhole", "drill", "inlay"];
 
 struct Op<'a> {
     v: &'a Value,
+    tool: &'a Value,
     at: &'a str,
     c: Cutter,
     /// Cuts at its centre: may go straight down.
@@ -24,19 +32,29 @@ struct Op<'a> {
     stock: Option<[f64; 6]>,
     /// Parts of other operations, which a lead must not touch.
     others: &'a [Shape],
+    /// The tabs that were placed.
+    held: std::cell::RefCell<Vec<Held>>,
 }
 
 pub fn post(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6]>, others: &[Shape]) -> Result<String, String> {
+    posted(kind, v, tool, at, stock, others).map(|p| p.0)
+}
+
+/// The program, and the tabs that it leaves.
+pub fn posted(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6]>, others: &[Shape]) -> Result<Posted, String> {
     let t = resolve(tool)?;
     let c = cutter(&t)?;
-    let o = Op { v, at, c, centre: t["center_cut"] == true || c.pointed(), stock, others };
+    let o = Op { v, tool: &t, at, c, centre: t["center_cut"] == true || c.pointed(), stock, others, held: Default::default() };
     if o.c.undercut() && !matches!(kind, "groove" | "keyhole") {
         return Err(format!("{at}: this cutter is wider at the bottom. Use it for a groove or a keyhole"));
     }
     if !matches!(o.c.tip, Tip::Profile(_)) && matches!(kind, "groove" | "keyhole") {
         return Err(format!("{at}: a {kind} needs a dovetail, T-slot or keyhole cutter"));
     }
-    match kind {
+    if finish::stated(v, at)?.is_some() && !matches!(kind, "contour" | "area" | "inlay") {
+        return Err(format!("{at}.finish works with contour, area and an inlay with straight walls, not with {kind}"));
+    }
+    let source = match kind {
         "surface" => o.surface(),
         "contour" => o.contour(),
         "area" => o.area(),
@@ -48,18 +66,22 @@ pub fn post(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6
         "drill" => o.drill(),
         "inlay" => o.inlay(),
         _ => Err(format!("{at}.kind is unknown · {kind}")),
-    }
+    }?;
+    Ok((source, o.held.take()))
 }
 
 /// A closed path by length.
-struct Loop {
+pub(crate) struct Loop {
     p: Ring,
     s: Vec<f64>,
 }
 
 impl Loop {
-    fn new(mut p: Ring) -> Loop {
-        p.dedup_by(|b, a| dist(*a, *b) < 0.02);
+    pub(crate) fn new(mut p: Ring) -> Loop {
+        // a ring smaller than that keeps its points: without length there is no way around it
+        if p.iter().any(|q| dist(*q, p[0]) >= 0.02) {
+            p.dedup_by(|b, a| dist(*a, *b) < 0.02);
+        }
         while p.len() > 3 && dist(p[0], p[p.len() - 1]) < 0.02 {
             p.pop();
         }
@@ -70,16 +92,35 @@ impl Loop {
         Loop { p, s }
     }
 
-    fn length(&self) -> f64 {
+    pub(crate) fn length(&self) -> f64 {
         self.s[self.p.len()]
     }
 
-    fn point(&self, s: f64) -> P2 {
+    pub(crate) fn point(&self, s: f64) -> P2 {
         let s = s.rem_euclid(self.length());
         let i = self.s.partition_point(|x| *x <= s).clamp(1, self.p.len()) - 1;
         let (a, b) = (self.p[i], self.p[(i + 1) % self.p.len()]);
         let t = (s - self.s[i]) / (self.s[i + 1] - self.s[i]).max(1e-12);
         [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+    }
+
+    /// Places to come in, best first: the middle of a long straight side shows least, a corner most.
+    fn quiet(&self) -> Vec<f64> {
+        let mut sides: Vec<usize> = (0..self.p.len()).filter(|i| self.s[i + 1] - self.s[*i] > 2.0).collect();
+        sides.sort_by(|a, b| (self.s[b + 1] - self.s[*b]).total_cmp(&(self.s[a + 1] - self.s[*a])));
+        sides.truncate(24);
+        let mut places: Vec<f64> = [0.5, 0.3, 0.7, 0.15, 0.85].iter().flat_map(|t| sides.iter().map(|i| self.s[*i] + t * (self.s[i + 1] - self.s[*i])).collect::<Vec<_>>()).collect();
+        places.extend((0..64).map(|i| (i as f64 + 0.5) * self.length() / 64.0));
+        places
+    }
+
+    /// The stretch from length `a` to `b`, less than a lap.
+    pub(crate) fn piece(&self, a: f64, b: f64) -> Ring {
+        let l = self.length();
+        let mut on: Vec<f64> = (-1..=1).flat_map(|k| self.s[..self.p.len()].iter().map(move |s| s + f64::from(k) * l)).filter(|s| *s > a && *s < b).collect();
+        on.insert(0, a);
+        on.push(b);
+        on.into_iter().map(|s| self.point(s)).collect()
     }
 
     /// Feeds from length `a` to `b` with `z` at every corner and at the lengths in `stops` (within a lap).
@@ -123,19 +164,24 @@ struct Tabs {
     /// Length of the way down after a tab; short for a cutter that may go straight down.
     down: f64,
     lap: f64,
+    /// A way down is not followed further than this.
+    far: f64,
 }
+
+/// Play at the start of a tab. Without it the rounding of a length on a later lap can miss the step up, and the cutter
+/// climbs evenly through half the tab instead, which leaves less wood than asked for.
+const EARLY: f64 = 1e-6;
 
 impl Tabs {
     fn floor(&self, s: f64) -> f64 {
         let mut z = f64::NEG_INFINITY;
         for (m, half) in &self.at {
-            let d = (s - (m - half)).rem_euclid(self.lap);
+            let d = (s - (m - half) + EARLY).rem_euclid(self.lap) - EARLY;
             if d <= 2.0 * half + 1e-6 {
                 return self.top;
             }
-            // a way down longer than 60 mm never happens: tabs are low
             let past = d - 2.0 * half;
-            if past < 60.0_f64.min(self.lap / 2.0) {
+            if past < self.far {
                 z = z.max(self.top - past / self.down);
             }
         }
@@ -148,6 +194,19 @@ fn turned(mut r: Ring, clockwise: bool) -> Ring {
         r.reverse();
     }
     r
+}
+
+/// The rings along some outlines: holes before the outside, so that a part is freed last.
+fn in_order(paths: Vec<Shape>, outside: bool) -> Vec<Ring> {
+    let mut rings: Vec<(bool, Ring)> = vec![];
+    for s in paths {
+        for (i, ring) in s.into_iter().enumerate() {
+            rings.push((i == 0, ring));
+        }
+    }
+    rings.sort_by(|a, b| a.0.cmp(&b.0).then(area(&a.1).abs().total_cmp(&area(&b.1).abs())));
+    // climb cutting: the wood that stays lies to the right... of a clockwise path around a part
+    rings.into_iter().map(|(outer, ring)| turned(ring, outer == outside)).collect()
 }
 
 /// Starts the ring at its point nearest to `p`.
@@ -172,6 +231,12 @@ fn nearest(r: &Ring, p: P2) -> (Ring, f64) {
 impl Op<'_> {
     fn fail<T>(&self, text: impl std::fmt::Display) -> Result<T, String> {
         Err(format!("{}{text}", self.at))
+    }
+
+    /// A way down after a tab longer than 60 mm never happens: tabs are low. With a finishing pass it is
+    /// followed to its end, on a short outline too.
+    fn far(&self, lap: f64) -> f64 {
+        if self.v.get("finish").is_none_or(|f| f.is_null() || *f == false) { 60.0_f64.min(lap / 2.0) } else { lap }
     }
 
     /// Height over the last floor where the cutter may arrive straight down: a round or pointed tip has left
@@ -241,7 +306,7 @@ impl Op<'_> {
             out.over(p);
         }
         let down = if self.centre { 1e9 } else { RAMP };
-        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: 1.0 / down.min(1e6), lap });
+        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: 1.0 / down.min(1e6), lap, far: self.far(lap) });
         let stops = self.stops(&tabs, levels, lap);
         let floor = |s: f64| tabs.as_ref().map_or(f64::NEG_INFINITY, |t| t.floor(s));
         out.to([p[0], p[1], from]);
@@ -283,18 +348,13 @@ impl Op<'_> {
     }
 
     /// Like `around`, but the cutter goes down beside the outline, in the wood that is left over, and meets the
-    /// outline and leaves it along a quarter of a circle. False when there is no room for that.
-    fn led(&self, out: &mut Out, ring: &Ring, levels: &[f64], tabs: Option<(f64, Vec<(f64, f64)>)>, lead: f64, own: &[Shape], r: f64) -> bool {
+    /// outline and leaves it along a quarter of a circle. Gives the two arcs, None when there is no room for them.
+    fn led(&self, out: &mut Out, ring: &Ring, levels: &[f64], tabs: Option<(f64, Vec<(f64, f64)>)>, lead: f64, own: &[Shape], r: f64) -> Option<(Vec<P2>, Vec<P2>)> {
         let l = Loop::new(ring.clone());
         let lap = l.length();
         let deepest = levels.last().copied().unwrap_or(0.0);
-        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: if self.centre { 1e-6 } else { 1.0 / RAMP }, lap });
-        // the middle of a long straight side shows least, a corner most
-        let mut sides: Vec<usize> = (0..l.p.len()).filter(|i| l.s[i + 1] - l.s[*i] > 2.0).collect();
-        sides.sort_by(|a, b| (l.s[b + 1] - l.s[*b]).total_cmp(&(l.s[a + 1] - l.s[*a])));
-        sides.truncate(24);
-        let mut places: Vec<f64> = [0.5, 0.3, 0.7, 0.15, 0.85].iter().flat_map(|t| sides.iter().map(|i| l.s[*i] + t * (l.s[i + 1] - l.s[*i])).collect::<Vec<_>>()).collect();
-        places.extend((0..64).map(|i| (i as f64 + 0.5) * lap / 64.0));
+        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: if self.centre { 1e-6 } else { 1.0 / RAMP }, lap, far: self.far(lap) });
+        let places = l.quiet();
         let arcs = |s: f64, q: f64| {
             let i = l.s.partition_point(|x| *x <= s).clamp(1, l.p.len()) - 1;
             let (a, b) = (l.p[i], l.p[(i + 1) % l.p.len()]);
@@ -328,7 +388,7 @@ impl Op<'_> {
                 break None;
             }
         };
-        let Some(s0) = found else { return false };
+        let s0 = found?;
         let (a, b, _) = arcs(s0, q);
         let stops = self.stops(&tabs, levels, lap);
         let floor = |s: f64| tabs.as_ref().map_or(f64::NEG_INFINITY, |t| t.floor(s));
@@ -349,7 +409,7 @@ impl Op<'_> {
             }
             top = *z;
         }
-        true
+        Some((a, b))
     }
 
     fn tabs(&self, ring: &Ring, r: f64, cut: &Cut) -> Result<Option<(f64, Vec<(f64, f64)>)>, String> {
@@ -359,7 +419,7 @@ impl Op<'_> {
             Some(Value::Bool(false)) => return Ok(None),
             Some(n) => Some(n.as_u64().filter(|n| *n <= 200).ok_or(format!("{at}.tabs must be true, false or a number"))? as usize),
         };
-        let width = opt(v, "tab_width", at)?.unwrap_or(8.0);
+        let width = opt(v, "tab_width", at)?.unwrap_or(TAB_WIDTH);
         let height = opt(v, "tab_height", at)?.unwrap_or(2.5);
         if !(width > 0.0 && height > 0.0) {
             return self.fail(".tab_width and tab_height must be above 0");
@@ -372,7 +432,7 @@ impl Op<'_> {
         let l = Loop::new(ring.clone());
         let (lap, half) = (l.length(), width / 2.0 + r);
         // one on the middle of every long straight side, else evenly
-        let mut sides: Vec<(f64, f64)> = (0..ring.len()).map(|i| (l.s[i + 1] - l.s[i], (l.s[i + 1] + l.s[i]) / 2.0)).filter(|s| s.0 > 2.0 * half + 4.0).collect();
+        let mut sides: Vec<(f64, f64)> = (0..l.p.len()).map(|i| (l.s[i + 1] - l.s[i], (l.s[i + 1] + l.s[i]) / 2.0)).filter(|s| s.0 > 2.0 * half + 4.0).collect();
         sides.sort_by(|a, b| b.0.total_cmp(&a.0));
         let mut mids: Vec<f64> = match wanted {
             None if (3..=12).contains(&sides.len()) => {
@@ -391,7 +451,9 @@ impl Op<'_> {
         if mids.len() as f64 * 2.0 * half > 0.9 * lap {
             return self.fail(": the tabs take up the whole outline. Use fewer or narrower tabs");
         }
-        Ok(Some((top, mids.into_iter().map(|m| (m, half)).collect())))
+        let placed: Vec<(f64, f64)> = mids.into_iter().map(|m| (m, half)).collect();
+        self.held.borrow_mut().push(Held { ring: ring.clone(), r, top, bottom, floor: -cut.depth, at: placed.clone() });
+        Ok(Some((top, placed)))
     }
 
     /// Along an outline: outside, inside or on it.
@@ -419,27 +481,24 @@ impl Op<'_> {
         if lead.is_some() && side == "on" {
             return self.fail(".lead needs side outside or inside: on the line there is no side to come in from");
         }
+        if let Some(f) = self.finish(r, cut.depth)? {
+            if side == "on" {
+                return self.fail(".finish needs side outside or inside: on the line there is no wall to finish");
+            }
+            return self.outline_finished(shapes, cut, d, f, lead);
+        }
         let paths = offset(shapes, d);
         if paths.is_empty() {
             return self.fail(format!(": the cutter, {} mm wide there, does not fit inside", show(2.0 * r)));
         }
         let mut out = Out::new(cut);
-        // holes before the outside, so that a part is freed last
-        let mut rings: Vec<(bool, Ring)> = vec![];
-        for s in paths {
-            for (i, ring) in s.into_iter().enumerate() {
-                rings.push((i == 0, ring));
-            }
-        }
-        rings.sort_by(|a, b| a.0.cmp(&b.0).then(area(&a.1).abs().total_cmp(&area(&b.1).abs())));
+        let rings = in_order(paths, d >= 0.0);
         let mut without_lead = 0;
         let all = rings.len();
-        for (outer, ring) in rings {
-            // climb cutting: the wood that stays lies to the right... of a clockwise path around a part
-            let ring = turned(ring, outer == (d >= 0.0));
+        for ring in rings {
             let tabs = self.tabs(&ring, r, &cut)?;
             if let Some(q) = lead {
-                if self.led(&mut out, &ring, &cut.levels(0.0), tabs.clone(), q, shapes, r) {
+                if self.led(&mut out, &ring, &cut.levels(0.0), tabs.clone(), q, shapes, r).is_some() {
                     self.small(&out)?;
                     continue;
                 }
@@ -468,11 +527,63 @@ impl Op<'_> {
         let r = self.c.reach(cut.depth);
         let over = stepover(self.v, self.at, 2.0 * r)?;
         let mut out = Out::new(cut);
-        self.clear(&mut out, &offset(shapes, -r), over, &cut.levels(0.0), 0.0)?;
+        let finish = self.finish(r, cut.depth)?;
+        let adaptive = self.adaptive()?;
+        if adaptive && finish.is_some() {
+            return self.fail(".finish does not go with strategy adaptive: the finishing lap needs rings before it. Leave one of them out");
+        }
+        let through = self.stock.is_some_and(|s| cut.depth >= s[5] - s[2] - 1e-6);
+        if finish.is_some() && through && shapes.iter().any(|s| s.len() > 1) {
+            return self.fail(".finish: the pieces inside would be loose before their finishing lap. Cut them out with contour, or leave finish away");
+        }
+        // with a finishing pass the clearing stays off the walls, and does not need to know of it
+        let mut limit = offset(shapes, -(r + finish.unwrap_or(0.0)));
+        if finish.is_some() {
+            limit.retain(|s| finish::worth(&s[0], r));
+        }
+        if adaptive {
+            self.adapt(&mut out, &limit, r, over, &cut.levels(0.0))?;
+        } else {
+            self.clear(&mut out, &limit, over, &cut.levels(0.0), 0.0)?;
+        }
+        if let Some(f) = finish {
+            self.walls(&mut out, shapes, &limit, f, over, cut)?;
+        }
         if out.at().is_none() {
             return self.fail(format!(": the cutter, {} mm wide, does not fit inside", show(2.0 * r)));
         }
         out.end()
+    }
+
+    /// Only `area` has the choice.
+    fn adaptive(&self) -> Result<bool, String> {
+        match self.v.get("strategy").filter(|s| !s.is_null() && self.v["kind"] == "area") {
+            None => Ok(false),
+            Some(s) if s == "rings" => Ok(false),
+            Some(s) if s == "adaptive" => Ok(true),
+            _ => self.fail(".strategy must be rings or adaptive"),
+        }
+    }
+
+    fn adapt(&self, out: &mut Out, limit: &[Shape], r: f64, over: f64, levels: &[f64]) -> Result<(), String> {
+        let flat = self.c.reach(0.0);
+        if !matches!(self.c.tip, Tip::Flat | Tip::Bull(_)) || flat < 0.5 * self.c.radius() {
+            return self.fail(".strategy adaptive needs a flat cutter, or a bull cutter that is flat over half its width. Leave strategy out for this one");
+        }
+        if over > 2.0 * r * adaptive::WIDEST + 1e-9 {
+            return self.fail(format!(".stepover must be at most half the cutter, {} mm, with strategy adaptive", show(2.0 * r * adaptive::WIDEST)));
+        }
+        let job = adaptive::Job { r, flat, over, levels, slot: self.slot_step()?, rest: self.rest(), max_lines: MAX_LINES };
+        adaptive::clear(&job, out, limit, &mut |out, ring, levels, from| self.around(out, ring, levels, from, None)).or_else(|e| self.fail(e))
+    }
+
+    /// The start value for a cut in the full width of this cutter. The wood is not known here, so it is the least of all.
+    fn slot_step(&self) -> Result<f64, String> {
+        let mut least = f64::INFINITY;
+        for wood in ["softwood", "hardwood", "plywood", "mdf", "hdpe", "acrylic"] {
+            least = least.min(speeds(self.tool, &self.c, wood)?["stepdown"].as_f64().unwrap_or(1.0));
+        }
+        Ok(least.max(0.05))
     }
 
     /// Rings from `limit` (where the middle of the cutter may be) inwards.
@@ -742,6 +853,9 @@ impl Op<'_> {
             cut.depth = thick + number("breakthrough", 0.0)?;
             return self.outline(&offset(&both, -number("fit", 0.1)?), cut);
         };
+        if finish::stated(self.v, self.at)?.is_some() {
+            return self.fail(".finish is for an inlay with straight walls: here the V cutter cuts the walls");
+        }
         let pointed = matches!(self.c.tip, Tip::Vee { .. });
         let (tip, full) = match self.c.tip {
             Tip::Vee { tip_radius, .. } => (tip_radius, (self.c.radius() - tip_radius) / k),

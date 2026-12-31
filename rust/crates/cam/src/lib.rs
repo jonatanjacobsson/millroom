@@ -1,5 +1,6 @@
 //! Tool paths for flat boards. One operation in, one program out. Nothing here authorizes machining:
 //! every program goes through review and the collision check like any other.
+mod adaptive;
 pub mod check;
 mod dxf;
 pub mod figures;
@@ -9,8 +10,10 @@ pub mod middle;
 mod ops;
 pub mod post;
 mod svg;
+pub mod tabs;
 
-pub use ops::{post, KINDS};
+pub use millroom_geom as geom;
+pub use ops::{finish::stated as finish, post, posted, KINDS};
 use serde_json::{json, Value};
 
 /// `{shape, tool, stock, at}` gives `{source}`.
