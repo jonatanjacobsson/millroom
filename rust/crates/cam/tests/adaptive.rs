@@ -212,20 +212,20 @@ fn the_contact_stays_small_and_all_is_cleared() {
     std::thread::scope(|s| cases.into_iter().for_each(|c| { s.spawn(move || one(c)); }));
 }
 
-/// The first version of adaptive clearing went 6 and 4 degrees over the limit in these, and its own check let them
-/// pass: thin crests between two passes fell through its raster.
+/// The first version of adaptive clearing was over the limit in these for 0.21 and 0.27 mm of travel, and its own check
+/// let them pass: thin crests between two passes fell through its raster.
 #[test]
 fn thin_crests_count_as_wood() {
-    let star = "M18.521 0 L7.492 5.443 L5.723 17.614 L-2.862 8.807 L-14.984 10.886 L-9.26 0 L-14.984 -10.886 L-2.862 -8.807 L5.723 -17.614 L7.492 -5.443 Z";
+    let wedge = "M-17.248 3.053 L-18.767 2.112 L-14.602 -6.392 L-0.645 -20.958 L-2.114 18.635 Z";
     let shard = "M18.509 19.069 L30.596 13.827 L12.937 43.398 L9.615 18.471 L8.893 22.302 L1.409 23.385 L-23.107 37.039 L-24.537 -3.944 L5.813 -40.938 L3.135 -17.734 L15.908 -17.429 Z";
     let cases = [
         (json!({"svg": shard, "x": 0, "y": 0, "scale": 1, "stepover": 1.016, "depth": 6, "stepdown": 6}), "up-12.7", 6.35, 1.016),
-        (json!({"svg": star, "x": 0, "y": 0, "scale": 1, "stepover": 0.15875, "depth": 3, "stepdown": 3}), "down-3.175", 1.5875, 0.15875),
+        (json!({"svg": wedge, "x": 0, "y": 0, "scale": 1, "stepover": 0.15875, "depth": 3, "stepdown": 3}), "down-3.175", 1.5875, 0.15875),
     ];
     for (mut shape, id, r, over) in cases {
         shape["strategy"] = "adaptive".into();
         let nc = match post(id, shape.clone()) {
-            // the narrow points of the star are more than it can do at 5 %, and it says so
+            // this one is more than it can do at 5 %, and it says so
             Err(e) if id == "down-3.175" => {
                 assert!(e.contains("found a contact of ") && e.contains("Take a larger stepover, 0.476 mm or more"), "{e}");
                 continue;
