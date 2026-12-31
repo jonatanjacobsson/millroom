@@ -33,9 +33,9 @@
 
 | Computer | File | The first time |
 | --- | --- | --- |
-| Windows | `Millroom-0.1.3-windows.zip` | "Windows protected your PC": press **More info**, then **Run anyway** |
-| Mac, Intel and Apple | `Millroom-0.1.3-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
-| Linux x86-64 | `Millroom-0.1.3-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
+| Windows | `Millroom-0.1.4-windows.zip` | "Windows protected your PC": press **More info**, then **Run anyway** |
+| Mac, Intel and Apple | `Millroom-0.1.4-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
+| Linux x86-64 | `Millroom-0.1.4-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
 
 The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The files have been started on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, where an agent made a part in each. Those are test computers: nobody has yet clicked through the warnings above on a home computer with them.
 
@@ -46,14 +46,14 @@ The same file is the server and the MCP server too: `millroom serve` and `millro
 **Or in Docker,** on a server or a computer that should have nothing installed:
 
 ```bash
-curl -LO https://github.com/jonatanjacobsson/millroom/releases/download/v0.1.3/compose.yaml
+curl -LO https://github.com/jonatanjacobsson/millroom/releases/download/v0.1.4/compose.yaml
 ```
 
 ```bash
 docker compose up -d
 ```
 
-Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update, also MASSO Link and its settings. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too, but not with a machine that has V6: there is no MASSO Link for arm64. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.3-docker-amd64.tar.gz`.
+Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update, also MASSO Link and its settings. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too, but not with a machine that has V6: there is no MASSO Link for arm64. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.4-docker-amd64.tar.gz`.
 
 **There is no login**, so the page is open to this computer only. `compose.yaml` says what to change to reach it from others. The container and a real controller have not been tried together: if it does not connect over UDP on Linux, use `network_mode: host`.
 
@@ -169,7 +169,7 @@ Use a new output folder each time. Exit code 2 with a report means blocked, whic
 | `web/` | The 3D view (three.js), the modules around it, and the pages for pictures and test parts |
 | `tests/` | Tests of the Rust program from the outside, and of the web modules |
 | [`demo/`](demo/README.md) | Makes the film and the pictures on this page |
-| `release/` | Builds the files to download. [The workflow](.github/workflows/release.yml) runs it: a push to `main` replaces `edge`, a tag such as `v0.1.3` makes a release |
+| `release/` | Builds the files to download. [The workflow](.github/workflows/release.yml) runs it: a push to `main` replaces `edge`, a tag such as `v0.1.4` makes a release |
 | `research/` | What is known about [Onefinity](research/onefinity/README.md), [MASSO](research/masso/README.md) and [CAM](research/cam/README.md), with sources |
 
 Run the tests:

@@ -1,6 +1,15 @@
-# Millroom 0.1.3
+# Millroom 0.1.4
 
-**New in 0.1.3.** The first whole program was cut with V6 while Millroom followed it, and two faults came to light. Millroom could say that a program was done before it had begun, because V6 says 100 % for some seconds before a start. Now the clock of the program must have been going. The feed and the feed override were not read from the MASSO screen when the number had an 8 or a 9 in it, so an override of 136 % was not seen. Now they are read.
+**New in 0.1.4.** More ways to cut, and more checks before you do. None of it has been cut on a machine yet, so try it in scrap wood first.
+
+- **Tabs keep their full size.** The cutter used to climb slowly into some holding tabs of a `contour`, which left less wood at their start. Now it steps up before every tab. **Make saved `contour` programs with tabs again** to get this.
+- **Tab check.** A cut that takes away the holding tabs of a part is a finding, with both operations, the place and how much wood is left. Tabs that an earlier program on the same board left are not looked at.
+- **Finishing pass.** With `finish`, roughing stays a little off the wall and one last lap at full depth takes the rest. For `contour`, `area` and flat inlays.
+- **Adaptive clearing.** With `strategy: "adaptive"`, an `area` is cleared in narrow cuts of even width, so that one pass can be deep. It saves time only in deep cuts, and some drawings are refused, mostly with a very small `stepover`.
+- **Chips and cutter load.** A review says when the chips are much thinner or thicker than the start rule, or when a pass is deep for the cutter. This is advice and never changes the result of a check.
+- **On Windows**, Claude can take pictures of the 3D view (`screenshot_preview`), and a v5 controller that does not answer at once is asked again instead of giving an error.
+
+**In 0.1.3.** The first whole program was cut with V6 while Millroom followed it, and two faults came to light. Millroom could say that a program was done before it had begun, because V6 says 100 % for some seconds before a start. Now the clock of the program must have been going. The feed and the feed override were not read from the MASSO screen when the number had an 8 or a 9 in it, so an override of 136 % was not seen. Now they are read.
 
 **In 0.1.2.** **Try an example** opens an Onefinity sign as three jobs on one board, one for each cutter, with four clamps. The logo in it belongs to Onefinity. An `.nc` file shows its path at once, before you have told Millroom about the board and the cutter. The start guide also asks for the height of the Z plate and the Z travel. New measuring steps with pictures ask for the rest that the checks need to know: how far and how fast the machine goes, the speeds of the router, and, for each program, where the zero is and which cutter is fitted. A program with several cutters is judged with the right one at every line, and a cutter without sizes is named. The names of the CMT cutters are in English.
 
@@ -41,9 +50,9 @@ Also for V6: the review knows G38.3 to G38.5, G210 and G54.1, and the Lua check 
 
 | Computer | File | The first time |
 | --- | --- | --- |
-| Windows | `Millroom-0.1.3-windows.zip` | Unpack, double-click Millroom. "Windows protected your PC": **More info**, **Run anyway** |
-| Mac, Intel and Apple | `Millroom-0.1.3-mac.zip` | Unpack, open Millroom. If macOS refuses: System Settings, Privacy & Security, **Open Anyway** |
-| Linux x86-64 | `Millroom-0.1.3-linux.tar.gz` | Unpack, double-click `millroom` |
+| Windows | `Millroom-0.1.4-windows.zip` | Unpack, double-click Millroom. "Windows protected your PC": **More info**, **Run anyway** |
+| Mac, Intel and Apple | `Millroom-0.1.4-mac.zip` | Unpack, open Millroom. If macOS refuses: System Settings, Privacy & Security, **Open Anyway** |
+| Linux x86-64 | `Millroom-0.1.4-linux.tar.gz` | Unpack, double-click `millroom` |
 | Docker, x86-64 and arm64 | `compose.yaml` | `docker compose up -d`, then <http://localhost:8765> |
 
 The app opens in a window of its own and asks which machine you have. The programs are not signed by a paid developer account, which is why the systems warn. `SHA256SUMS` lets you check a file.
@@ -64,6 +73,7 @@ Millroom runs on your own computer. The Claude app, Claude Code, Cursor and Code
 - A program from a downloaded copy stays `BLOCKED` until you have gone through the measuring steps, for the machine and for that program. Those for the program hold for 12 hours at most, and Millroom cannot see if you set zero again in between. Then it is `MANUAL REVIEW`, which is no approval either. Sending works anyway, after a question.
 - The machine is always drawn as an Elite Journeyman with a Makita.
 - The place of the cutter during a run is an estimate.
+- A cutter that does not cut at its centre goes down slowly after each holding tab and leaves a long slope of uncut wood there. Nothing warns of it yet. Look at the cut in the 3D view, or use a cutter that cuts at its centre.
 - The app has no login. Keep the server on `127.0.0.1` or on a network you trust. Only `/mcp` is protected, by the token.
 - Reading STEP files needs `millroom-cad`, which you build yourself. STL works without it.
 
