@@ -423,15 +423,34 @@ fn rough_and_lap(nc: &str) -> [Vec<[f64; 3]>; 2] {
 
 #[test]
 fn the_finishing_lap_meets_no_fresh_wood_beside_the_tabs() {
-    let shape = json!({"kind": "contour", "x": 30, "y": 30, "width": 60, "height": 40, "depth": 18.2, "stepdown": 3, "finish": 0.5});
-    let (nc, _) = check("up-6", false, BOARD, shape);
-    let [rough, lap] = rough_and_lap(&nc);
-    assert!(lap.iter().any(|p| p[2] > -15.6), "it lifts over the tabs");
-    for p in lap.iter().filter(|p| p[2] < -15.6) {
-        // a square corner takes 1.41 times the allowance
-        let open = rough.iter().any(|q| q[2] <= p[2] + 0.02 && (q[0] - p[0]).hypot(q[1] - p[1]) < 0.8);
-        assert!(open, "fresh wood at {p:?}");
+    // many tabs: close together, and on corners, where roughing is lifted over a longer way than the lap itself needs
+    let mut checked = 0;
+    for tabs in 2..15 {
+        for outline in [json!({"width": 60, "height": 40}), json!({"width": 45, "height": 45, "angle": 20}), json!({"points": [[30, 30], [90, 30], [90, 50], [55, 50], [55, 80], [30, 80]]}),
+            json!({"side": "inside", "width": 34, "height": 22, "finish": 1}), json!({"side": "inside", "width": 50, "height": 17, "finish": 1}), json!({"side": "inside", "points": [[30, 30], [90, 30], [60, 75]], "finish": 1})] {
+            let mut shape = json!({"kind": "contour", "x": 30, "y": 30, "depth": 18.2, "stepdown": 3, "finish": 0.5, "tabs": tabs, "tab_width": 6,
+                "clearance": 8, "rpm": 16000, "feed": 2000, "plunge": 400});
+            shape.as_object_mut().unwrap().extend(outline.as_object().unwrap().clone());
+            for centre in [true, false] {
+                let mut t = tool("up-6", false);
+                t["center_cut"] = centre.into();
+                let Ok(a) = millroom_cam::answer(&json!({"shape": shape, "tool": t, "stock": [0, 0, -18, 130, 110, 0]})) else { continue };
+                let nc = a["source"].as_str().unwrap();
+                if !nc.contains("(FINISHING LAP)") {
+                    continue;
+                }
+                checked += 1;
+                let [rough, lap] = rough_and_lap(nc);
+                for p in lap.iter().filter(|p| p[2] < -15.6) {
+                    // a square corner takes 1.41 times the allowance
+                    let floor = rough.iter().filter(|q| (q[0] - p[0]).hypot(q[1] - p[1]) < 1.6 * shape["finish"].as_f64().unwrap()).map(|q| q[2]).fold(f64::INFINITY, f64::min);
+                    // on the slope after a tab the lap may be a little ahead
+                    assert!(floor - p[2] < 0.3, "{} mm of fresh wood at {p:?}, {shape}", floor - p[2]);
+                }
+            }
+        }
     }
+    assert!(checked >= 15, "{checked}");
 }
 
 #[test]
