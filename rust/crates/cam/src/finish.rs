@@ -14,6 +14,9 @@ const LIMITS: [f64; 2] = [0.05, 1.0];
 /// Without tabs roughing leaves this much of the board under the part, so that it is not loose before its
 /// finishing lap. A rule of thumb, mm; never more than a third of the board.
 const SKIN: f64 = 1.0;
+/// It is thinner where it would make the last lap deeper than one `stepdown`, but no less than this: such a lap would
+/// go around in two levels, the second beside a part that is loose. A rule of thumb, mm.
+const LEAST_SKIN: f64 = 0.3;
 /// The way back over a stretch is this much higher, mm.
 const BACK: f64 = 0.2;
 /// Straight down no further than this over a floor that is cut already, mm.
@@ -257,7 +260,18 @@ impl Op<'_> {
         let own = Op { v: self.v, at: self.at, c: self.c, centre: self.centre, stock: self.stock, others: &others, held: Default::default() };
         // without tabs the last bit of the board is left to the finishing lap: it holds the part until then
         let thick = self.stock.map_or(cut.depth, |s| s[5] - s[2]);
-        let open = if top.is_some() { cut.depth } else { cut.depth.min(thick - SKIN.min(thick / 3.0)) };
+        let skin = SKIN.min(thick / 3.0);
+        let mut open = if top.is_some() { cut.depth } else { cut.depth.min(thick - skin) };
+        if top.is_none() && cut.depth >= thick - 1e-9 && cut.depth - open > cut.step + 1e-9 {
+            open = cut.depth - cut.step;
+            let least = LEAST_SKIN.min(skin);
+            if open > thick - least + 1e-9 {
+                return self.fail(format!(
+                    ".finish: without tabs the last lap frees the part in one pass, which is {} mm deep here with the cut below the board. Use at least that stepdown, less depth, or leave the tabs in",
+                    show(cut.depth - thick + least)
+                ));
+            }
+        }
         // a cutter that widens upwards is then not only the allowance off the wall while it roughs
         let more = r - self.c.reach(open);
         if more > f {
@@ -306,7 +320,7 @@ impl Op<'_> {
                 self.small(&out)?;
             }
             if own.last_lap(&mut out, l, on_last, &rough, &arcs, &job)? == Some(false) {
-                (without_lead, all) = (without_lead + 1, all + 1);
+                (without_lead, all) = (without_lead + usize::from(lead.is_some()), all + 1);
             }
             self.small(&out)?;
         }
@@ -351,7 +365,7 @@ impl Op<'_> {
         if out.at().is_none() {
             out.over(p);
         }
-        out.note("TOO NARROW FOR ROUGHING - CUT TO SIZE IN STEPS");
+        out.note("NOT OPENED BY ROUGHING - CUT TO SIZE IN STEPS");
     }
 
     /// Length of the way down after a tab, per mm.

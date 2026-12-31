@@ -175,3 +175,11 @@ fn an_earlier_step_can_have_taken_the_wood() {
     assert!(ask(-12.0)[0].starts_with("088-01-slot cuts away 1 of the 4 tabs that hold the part of operations[0] contour: 0 of 8 mm"), "{:?}", ask(-12.0));
     assert!(ask(-9.0).is_empty());
 }
+
+#[test]
+fn a_tab_taller_than_the_board_is_checked_as_the_board() {
+    let start = std::time::Instant::now();
+    let found = findings(&[part("contour", 40.0, 40.0, json!({"tab_height": 1e5, "finish": true}))], &tool(json!({})));
+    assert!(found.is_empty(), "{found:?}");
+    assert!(start.elapsed().as_secs() < 10, "{:?}", start.elapsed());
+}

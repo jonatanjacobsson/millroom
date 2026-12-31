@@ -247,6 +247,8 @@ struct Harm {
 pub fn findings(ops: &[(String, &Value)], tool: &Value, earlier: &[Earlier], post: &dyn Fn(usize) -> Option<Posted>) -> Vec<String> {
     let Some(c) = resolve(tool).ok().and_then(|t| cutter(&t).ok()) else { return vec![] };
     let mut posted: Vec<Option<Posted>> = ops.iter().enumerate().map(|(i, (_, v))| matches!(kind(v), "contour" | "inlay" | "profile" | "sheet").then(|| post(i)).flatten()).collect();
+    // over the board there is no wood: a taller tab is as high as the board
+    posted.iter_mut().flatten().flat_map(|p| &mut p.1).for_each(|h| h.top = h.top.min(0.0));
     let Some(top) = posted.iter().flatten().flat_map(|p| &p.1).map(|h| h.top).reduce(f64::max) else { return vec![] };
     for (i, (_, v)) in ops.iter().enumerate() {
         // these state how deep they go

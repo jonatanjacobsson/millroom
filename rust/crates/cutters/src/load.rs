@@ -62,6 +62,9 @@ struct Cut {
     finish: Option<f64>,
 }
 
+/// `finish: true`, mm, as the cam crate cuts it.
+const FINISH: f64 = 0.25;
+
 fn cut_of(kind: &str, op: &Value, c: &Cutter, stock: Option<f64>) -> Option<Cut> {
     let vee = matches!(c.tip, Tip::Vee { .. });
     let over = above(op, "stepover");
@@ -99,7 +102,8 @@ fn cut_of(kind: &str, op: &Value, c: &Cutter, stock: Option<f64>) -> Option<Cut>
     };
     // these two may leave the depth to the cutter
     let depth = if matches!(kind, "vcarve" | "edge") { depth.unwrap_or(c.flute) } else { depth.filter(|d| *d > 0.0)? };
-    let finish = above(op, "finish").filter(|_| matches!(kind, "contour" | "area"));
+    let flat_inlay = kind == "inlay" && !vee && op.get("vee_angle").is_none_or(Value::is_null);
+    let finish = if op["finish"] == true { Some(FINISH) } else { above(op, "finish") }.filter(|_| flat_inlay || matches!(kind, "contour" | "area"));
     Some(Cut { way, depth, pass: above(op, "stepdown").unwrap_or(depth).min(depth), finish })
 }
 
@@ -433,6 +437,11 @@ mod tests {
             assert!(one(job(six(json!(2)), "Pine", json!({"kind": "contour", "finish": none}))).0.get("finish").is_none());
         }
         assert!(one(job(six(json!(2)), "Pine", json!({"kind": "engrave", "finish": 1}))).0.get("finish").is_none());
+        // true is 0.25 mm, and a flat inlay has the lap too
+        for op in [json!({"kind": "contour", "finish": true}), json!({"kind": "inlay", "stepover": 2, "finish": true})] {
+            assert_eq!(one(job(six(json!(2)), "Pine", op)).0["finish"]["width_mm"], 0.25);
+        }
+        assert!(one(job(six(json!(2)), "Pine", json!({"kind": "contour", "finish": false}))).0.get("finish").is_none());
     }
 
     #[test]

@@ -20,6 +20,25 @@ const MAX_CHARS: usize = 40_000_000;
 const RAMP_SLOPE: f64 = 0.125;
 /// Programs state 0.001 mm: on a move of a few hundredths that alone makes a ramp look steeper than it is.
 const ROUNDING: f64 = 0.0015;
+/// Coordinates and chords of arcs are rounded, mm: a place this near to an earlier path lies on it.
+const ON_PATH: f64 = 0.01;
+
+/// How deep the middle of the cutter has been at `p` while feeding along these moves.
+fn passed(moves: &[(u32, [f64; 3], [f64; 3])], cutter: u32, p: [f64; 2]) -> f64 {
+    let mut deep = f64::INFINITY;
+    for (_, a, b) in moves.iter().filter(|m| m.0 == cutter) {
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let l = d[0] * d[0] + d[1] * d[1];
+        if l < 1e-12 {
+            continue; // straight down is remembered by its place
+        }
+        let t = (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l).clamp(0.0, 1.0);
+        if (a[0] + t * d[0] - p[0]).hypot(a[1] + t * d[1] - p[1]) <= ON_PATH {
+            deep = deep.min(a[2] + t * (b[2] - a[2]));
+        }
+    }
+    deep
+}
 
 type P3 = [f64; 3];
 
@@ -456,6 +475,8 @@ impl App {
         let below = "Tip at or below stock bottom";
         let mut prev: Option<P3> = None;
         let mut bored: HashMap<(u32, u64, u64), f64> = HashMap::new();
+        // the feed moves so far, for a cutter that may not go down into wood
+        let mut fed: Vec<(u32, [f64; 3], [f64; 3])> = Vec::new();
         for m in list(&report, "moves") {
             let end = item(m, "end")?;
             let n = str(item(m, "line")?);
@@ -552,13 +573,17 @@ impl App {
                         let drop = start[2] - end[2];
                         // where the middle of the cutter has been this deep before, there is nothing left under it
                         let entering = end[2] < stock[5].min(deep) - 1e-6 && drop > RAMP_SLOPE * run + ROUNDING;
-                        if entering && !center_cut {
+                        // it may also have passed there on its way along a cut
+                        if entering && !center_cut && !(upright && end[2] >= passed(&fed, spot.0, [end[0], end[1]]) - 1e-6) {
                             flag("Descending cut with non-center-cutting tool".into());
                         }
                     }
                     if !rapid {
                         let from = if upright { start[2] } else { f64::INFINITY };
                         bored.insert(spot, deep.min(end[2]).min(from));
+                        if !center_cut {
+                            fed.push((spot.0, [start[0], start[1], start[2]], [end[0], end[1], end[2]]));
+                        }
                     }
                 }
             }

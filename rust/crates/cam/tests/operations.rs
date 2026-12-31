@@ -389,7 +389,7 @@ fn a_neck_too_narrow_for_roughing_is_cut_in_steps() {
         "points": [[20, 20], [60, 20], [60, 36.9], [80, 36.9], [80, 20], [120, 20], [120, 60], [80, 60], [80, 43.1], [60, 43.1], [60, 60], [20, 60]]});
     let (nc, codes) = check("up-6", false, BOARD, rooms);
     assert!(codes.is_empty(), "{codes:?}");
-    assert!(nc.contains("(TOO NARROW FOR ROUGHING - CUT TO SIZE IN STEPS)"));
+    assert!(nc.contains("(NOT OPENED BY ROUGHING - CUT TO SIZE IN STEPS)"));
     let neck = |m: &&([f64; 3], [f64; 3], bool, bool)| m.1[0] > 62.0 && m.1[0] < 78.0 && m.1[2] < 0.0 && !m.2;
     let s = steps(&nc);
     let mut floor = 0.0_f64;
@@ -399,4 +399,78 @@ fn a_neck_too_narrow_for_roughing_is_cut_in_steps() {
         floor = floor.min(m.1[2]);
     }
     assert_eq!(floor, -9.0);
+}
+
+/// Feed moves in short steps, before and after the note of the finishing lap.
+fn rough_and_lap(nc: &str) -> [Vec<[f64; 3]>; 2] {
+    let at = nc.find("(FINISHING LAP)").expect("a finishing lap");
+    let count = moves(&nc[..at]).len();
+    let mut out = [vec![], vec![]];
+    for (i, (g, a, b, c)) in moves(nc).into_iter().enumerate().filter(|(_, m)| m.0 > 0) {
+        let (r, from) = ((a[0] - c[0]).hypot(a[1] - c[1]), (a[1] - c[1]).atan2(a[0] - c[0]));
+        let way = if g == 2 { -1.0 } else { 1.0 };
+        let turn = way * (way * ((b[1] - c[1]).atan2(b[0] - c[0]) - from)).rem_euclid(std::f64::consts::TAU);
+        let long = if g == 1 { (b[0] - a[0]).hypot(b[1] - a[1]) } else { r * turn.abs() };
+        let n = (long / 0.1).ceil().max(1.0) as usize;
+        let on = |t: f64| {
+            let z = a[2] + (b[2] - a[2]) * t;
+            if g == 1 { [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z] } else { [c[0] + r * (from + turn * t).cos(), c[1] + r * (from + turn * t).sin(), z] }
+        };
+        out[usize::from(i >= count)].extend((0..=n).map(|k| on(k as f64 / n as f64)));
+    }
+    out
+}
+
+#[test]
+fn the_finishing_lap_meets_no_fresh_wood_beside_the_tabs() {
+    let shape = json!({"kind": "contour", "x": 30, "y": 30, "width": 60, "height": 40, "depth": 18.2, "stepdown": 3, "finish": 0.5});
+    let (nc, _) = check("up-6", false, BOARD, shape);
+    let [rough, lap] = rough_and_lap(&nc);
+    assert!(lap.iter().any(|p| p[2] > -15.6), "it lifts over the tabs");
+    for p in lap.iter().filter(|p| p[2] < -15.6) {
+        // a square corner takes 1.41 times the allowance
+        let open = rough.iter().any(|q| q[2] <= p[2] + 0.02 && (q[0] - p[0]).hypot(q[1] - p[1]) < 0.8);
+        assert!(open, "fresh wood at {p:?}");
+    }
+}
+
+#[test]
+fn the_finishing_lap_draws_near_to_the_wall_slowly() {
+    let shape = json!({"kind": "contour", "x": 30, "y": 30, "width": 60, "height": 40, "depth": 18.2, "stepdown": 3, "finish": 0.5});
+    let (nc, _) = check("up-6", false, BOARD, shape);
+    let off = |p: &[f64; 3]| {
+        let d = [(30.0 - p[0]).max(p[0] - 90.0).max(0.0), (30.0 - p[1]).max(p[1] - 70.0).max(0.0)];
+        d[0].hypot(d[1]) - 3.0
+    };
+    let [_, lap] = rough_and_lap(&nc);
+    let first = lap.iter().position(|p| off(p) < 0.01).unwrap();
+    assert!(off(&lap[0]) > 0.4);
+    let way: f64 = lap[..=first].windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+    assert!(way > 3.0, "0.5 mm nearer within {way} mm");
+}
+
+#[test]
+fn without_tabs_the_part_comes_loose_at_the_end_of_one_lap() {
+    let job = |depth: f64, step: f64| json!({"kind": "contour", "x": 30, "y": 30, "width": 60, "height": 40, "depth": depth, "stepdown": step, "tabs": false, "finish": true,
+        "clearance": 8, "rpm": 16000, "feed": 2000, "plunge": 400});
+    let post = |shape: Value| millroom_cam::answer(&json!({"shape": shape, "tool": tool("up-6", false), "stock": [0, 0, -18, 130, 110, 0]}));
+    for (depth, step) in [(19.0, 1.5), (18.2, 0.5), (18.2, 1.0), (19.0, 3.0), (18.0, 0.3)] {
+        let nc = post(job(depth, step)).unwrap()["source"].as_str().unwrap().to_string();
+        let [rough, lap] = rough_and_lap(&nc);
+        assert!(rough.iter().all(|p| p[2] > -17.7 + 1e-6 - 0.01), "something holds the part until its last lap, {depth} {step}");
+        let low: Vec<_> = lap.windows(2).filter(|w| w[1][2] < -17.99).collect();
+        let long: f64 = low.iter().map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+        // 224 mm around, and the slope down
+        assert!(long < 224.0 + 20.0, "{long} mm through the board, {depth} {step}");
+    }
+    assert!(post(job(19.0, 1.0)).unwrap_err().contains("at least that stepdown"));
+}
+
+#[test]
+fn no_lead_is_missed_that_was_not_asked_for() {
+    let mut t = tool("up-6", false);
+    t["center_cut"] = false.into();
+    let shape = json!({"kind": "contour", "x": 30, "y": 30, "width": 30, "height": 20, "depth": 6, "stepdown": 3, "finish": 0.5, "clearance": 8, "rpm": 16000, "feed": 2000, "plunge": 400});
+    let a = millroom_cam::answer(&json!({"shape": shape, "tool": t, "stock": [0, 0, -6, 100, 80, 0]})).unwrap();
+    assert!(!a["source"].as_str().unwrap().contains("LEAD"));
 }
