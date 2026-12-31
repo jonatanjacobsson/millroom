@@ -74,6 +74,18 @@ fn geometry(job: &Value) -> Res<Vec<Map<String, Value>>> {
     Ok(flat)
 }
 
+/// The words ask for a finishing pass, not for a milling direction or a spring pass.
+fn asks_finish(source: &str) -> bool {
+    let s = source.to_lowercase();
+    s.starts_with("finish") || s == "finskär" || s == "roughing"
+}
+
+/// An operation of the job has a finishing pass.
+fn finishes(job: &Value) -> bool {
+    let on = |v: &Value| v.get("finish").is_some_and(|f| !f.is_null() && *f != false);
+    job.get("shape").is_some_and(on) || job.get("operations").and_then(Value::as_array).is_some_and(|a| a.iter().any(on))
+}
+
 fn compare(brief: Option<&Value>, job: &Value) -> Res<Vec<String>> {
     let state = merge(&conversation_turns(brief, None)?);
     if !job.is_object() {
@@ -83,6 +95,7 @@ fn compare(brief: Option<&Value>, job: &Value) -> Res<Vec<String>> {
         .unsupported
         .iter()
         .filter(|(label, _)| MACHINING_REQUESTS.iter().chain(&["inch"]).any(|m| label.starts_with(m)))
+        .filter(|(label, source)| !(label.starts_with("finishing pass") && asks_finish(source) && finishes(job)))
         .map(|(label, source)| format!("{label} (“{source}”) is not in the supplied job"))
         .collect();
     let mut clash = |what: String, said: Value, has: Option<&Value>| {

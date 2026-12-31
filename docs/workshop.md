@@ -106,15 +106,15 @@ The Rust core (`rust/crates/cam`) posts these kinds, for `shape` and for entries
 | `kind` | Cutter | More fields |
 | --- | --- | --- |
 | `surface` | flat, wide | `stepover`. The whole board, turning outside it |
-| `contour` | any that is not wider at the bottom | an outline, `side` (`outside`, `inside`, `on`), `tabs` (default true; false, or a number of tabs), `tab_width` (wood left, default 8), `tab_height` (default 2.5). Tabs come only when the cut goes through. `lead`: true (the radius of the cutter) or a radius in mm |
-| `area` | the same | an outline, `stepover`. Clears it to one depth; letters keep their holes |
+| `contour` | any that is not wider at the bottom | an outline, `side` (`outside`, `inside`, `on`), `tabs` (default true; false, or a number of tabs), `tab_width` (wood left, default 8), `tab_height` (default 2.5). Tabs come only when the cut goes through. `lead`: true (the radius of the cutter) or a radius in mm. `finish`: true (0.25) or 0.05 to 1 mm |
+| `area` | the same | an outline, `stepover`. Clears it to one depth; letters keep their holes. `finish` as above |
 | `vcarve` | V or engraving | an outline. `depth` is the deepest cut, default as deep as the cutter is wide |
 | `engrave` | any | an outline, or `points` as a line with optional `closed`. `style` `line` (default for text: one line per stroke) or `outline` |
 | `edge` | roundover, cove, ogee, chamfer, V | the outline of the finished part, `side`. A V cutter needs `size`, the width of the bevel. `depth` defaults to the whole profile. The wood outside the outline must be gone, or the outline is the edge of the board |
 | `groove` | dovetail, T-slot | `points` from an edge of the board, optional `width` at the bottom. A T-slot needs a straight groove first, as an earlier step of the job series |
 | `keyhole` | keyhole | `x`, `y` of the round end, `length`, `angle` (default 90, along Y) |
 | `drill` | any that cuts at its centre | `points` or `x`, `y`. Each `stepdown` lifts out of the hole |
-| `inlay` | V, engraving or flat | an outline, `part` (`pocket` or `plug`), and see Inlays |
+| `inlay` | V, engraving or flat | an outline, `part` (`pocket` or `plug`), and see Inlays. `finish` as above, only for a flat cutter without `vee_angle` |
 
 An outline is one of `width` and `height` with `x`, `y` (lower left) and optional `radius`; `diameter` with `x`, `y` (centre); `text` with `height` (of the capital letters), `font` (`sans`, `sans-bold`, `serif-bold`), `align`, `spacing`; `svg` (a path, or a file with plain paths) with `width`, `height` or `scale`; `dxf` (the text of a DXF file, not its name) with the same and `layer` (a name or a list); or `points`. `angle` turns it around `x`, `y`.
 
@@ -125,6 +125,12 @@ A `dxf` is read with its unit (mm when it states none) and put with its lower le
 Paths of these kinds are written as G2 and G3 wherever the points lie on an arc within 0.008 mm, also on the way down (the test plate showed that the machine runs a helix). An arc is at most half a turn. Shallow bends between straight sides stay straight lines. That gives a tenth of the lines for round work and far fewer corners where the machine has to change direction at once.
 
 With `lead` the cutter goes down in the waste beside the outline, meets it along a quarter of a circle, goes once around at each depth and leaves the same way, so no step or burn mark is left where it came in. It looks for a long straight side away from the tabs, and keeps off the part, its tabs and the parts of the other operations. Where there is no room the radius is halved, down to 0.5 mm; then that outline is cut without, and the program says so in a comment. It is off unless stated: the wood that a lead cuts, two cutter diameters and the radius beside the part, is not always waste. Another program on the same board is not known to it.
+
+With `finish` roughing stays that much off the wall, and one lap at the full depth then takes it, climb cutting as before. The size of the part does not change; the kerf gets wider by `finish`. The 0.25 mm and the limits 0.05 and 1 mm are rules of thumb. The cutting edge must be as long as the cut is deep. The lap goes down in the open kerf and draws near to the wall slowly, on the arc of `lead` when that is stated.
+
+- Tabs stand in the same places in roughing and finishing and keep at least their stated size. With `tabs: false` roughing leaves 1 mm of the board (a third of a thin one) under the part, so that it is not loose before its last lap; that lap cuts this too, and the part comes loose at its end. A V or tapered cutter that would take more than twice `finish` at the top that way is refused. Hold the part down.
+- Where roughing cannot get in (a neck, a sharp corner, a dogbone) that stretch is first cut to size in steps of `stepdown`; the program says `TOO NARROW FOR ROUGHING - CUT TO SIZE IN STEPS`. The wall there is not a finished one.
+- `side: "on"`, `area` through the board with pieces left inside, and all other kinds refuse it. `pocket` and `circle` have none: use `area` with the same sizes, which are finished sizes there too, or `contour` with `side: "inside"` for a hole.
 
 ### Outlines of machine parts, and copies
 

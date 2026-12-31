@@ -213,6 +213,11 @@ fn draft_beside(
     if !shape.is_object() {
         return value(format!("{at} must be an object"));
     }
+    if ["rectangle", "pocket", "circle", "sheet", "profile"].contains(&kind_of(shape).as_str())
+        && shape.get("finish").is_some_and(|f| !f.is_null() && *f != false)
+    {
+        return value(format!("{at}.finish does not work with kind {}. For a finishing pass use area (a pocket) or contour (a hole or a part) with the same sizes", kind_of(shape)));
+    }
     match kind_of(shape).as_str() {
         "rectangle" => draft(shape, at),
         "pocket" => draft_pocket(shape, tool, at),

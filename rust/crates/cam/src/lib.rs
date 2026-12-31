@@ -10,7 +10,7 @@ mod ops;
 pub mod post;
 mod svg;
 
-pub use ops::{post, KINDS};
+pub use ops::{finish::stated as finish, post, KINDS};
 use serde_json::{json, Value};
 
 /// `{shape, tool, stock, at}` gives `{source}`.
