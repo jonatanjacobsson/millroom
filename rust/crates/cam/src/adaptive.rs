@@ -6,6 +6,8 @@
 //! side lies in `K`, the contact is known in advance: it is a triangle with the sides `r`, `r` and `q`. So each step
 //! goes only as far as the contact allows (`Limits`), less where the cut is hollow and the wood wraps around the
 //! cutter. What a step adds is cut in climb direction, and the way back leads through `K`.
+//! The new cuts are then measured against what the earlier ones really left (`look`), and a step that meets too much
+//! wood is made again, shorter there.
 //!
 //! `Guard` knows nothing of this. It reads the finished program and measures the contact, what is left and
 //! what is cut too much. What it does not accept is not posted.
@@ -1378,7 +1380,7 @@ pub fn clear(job: &Job, out: &mut Out, limit: &[Shape], around: &mut dyn FnMut(&
             }
         }
         if !good {
-            // in 510 trial shapes the limit could not be held in some at 5 to 10 % of the cutter, and in none from 15 % up
+            // in trials with 1190 shapes the limit could not be held in one of three to four at 5 % of the cutter, in few at 8 and 10 %, and in one from 15 % up
             let other = if job.over < 0.3 * job.r - 1e-9 { format!("a larger stepover, {} mm or more", show(0.3 * job.r)) } else { "a smaller stepover or cutter".into() };
             return Err(format!(".strategy: the check of the finished adaptive path found {said}. Take {other}, or leave strategy out"));
         }
