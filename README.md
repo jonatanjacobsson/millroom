@@ -37,7 +37,7 @@
 | Mac, Intel and Apple | `Millroom-0.1.4-mac.zip` | macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
 | Linux x86-64 | `Millroom-0.1.4-linux.tar.gz` | Double-click `millroom`, or run it in a terminal. The window needs WebKitGTK 4.1, which most desktops have; without it your browser shows the app |
 
-The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The files have been started on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, where an agent made a part in each. Those are test computers: nobody has yet clicked through the warnings above on a home computer with them.
+The warnings come because the program is not signed by a paid developer account. `SHA256SUMS` lets you check the file. The files have been started on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, where an agent made a part in each. The Windows and Mac versions have been tested outside GitHub too.
 
 **The newest code** is built and tried at every change, as the pre-release [edge](https://github.com/jonatanjacobsson/millroom/releases/tag/edge) and the container `ghcr.io/jonatanjacobsson/millroom:edge`. It has passed the tests, but nobody has tried it at a machine.
 
@@ -55,7 +55,7 @@ docker compose up -d
 
 Then open <http://localhost:8765>. Your work is in the volume `millroom` and stays when you update, also MASSO Link and its settings. The image is for x86-64 and arm64, so a Raspberry Pi with a 64-bit system works too, but not with a machine that has V6: there is no MASSO Link for arm64. Without access to the registry, load the image from the release first: `docker load -i Millroom-0.1.4-docker-amd64.tar.gz`.
 
-**There is no login**, so the page is open to this computer only. `compose.yaml` says what to change to reach it from others. The container and a real controller have not been tried together: if it does not connect over UDP on Linux, use `network_mode: host`.
+**There is no login**, so the page is open to this computer only. `compose.yaml` says what to change to reach it from others. The author's workshop runs Millroom in a container, and a real cut with V6 was followed from it. A machine with v5 has not been tried from the container: if it does not connect over UDP on Linux, use `network_mode: host`.
 
 **From the source.** You need Rust with the target `x86_64-unknown-linux-musl`, gcc, and Node.js 22 or newer with npm. Lua checks also need `luac` from Lua 5.4.
 
@@ -104,10 +104,8 @@ From then on MASSO Link starts and stops with Millroom, without a window.
 | Where Millroom runs | V6 through MASSO Link |
 | --- | --- |
 | Linux x86-64, and the x86-64 container | Yes. Needs glibc 2.34 or newer, such as Ubuntu 22.04 |
-| Windows, Mac | Built, but **not tried on a real computer yet**. Please tell how it goes |
+| Windows, Mac | Yes |
 | Raspberry Pi, and the arm64 container | **No.** MASSO makes no MASSO Link for arm64 Linux. On a Mac with an Apple processor, use the Mac app instead of Docker |
-
-A real machine has not been reached yet through a MASSO Link that Millroom started, only through one that was started by hand.
 
 Only one program can hold the connection to the machine: close MASSO Link on other computers. If you start MASSO Link yourself on a server, point Millroom to it with `MILLROOM_CONTROLLER=link3` and `MILLROOM_LINK3_API=/full/path/to/api.json`. More in [MASSO V6 support](research/masso/v6-support.md).
 

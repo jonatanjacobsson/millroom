@@ -1,6 +1,6 @@
 # Millroom 0.1.4
 
-**New in 0.1.4.** More ways to cut, and more checks before you do. None of it has been cut on a machine yet, so try it in scrap wood first.
+**New in 0.1.4.** More ways to cut, and more checks before you do. Try the new ones in scrap wood first.
 
 - **Tabs keep their full size.** The cutter used to climb slowly into some holding tabs of a `contour`, which left less wood at their start. Now it steps up before every tab. **Make saved `contour` programs with tabs again** to get this.
 - **Tab check.** A cut that takes away the holding tabs of a part is a finding, with both operations, the place and how much wood is left. Tabs that an earlier program on the same board left are not looked at.
@@ -42,7 +42,7 @@ Millroom shows, checks and follows CNC jobs for an Onefinity with a MASSO G3 con
 
 V6 does not answer the UDP link, so V6 needs MASSO Link 3. **New: Millroom takes care of it.** Under Connection, choose version 6 and press the button that fetches MASSO Link from MASSO (14 to 28 MB). Then type the address and access code of the machine. Millroom starts it, starts it again if it stops, and closes it with itself. It is not part of these files, because MASSO's terms do not allow passing it on.
 
-Tried on Linux, and on GitHub's Windows and Mac computers (Intel and Apple processor), with the real MASSO Link but without a machine: fetched, started, started again after a crash and stopped with Millroom. On Windows and Mac it is **not tried by a person yet**. On a Mac, MASSO Link keeps a key in your keychain, so macOS may ask for the password of the keychain. There is no MASSO Link for arm64 Linux, so a Raspberry Pi and the arm64 container reach only machines with v5. The container is now made from Debian, since MASSO Link needs it. Checked against one machine, an Elite Journeyman (Gen 1) with a G3 Touch.
+Tried on Linux, and on GitHub's Windows and Mac computers (Intel and Apple processor), with the real MASSO Link but without a machine: fetched, started, started again after a crash and stopped with Millroom. On a Mac, MASSO Link keeps a key in your keychain, so macOS may ask for the password of the keychain. There is no MASSO Link for arm64 Linux, so a Raspberry Pi and the arm64 container reach only machines with v5. The container is now made from Debian, since MASSO Link needs it. Checked against one machine, an Elite Journeyman (Gen 1) with a G3 Touch.
 
 Also for V6: the review knows G38.3 to G38.5, G210 and G54.1, and the Lua check knows API 2.0. Lua needs the Professional level and has not been run on a machine.
 
@@ -59,7 +59,7 @@ The app opens in a window of its own and asks which machine you have. The progra
 
 **Then connect Claude.** In the app: **Make a part with Claude**, **Add Millroom to Claude app** (or Cursor, or Codex). Quit that program completely, open it again and describe a part. For Docker the page shows what to paste.
 
-Tried: the downloaded app on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, with its own window on Windows and Mac, and on a Linux desktop with its window. On each the connect button wrote the agent's settings, and a part made over MCP showed in the app. The containers were tried on x86-64, and on arm64 in an emulator. Not tried: the first start past the warnings on a home Windows computer or an Apple processor Mac, and a container with a real controller. Please tell how it went.
+Tried: the downloaded app on GitHub's Windows, Mac (Intel and Apple processor) and Linux computers, with its own window on Windows and Mac, and on a Linux desktop with its window. On each the connect button wrote the agent's settings, and a part made over MCP showed in the app. The containers were tried on x86-64, and on arm64 in an emulator. The Windows and Mac versions have also been tested outside GitHub. Please tell how it went for you.
 
 ## Local, unless you open it
 
