@@ -1,5 +1,6 @@
 //! Tool paths for flat boards. One operation in, one program out. Nothing here authorizes machining:
 //! every program goes through review and the collision check like any other.
+mod adaptive;
 pub mod check;
 mod dxf;
 pub mod figures;

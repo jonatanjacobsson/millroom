@@ -190,6 +190,7 @@ test("operations for shaped cutters go through the form unchanged", () => {
     { kind: "contour", x: 10, y: 10, width: 50, height: 30, radius: 4, side: "inside", tabs: false, ...cut },
     { kind: "contour", x: 10, y: 10, diameter: 30, tabs: 5, ...cut },
     { kind: "area", svg: "M0 0 L9 0 L9 9 Z", width: 40, x: 5, y: 5, stepover: 1, ...cut },
+    { kind: "area", x: 5, y: 5, diameter: 40, stepover: 1, strategy: "adaptive", ...cut },
     { kind: "vcarve", text: "Åsa & Bo", height: 20, x: 10, y: 20, font: "serif-bold", clearance: 5, rpm: 8000, feed: 300, plunge: 90 },
     { kind: "engrave", points: [[0, 0], [10.5, -2]], ...cut },
     { kind: "edge", x: 0, y: 0, width: 100, height: 70, size: 3, clearance: 5, rpm: 8000, feed: 300, plunge: 90 },
@@ -203,7 +204,7 @@ test("operations for shaped cutters go through the form unchanged", () => {
   ];
   const { shape: _, ...setup } = job;
   const state = stateFromJob({ ...setup, operations: ops });
-  assert.deepEqual(state.ops.map((o) => o.type), ["surface", "contour", "contour", "area", "vcarve", "engrave", "edge", "groove", "keyhole", "drill", "contour", "contour", "inlay", "other"]);
+  assert.deepEqual(state.ops.map((o) => o.type), ["surface", "contour", "contour", "area", "area", "vcarve", "engrave", "edge", "groove", "keyhole", "drill", "contour", "contour", "inlay", "other"]);
   assert.deepEqual(missing(state), []);
   assert.deepEqual(buildJob(state).operations, ops);
 });

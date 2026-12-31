@@ -1,9 +1,10 @@
 //! The operations. X and Y as the job states them, Z0 is the top of the board.
+use crate::adaptive;
 use crate::figures::corners;
 use crate::flat::*;
 use crate::middle::Net;
 use crate::post::{show, stepover, Cut, Out, RAMP};
-use millroom_cutters::{cutter, resolve};
+use millroom_cutters::{cutter, resolve, speeds};
 use millroom_geom::{Cutter, Tip};
 use serde_json::Value;
 
@@ -17,6 +18,7 @@ pub const KINDS: [&str; 10] = ["surface", "contour", "area", "vcarve", "engrave"
 
 struct Op<'a> {
     v: &'a Value,
+    tool: &'a Value,
     at: &'a str,
     c: Cutter,
     /// Cuts at its centre: may go straight down.
@@ -29,7 +31,7 @@ struct Op<'a> {
 pub fn post(kind: &str, v: &Value, tool: &Value, at: &str, stock: Option<[f64; 6]>, others: &[Shape]) -> Result<String, String> {
     let t = resolve(tool)?;
     let c = cutter(&t)?;
-    let o = Op { v, at, c, centre: t["center_cut"] == true || c.pointed(), stock, others };
+    let o = Op { v, tool: &t, at, c, centre: t["center_cut"] == true || c.pointed(), stock, others };
     if o.c.undercut() && !matches!(kind, "groove" | "keyhole") {
         return Err(format!("{at}: this cutter is wider at the bottom. Use it for a groove or a keyhole"));
     }
@@ -468,11 +470,46 @@ impl Op<'_> {
         let r = self.c.reach(cut.depth);
         let over = stepover(self.v, self.at, 2.0 * r)?;
         let mut out = Out::new(cut);
-        self.clear(&mut out, &offset(shapes, -r), over, &cut.levels(0.0), 0.0)?;
+        if self.adaptive()? {
+            self.adapt(&mut out, &offset(shapes, -r), r, over, &cut.levels(0.0))?;
+        } else {
+            self.clear(&mut out, &offset(shapes, -r), over, &cut.levels(0.0), 0.0)?;
+        }
         if out.at().is_none() {
             return self.fail(format!(": the cutter, {} mm wide, does not fit inside", show(2.0 * r)));
         }
         out.end()
+    }
+
+    /// Only `area` has the choice.
+    fn adaptive(&self) -> Result<bool, String> {
+        match self.v.get("strategy").filter(|s| !s.is_null() && self.v["kind"] == "area") {
+            None => Ok(false),
+            Some(s) if s == "rings" => Ok(false),
+            Some(s) if s == "adaptive" => Ok(true),
+            _ => self.fail(".strategy must be rings or adaptive"),
+        }
+    }
+
+    fn adapt(&self, out: &mut Out, limit: &[Shape], r: f64, over: f64, levels: &[f64]) -> Result<(), String> {
+        let flat = self.c.reach(0.0);
+        if !matches!(self.c.tip, Tip::Flat | Tip::Bull(_)) || flat < 0.5 * self.c.radius() {
+            return self.fail(".strategy adaptive needs a flat cutter, or a bull cutter that is flat over half its width. Leave strategy out for this one");
+        }
+        if over > 2.0 * r * adaptive::WIDEST + 1e-9 {
+            return self.fail(format!(".stepover must be at most half the cutter, {} mm, with strategy adaptive", show(2.0 * r * adaptive::WIDEST)));
+        }
+        let job = adaptive::Job { r, flat, over, levels, slot: self.slot_step()?, rest: self.rest(), max_lines: MAX_LINES };
+        adaptive::clear(&job, out, limit, &mut |out, ring, levels, from| self.around(out, ring, levels, from, None)).or_else(|e| self.fail(e))
+    }
+
+    /// The start value for a cut in the full width of this cutter. The wood is not known here, so it is the least of all.
+    fn slot_step(&self) -> Result<f64, String> {
+        let mut least = f64::INFINITY;
+        for wood in ["softwood", "hardwood", "plywood", "mdf", "hdpe", "acrylic"] {
+            least = least.min(speeds(self.tool, &self.c, wood)?["stepdown"].as_f64().unwrap_or(1.0));
+        }
+        Ok(least.max(0.05))
     }
 
     /// Rings from `limit` (where the middle of the cutter may be) inwards.

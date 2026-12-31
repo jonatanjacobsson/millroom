@@ -107,7 +107,7 @@ The Rust core (`rust/crates/cam`) posts these kinds, for `shape` and for entries
 | --- | --- | --- |
 | `surface` | flat, wide | `stepover`. The whole board, turning outside it |
 | `contour` | any that is not wider at the bottom | an outline, `side` (`outside`, `inside`, `on`), `tabs` (default true; false, or a number of tabs), `tab_width` (wood left, default 8), `tab_height` (default 2.5). Tabs come only when the cut goes through. `lead`: true (the radius of the cutter) or a radius in mm |
-| `area` | the same | an outline, `stepover`. Clears it to one depth; letters keep their holes |
+| `area` | the same | an outline, `stepover`. Clears it to one depth; letters keep their holes. `strategy`: `rings` (default) or `adaptive`, see below |
 | `vcarve` | V or engraving | an outline. `depth` is the deepest cut, default as deep as the cutter is wide |
 | `engrave` | any | an outline, or `points` as a line with optional `closed`. `style` `line` (default for text: one line per stroke) or `outline` |
 | `edge` | roundover, cove, ogee, chamfer, V | the outline of the finished part, `side`. A V cutter needs `size`, the width of the bevel. `depth` defaults to the whole profile. The wood outside the outline must be gone, or the outline is the edge of the board |
@@ -125,6 +125,14 @@ A `dxf` is read with its unit (mm when it states none) and put with its lower le
 Paths of these kinds are written as G2 and G3 wherever the points lie on an arc within 0.008 mm, also on the way down (the test plate showed that the machine runs a helix). An arc is at most half a turn. Shallow bends between straight sides stay straight lines. That gives a tenth of the lines for round work and far fewer corners where the machine has to change direction at once.
 
 With `lead` the cutter goes down in the waste beside the outline, meets it along a quarter of a circle, goes once around at each depth and leaves the same way, so no step or burn mark is left where it came in. It looks for a long straight side away from the tabs, and keeps off the part, its tabs and the parts of the other operations. Where there is no room the radius is halved, down to 0.5 mm; then that outline is cut without, and the program says so in a comment. It is off unless stated: the wood that a lead cuts, two cutter diameters and the radius beside the part, is not always waste. Another program on the same board is not known to it.
+
+With `strategy` `adaptive` an `area` is cleared in narrow cuts of even width, so that one pass may be deep. Rings start in a slot and meet the full width of the cutter; here the angle over which the cutter touches wood stays near that of a straight cut `stepover` wide (`acos(1 - stepover / radius)`, 46 degrees at 15 % of the cutter). The finished program is run over a model of the board before it is given out: more than 10 degrees above that angle, held over 0.15 mm of travel, wood that is left, a path outside the area or a rapid move in wood are not accepted. It is then tried again with 85 and 70 % of the stepover, and after that refused with the place. A separate simulator, finer than that check, still finds short peaks above the 10 degrees in about one job in seven, mostly at stepovers of 5 to 10 %: together 0.02 % of the path, and nearly all shorter than 0.5 mm. The 10 degrees are a choice and not a measured limit of any cutter.
+
+- The bound does not hold for the way in. That is a helix in the full width of the cutter, down 1 in 10 and in each turn at most the start value for a full slot, 1.2 mm for a 6 mm cutter. The program says so in a NOTE.
+- A place too narrow to go around in, less than about 1.3 cutters wide, or a corner too sharp for that, is cut in the full width in steps of that same depth, and a NOTE says how many there are.
+- It needs a flat cutter, or a bull cutter that is flat over half its width, and a `stepover` of at most half the cutter. Others are refused.
+- It pays only in deep cuts. A pocket of 100 x 60 mm with a 6 mm cutter at 2500 mm/min, by the length of the path alone: rings 2.4 mm apart in passes of 3 mm take 231 s to 12 mm depth and 348 s to 18 mm. Adaptive in one pass takes 335 s and 353 s with a `stepover` of 0.9 mm, and 229 s to 12 mm with 1.5 mm. So with 0.9 mm it is faster only below about 18 mm, and a `stepdown` that small steps divide up makes it slower at any depth. Its other use is that the cutter is never in a deep slot.
+- The program is long, about 5600 moves for that pocket, half of them shorter than 1.4 mm. Whether the machine keeps its feed on them has not been tried. Whether the cutter, its holder and the board bear a pass that deep is not checked here.
 
 ### Outlines of machine parts, and copies
 
