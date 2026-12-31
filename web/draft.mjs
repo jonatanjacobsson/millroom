@@ -76,7 +76,7 @@ const ONCE = ["depth", "clearance", "rpm", "feed", "plunge"];
 export const MORE_TYPES = {
   surface: { kind: "surface", label: "Flatten the whole board", fields: [...DOWN, "stepover"], optional: [] },
   contour: { kind: "contour", label: "Cut along an outline", outline: ["rect", "circle", "text", "svg", "dxf"], fields: ["side", ...DOWN, "tabs", "tab_width", "tab_height", "lead", "finish"], optional: ["side", "tabs", "tab_width", "tab_height", "lead", "finish"] },
-  area: { kind: "area", label: "Clear out a shape", outline: ["rect", "circle", "text", "svg", "dxf"], fields: [...DOWN, "stepover", "finish"], optional: ["finish"] },
+  area: { kind: "area", label: "Clear out a shape", outline: ["rect", "circle", "text", "svg", "dxf"], fields: [...DOWN, "stepover", "strategy", "finish"], optional: ["strategy", "finish"] },
   vcarve: { kind: "vcarve", label: "V-carved letters or drawing", outline: ["text", "svg", "dxf", "rect", "circle"], fields: DOWN, optional: ["depth", "stepdown"] },
   engrave: { kind: "engrave", label: "Engraved lines", outline: ["text", "line", "svg", "dxf", "rect", "circle"], fields: DOWN, optional: ["stepdown"] },
   edge: { kind: "edge", label: "Shaped edge", outline: ["rect", "circle", "svg", "dxf"], fields: ["side", "size", ...DOWN], optional: ["side", "size", "depth", "stepdown"] },
@@ -108,6 +108,7 @@ const MORE_LABELS = {
   svg_width: "Drawing width",
   dxf: "DXF drawing",
   layer: "Layer",
+  strategy: "Strategy",
   lead: "Lead radius",
   finish: "Finishing pass",
   part: "Pocket or plug",
@@ -126,7 +127,7 @@ const MORE_LABELS = {
 export const LABELS = { ...GEOMETRY_LABELS, ...MORE_LABELS };
 // Form fields whose key in the job is another one.
 const JOB_KEY = { letters: "height", svg_width: "width", groove_width: "width" };
-const WORDS = ["text", "font", "svg", "dxf", "layer", "side", "part"];
+const WORDS = ["text", "font", "svg", "dxf", "layer", "side", "part", "strategy"];
 
 const outlineOf = (op) => {
   const list = ALL_TYPES[op.type]?.outline;

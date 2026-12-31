@@ -134,7 +134,7 @@ pub fn simplify<const N: usize>(pts: &[[f64; N]], tol: f64) -> Vec<[f64; N]> {
     pts.iter().zip(keep).filter(|(_, k)| *k).map(|(p, _)| *p).collect()
 }
 
-fn thin(r: &[P2], tol: f64) -> Ring {
+pub fn thin(r: &[P2], tol: f64) -> Ring {
     if r.len() < 4 {
         return r.to_vec();
     }
