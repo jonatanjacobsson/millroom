@@ -13,7 +13,7 @@ use crate::flat::*;
 use crate::post::{show, Out, RAMP};
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, VecDeque};
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_PI_2, TAU};
 
 // The lengths, shares and angles here are choices that hold up in simulation. None is a measured limit of a cutter.
 
@@ -28,6 +28,8 @@ const CORNER: f64 = 0.7;
 /// A step that meets too much wood is tried again, shorter by this share around the place.
 const SLOWER: f64 = 0.8;
 const TRIES: usize = 5;
+/// Distance between two places of a new cut where its contact is measured.
+const LOOK: f64 = 0.14;
 /// Degrees over the contact of a straight cut from which a step counts as too much. The rest of `MORE` is for the
 /// ways in and for the rounding of the program.
 const WATCH: f64 = 7.0;
@@ -275,6 +277,8 @@ struct Grow<'a> {
     last: usize,
     work: usize,
     cuts: Cuts,
+    /// The same without those that are not cut.
+    wood: Wood,
     /// What the last step added.
     fresh: Region,
     /// Where the last step had to be shorter.
@@ -369,9 +373,10 @@ impl Grow<'_> {
                     }
                 });
                 a[i] = far.min(over).min(room);
+                // fading out, or the edge would get a bend of its own there
                 for s in slower {
-                    if s.nearest(p[i], 1.2 * r).is_some() {
-                        a[i] *= SLOWER;
+                    if let Some((d, _)) = s.nearest(p[i], 4.0 * r) {
+                        a[i] *= 1.0 - (1.0 - SLOWER) * ((4.0 * r - d) / (2.8 * r)).min(1.0);
                         braked[i] = true;
                     }
                 }
@@ -393,9 +398,9 @@ impl Grow<'_> {
                 let (i, j) = (k % n, (k + 1) % n);
                 a[i] = a[i].min(a[j] + dist(p[i], p[j]));
             }
-            // all the way where next to nothing would be left
+            // all the way where next to nothing would be left, by no more than a bend that the contact has room for
             for i in 0..n {
-                if a[i] > 0.02 && !braked[i] && rooms[i] < over + 0.02 && rooms[i] - a[i] < 0.1 * over {
+                if a[i] > 0.02 && !braked[i] && rooms[i] < over + 0.02 && rooms[i] - a[i] < (0.1 * over).min((rise(a[i]) + 0.04) * step) {
                     a[i] = rooms[i] + 0.02;
                 }
             }
@@ -518,7 +523,7 @@ impl Grow<'_> {
                 return Ok(false);
             }
             let mut next = self.build(new, &near, &k, busy.as_ref());
-            let hot = self.look(&mut next, &spots);
+            let hot = self.look(&mut next);
             if hot.is_empty() || turn == TRIES {
                 self.slower = slower;
                 return Ok(self.add(next));
@@ -528,39 +533,58 @@ impl Grow<'_> {
         Ok(true)
     }
 
-    /// Places where the cutter would meet more wood than it should. What cuts nothing at all is taken out: along the
-    /// edge of a dent that was free already, and at both ends of a cut.
-    fn look(&self, next: &mut Next, spots: &Near) -> Vec<P2> {
-        let most = self.limits.cos.acos() + WATCH.to_radians();
-        let step = 0.2 * self.limits.r;
-        // piece, length along it, place, heading
-        let mut at: Vec<(usize, f64, P2, P2)> = vec![];
-        for (i, (_, kind)) in next.found.iter().enumerate() {
-            let line: Vec<P2> = match kind {
-                Kind::Run(l) => l.clone(),
-                Kind::Lap(l) => l.iter().map(|p| p.0).chain(l.first().map(|p| p.0)).collect(),
-                _ => continue,
-            };
-            let (mut s, mut before) = (0.0, 0.0);
-            for w in line.windows(2) {
-                let (l, t) = (dist(w[0], w[1]), heading(w[0], w[1]));
-                while s < l {
-                    at.push((i, before + s, toward(w[0], w[1], s / l), t));
-                    s += step;
-                }
-                s -= l;
-                before += l;
-                if l > 0.1 {
-                    // it is highest at the end of a straight bit
-                    at.push((i, before, w[1], t));
-                }
+    /// Places where the cutter would meet more wood than it should, by the paths that are there already. What cuts
+    /// nothing at all is taken out: along the edge of a dent that was free already, and at both ends of a cut.
+    fn look(&self, next: &mut Next) -> Vec<P2> {
+        let most = self.limits.cos.acos().to_degrees() + WATCH;
+        let lines: Vec<Vec<P2>> = next.found.iter().map(|(_, kind)| match kind {
+            Kind::Run(l) => l.clone(),
+            Kind::Lap(l) => l.iter().map(|p| p.0).chain(l.first().map(|p| p.0)).collect(),
+            _ => vec![],
+        }).collect();
+        // each bit of each line: from where to where it cuts, and the hot places
+        let mut bits: Vec<(usize, usize, f64)> = vec![];
+        for (n, line) in lines.iter().enumerate() {
+            let mut before = 0.0;
+            for (i, w) in line.windows(2).enumerate() {
+                bits.push((n, i, before));
+                before += dist(w[0], w[1]);
             }
         }
-        let all = shared(&at, |x| self.contact(x.2, x.3, spots));
-        let mut span = vec![(f64::INFINITY, 0.0f64); next.found.len()];
-        for (x, _) in at.iter().zip(&all).filter(|(_, c)| **c > 0.04) {
-            let s = &mut span[x.0];
-            *s = (s.0.min(x.1 - step), s.1.max(x.1 + step));
+        let one = |(n, i, before): &(usize, usize, f64)| {
+            let (line, before) = (&lines[*n], *before);
+            let (mut from, mut to, mut hot) = (f64::INFINITY, 0.0f64, vec![]);
+            let (a, b) = (line[*i], line[i + 1]);
+            let l = dist(a, b);
+            if l < 1e-9 {
+                return (from, to, hot);
+            }
+            let (t, n) = (heading(a, b), (l / LOOK).ceil() as usize);
+            let mut late: VecDeque<(P2, P2)> = line[i.saturating_sub(8)..=*i].windows(2).map(|w| (w[0], w[1])).collect();
+            for k in 0..=n {
+                let (p, s) = (toward(a, b, k as f64 / n as f64), before + l * k as f64 / n as f64);
+                if k > 0 {
+                    late.push_back((a, p));
+                }
+                let c = self.wood.contact(p, t, &late);
+                if k > 0 {
+                    late.pop_back();
+                }
+                if c > 2.0 {
+                    (from, to) = (from.min(s - LOOK), to.max(s + LOOK));
+                }
+                if c > most && s > 0.0 {
+                    hot.push(p);
+                }
+            }
+            (from, to, hot)
+        };
+        let all = shared(&bits, one);
+        let mut hot = vec![];
+        let mut span = vec![(f64::INFINITY, 0.0f64); lines.len()];
+        for ((n, _, _), (a, b, h)) in bits.iter().zip(all) {
+            span[*n] = (span[*n].0.min(a), span[*n].1.max(b));
+            hot.extend(h);
         }
         for ((_, kind), (a, b)) in next.found.iter_mut().zip(span) {
             next.air.push(match kind {
@@ -570,36 +594,7 @@ impl Grow<'_> {
             });
         }
         next.found.retain(|(_, k)| !matches!(k, Kind::Run(l) if l.len() < 2) && !matches!(k, Kind::Lap(l) if l.is_empty()));
-        at.iter().zip(&all).filter(|(_, c)| **c > most).map(|(x, _)| x.2).collect()
-    }
-
-    /// The angle over which the rim ahead lies in wood that the old edge leaves, at a place with this heading.
-    fn contact(&self, c: P2, t: P2, spots: &Near) -> f64 {
-        const N: usize = 60;
-        let r = self.limits.r;
-        let mut free = [0i32; N + 1];
-        spots.each(c, 2.0 * r, |x, _| {
-            let v = [x[0] - c[0], x[1] - c[1]];
-            let d = v[0].hypot(v[1]);
-            if d >= 2.0 * r || d < 1e-9 {
-                return;
-            }
-            let half = (d / (2.0 * r)).acos();
-            // from the right of the heading to straight ahead
-            let a = (v[0] * t[0] + v[1] * t[1]).atan2(v[0] * t[1] - v[1] * t[0]);
-            let bin = |a: f64| (a / FRAC_PI_2 * N as f64).clamp(0.0, N as f64);
-            let (lo, hi) = (bin(a - half).ceil() as usize, bin(a + half).floor() as usize);
-            if hi > lo {
-                free[lo] += 1;
-                free[hi] -= 1;
-            }
-        });
-        let (mut on, mut wood) = (0, 0);
-        for f in &free[..N] {
-            on += f;
-            wood += usize::from(on <= 0);
-        }
-        wood as f64 / N as f64 * FRAC_PI_2
+        hot
     }
 
     /// `old` is the part of `K` in the boxes `busy`.
@@ -692,14 +687,18 @@ impl Grow<'_> {
     }
 
     fn piece(&mut self, group: usize, step: usize, kind: Kind) {
-        let cuts = &mut self.cuts;
-        let mut ring = |r: &[P2]| (0..r.len()).for_each(|i| cuts.add(r[i], r[(i + 1) % r.len()]));
+        let (cuts, wood) = (&mut self.cuts, &mut self.wood);
+        let mut line = |a: P2, b: P2| {
+            cuts.add(a, b);
+            wood.pass(a, b);
+        };
+        let mut ring = |r: &[P2]| (0..r.len()).for_each(|i| line(r[i], r[(i + 1) % r.len()]));
         match &kind {
             Kind::Air(_) => {}
             Kind::Entry(c, h) => ring(&circle(*c, *h)),
             Kind::Slot(rings) => rings.iter().for_each(|r| ring(r)),
             Kind::Lap(l) => ring(&l.iter().map(|p| p.0).collect::<Vec<_>>()),
-            Kind::Run(l) => l.windows(2).for_each(|w| cuts.add(w[0], w[1])),
+            Kind::Run(l) => l.windows(2).for_each(|w| line(w[0], w[1])),
         }
         self.pieces.push(Piece { kind, step, group, needs: vec![] });
     }
@@ -837,7 +836,7 @@ fn grow<'a>(job: &'a Job<'a>, part: &Shape, share: f64, work: usize) -> Result<G
     let r = job.r;
     let over = job.over * share;
     let limits = Limits { r, over, cos: 1.0 - over / r };
-    let mut g = Grow { job, limits, part: vec![part.clone()], k: vec![vec![]], pieces: vec![], groups: vec![], cells: HashMap::new(), last: 0, work, cuts: Cuts { cell: 0.5 * r, lines: HashMap::new() }, fresh: vec![], slower: vec![] };
+    let mut g = Grow { job, limits, part: vec![part.clone()], k: vec![vec![]], pieces: vec![], groups: vec![], cells: HashMap::new(), last: 0, work, cuts: Cuts { cell: 0.5 * r, lines: HashMap::new() }, wood: Wood::new(std::slice::from_ref(part), r), fresh: vec![], slower: vec![] };
     let mut rings: Vec<Region> = vec![vec![part.clone()]];
     loop {
         let next = offset(&rings[rings.len() - 1], if rings.len() == 1 { -0.9 * over } else { -over });
@@ -1202,8 +1201,11 @@ fn route(g: &Grow, hop: f64) -> Vec<Go> {
                     let c = cell(a);
                     let mut near: Vec<P2> = (0..25).filter_map(|i| been.get(&(c.0 + i % 5 - 2, c.1 + i / 5 - 2))).flatten().copied().collect();
                     near.sort_by(|p, q| dist(*p, a).total_cmp(&dist(*q, a)));
-                    match near.into_iter().find(|p| (dist(*p, a) < 0.1 * r || free.straight(*p, a, true)) && stays(&g.part, *p, a)) {
-                        Some(p) => out.extend([Go::Hop(p), Go::Feed(vec![p, a])]),
+                    let direct = near.iter().find(|p| (dist(**p, a) < 0.1 * r || free.straight(**p, a, true)) && stays(&g.part, **p, a)).map(|p| (*p, vec![*p, a]));
+                    // or around a corner, from one of some places that lie apart
+                    let bent = || near.iter().step_by((near.len() / 12).max(1)).find_map(|p| free.way(*p, a, 8.0 * r).map(|w| (*p, w)));
+                    match direct.or_else(bent) {
+                        Some((p, w)) => out.extend([Go::Hop(p), Go::Feed(w)]),
                         None => out.push(Go::Hop(a)),
                     }
                 }
@@ -1376,7 +1378,9 @@ pub fn clear(job: &Job, out: &mut Out, limit: &[Shape], around: &mut dyn FnMut(&
             }
         }
         if !good {
-            return Err(format!(".strategy: the check of the finished adaptive path found {said}. Take a smaller stepover or cutter, or leave strategy out"));
+            // in 510 trial shapes the limit could not be held in some at 5 to 10 % of the cutter, and in none from 15 % up
+            let other = if job.over < 0.3 * job.r - 1e-9 { format!("a larger stepover, {} mm or more", show(0.3 * job.r)) } else { "a smaller stepover or cutter".into() };
+            return Err(format!(".strategy: the check of the finished adaptive path found {said}. Take {other}, or leave strategy out"));
         }
     }
     if entries + slots > 0 {
@@ -1436,6 +1440,12 @@ struct Span {
 pub const MORE: f64 = 10.0;
 /// The contact counts when it is held over this length of travel. What is shorter is a film or a corner of the path.
 const HELD: f64 = 0.15;
+/// Distance between two places where it is measured: `LONG`, less than `HELD`, so that no peak is stepped over, and
+/// `STEP` from there back and on when it is over the limit.
+const STEP: f64 = 0.01;
+const LONG: f64 = 0.14;
+/// Two peaks with less than this between them count as one.
+const DIP: f64 = 0.065;
 /// The last bit of the path, that is tested exactly and not in the raster.
 const LATE: f64 = 0.5;
 /// How far the path may lie outside the area, and how much wood may stay in a corner. The program itself is
@@ -1443,22 +1453,141 @@ const LATE: f64 = 0.5;
 const OUTSIDE: f64 = 0.03;
 const LEFT: f64 = 0.05;
 
+/// The wood of one level: every pass of the middle, and for each place of a raster which pass came nearest. A place on
+/// the rim is measured against those passes themselves, so a thin crest between two of them counts in full.
+struct Wood {
+    r: f64,
+    at: P2,
+    cell: f64,
+    n: [usize; 2],
+    /// Square of the distance to the nearest pass, and which one it is.
+    near: Vec<f32>,
+    which: Vec<u32>,
+    passes: Vec<(P2, P2)>,
+    /// Squares of the distances within which, and beyond which, the places around a corner of the raster are gone or not.
+    sure: [f32; 2],
+    /// Directions from the right of the heading to its left, a degree apart.
+    rim: Vec<P2>,
+}
+
+impl Wood {
+    fn new(part: &[Shape], r: f64) -> Wood {
+        let b = bounds(part);
+        let edge = 1.3 * r;
+        let (w, h) = (b[2] - b[0] + 2.0 * edge, b[3] - b[1] + 2.0 * edge);
+        let cell = (r / 10.0).min(0.25).max((w * h / 1.2e7).sqrt());
+        let n = [(w / cell) as usize + 2, (h / cell) as usize + 2];
+        let rim = (0..=180).map(|i| (i as f64 - 90.0).to_radians().sin_cos().into()).collect();
+        let sure = [(r - 1.42 * cell).max(0.0).powi(2) as f32, (r + 1.42 * cell + 1e-3).powi(2) as f32];
+        Wood { r, at: [b[0] - edge, b[1] - edge], cell, n, near: vec![f32::MAX; n[0] * n[1]], which: vec![u32::MAX; n[0] * n[1]], passes: vec![], sure, rim }
+    }
+
+    fn clear(&mut self) {
+        self.near.fill(f32::MAX);
+        self.which.fill(u32::MAX);
+        self.passes.clear();
+    }
+
+    /// The middle passes from `a` to `b`.
+    fn pass(&mut self, a: P2, b: P2) {
+        let n = (dist(a, b) / (2.0 * self.r)).ceil().max(1.0) as usize;
+        (0..n).for_each(|k| self.pass_short(toward(a, b, k as f64 / n as f64), toward(a, b, (k + 1) as f64 / n as f64)));
+    }
+
+    fn pass_short(&mut self, a: P2, b: P2) {
+        let reach = self.r + 2.0 * self.cell;
+        let lo = |k: usize| (((a[k].min(b[k]) - reach - self.at[k]) / self.cell).ceil().max(0.0) as usize).min(self.n[k]);
+        let hi = |k: usize| (((a[k].max(b[k]) + reach - self.at[k]) / self.cell).floor().max(-1.0) + 1.0) as usize;
+        let d = [(b[0] - a[0]) as f32, (b[1] - a[1]) as f32];
+        let l = 1.0 / (d[0] * d[0] + d[1] * d[1]).max(1e-12);
+        let own = self.passes.len() as u32;
+        self.passes.push((a, b));
+        let (first, cell) = (lo(0), self.cell as f32);
+        let end = hi(0).min(self.n[0]).max(first);
+        let start = (self.at[0] + first as f64 * self.cell - a[0]) as f32;
+        for y in lo(1)..hi(1).min(self.n[1]) {
+            let v = (self.at[1] + y as f64 * self.cell - a[1]) as f32;
+            let row = y * self.n[0] + first..y * self.n[0] + end;
+            for (i, (q, by)) in self.near[row.clone()].iter_mut().zip(&mut self.which[row]).enumerate() {
+                let u = start + i as f32 * cell;
+                let t = ((u * d[0] + v * d[1]) * l).clamp(0.0, 1.0);
+                let (u, v) = (t * d[0] - u, t * d[1] - v);
+                let g = u * u + v * v;
+                if g < *q {
+                    (*q, *by) = (g, own);
+                }
+            }
+        }
+    }
+
+    /// The cell with `p` in it, by the places at its corners.
+    fn corners(&self, p: P2) -> Option<[usize; 4]> {
+        let (x, y) = ((p[0] - self.at[0]) / self.cell, (p[1] - self.at[1]) / self.cell);
+        if x < 0.0 || y < 0.0 || x >= (self.n[0] - 1) as f64 || y >= (self.n[1] - 1) as f64 {
+            return None;
+        }
+        let k = y as usize * self.n[0] + x as usize;
+        Some([k, k + 1, k + self.n[0], k + self.n[0] + 1])
+    }
+
+    /// Whether no pass came within a radius of `p`. Only the passes that are the nearest ones around it are asked, and
+    /// the ones before and after them, so it may say yes too often but not too seldom.
+    fn stands(&self, p: P2) -> bool {
+        let Some(four) = self.corners(p) else { return true };
+        // no place is farther from a pass than its neighbour by more than what lies between the two
+        for k in four {
+            let near = self.near[k];
+            if near > self.sure[1] {
+                return true;
+            }
+            if near < self.sure[0] {
+                return false;
+            }
+        }
+        self.beyond(p, &four, self.r)
+    }
+
+    fn beyond(&self, p: P2, four: &[usize; 4], r: f64) -> bool {
+        let gone = |i: u32| self.passes.get(i as usize).is_some_and(|(a, b)| segment_distance(p, *a, *b) <= r);
+        !four.iter().any(|k| gone(self.which[*k])) && !four.iter().any(|k| gone(self.which[*k].wrapping_sub(1)) || gone(self.which[*k].saturating_add(1)))
+    }
+
+    /// The same for another radius.
+    fn stands_by(&self, p: P2, r: f64) -> bool {
+        self.corners(p).is_none_or(|four| self.beyond(p, &four, r))
+    }
+
+    /// Degrees of the rim that lie in wood, with the middle at `c` on its way to `t`. `late` is the last bit of the
+    /// path, which is not in the raster yet. The half of the rim behind `c` is where the cutter comes from.
+    fn contact(&self, c: P2, t: P2, late: &VecDeque<(P2, P2)>) -> f64 {
+        let r = self.r;
+        let own = r - 1e-6;
+        let wood = |i: usize| {
+            let [s, k] = self.rim[i];
+            let q = [c[0] + r * (k * t[0] - s * t[1]), c[1] + r * (k * t[1] + s * t[0])];
+            self.stands(q) && late.iter().rev().all(|(a, b)| segment_distance(q, *a, *b) > own)
+        };
+        // every third direction, and all of them where wood begins or ends
+        let mut before = wood(0);
+        let mut all = usize::from(before);
+        for i in (3..self.rim.len()).step_by(3) {
+            let now = wood(i);
+            all += usize::from(now) + if now == before { 2 * usize::from(now) } else { usize::from(wood(i - 1)) + usize::from(wood(i - 2)) };
+            before = now;
+        }
+        all as f64
+    }
+}
+
 /// Runs the finished program over the board. It shares no state with what made the path: it reads the text and keeps
-/// for each place of a raster how near the middle of the cutter came. Between the cells that distance is almost
-/// linear, so the edge of the wood is known far better than the cells are wide.
+/// its own account of the wood.
 struct Guard<'a> {
     job: &'a Job<'a>,
     part: &'a Shape,
     walls: Near,
-    at: P2,
-    cell: f64,
-    n: [usize; 2],
-    /// Square of the distance to the nearest pass of the middle at the level that is being cut.
-    near: Vec<f32>,
+    wood: Wood,
     /// 1 well inside the area, 0 well outside, 2 near its edge.
     kind: Vec<u8>,
-    /// Directions from the right of the heading to its left.
-    rim: Vec<P2>,
     /// The last bit of the path.
     late: VecDeque<(P2, P2)>,
     pos: Option<[f64; 3]>,
@@ -1466,12 +1595,8 @@ struct Guard<'a> {
 
 impl Guard<'_> {
     fn new<'a>(job: &'a Job<'a>, part: &'a Shape, pos: Option<[f64; 3]>) -> Guard<'a> {
-        let b = bounds(std::slice::from_ref(part));
-        let edge = 1.3 * job.r;
-        let (w, h) = (b[2] - b[0] + 2.0 * edge, b[3] - b[1] + 2.0 * edge);
-        let cell = (job.r / 12.0).min(0.25).max((w * h / 1.2e7).sqrt());
-        let n = [(w / cell) as usize + 2, (h / cell) as usize + 2];
-        let at = [b[0] - edge, b[1] - edge];
+        let wood = Wood::new(std::slice::from_ref(part), job.r);
+        let (at, cell, n) = (wood.at, wood.cell, wood.n);
         let mut kind = vec![0u8; n[0] * n[1]];
         let to = |v: f64, k: usize| ((v - at[k]) / cell).max(0.0) as usize;
         for y in 0..n[1] {
@@ -1496,89 +1621,35 @@ impl Guard<'_> {
                 kind[j * n[0] + x.saturating_sub(2)..j * n[0] + (x + 3).min(n[0])].fill(2);
             }
         }
-        let rim = (0..91).map(|i| (i as f64 / 90.0 * PI - FRAC_PI_2).sin_cos().into()).collect();
-        Guard { job, part, walls: Near::new(std::slice::from_ref(part), 0.5 * job.r), at, cell, n, near: vec![f32::MAX; n[0] * n[1]], kind, rim, late: VecDeque::new(), pos }
+        Guard { job, part, walls: Near::new(std::slice::from_ref(part), 0.5 * job.r), wood, kind, late: VecDeque::new(), pos }
     }
 
-    /// The middle passes from `a` to `b`.
-    fn pass(&mut self, a: P2, b: P2) {
-        let reach = self.job.r + 2.0 * self.cell;
-        let lo = |k: usize| (((a[k].min(b[k]) - reach - self.at[k]) / self.cell).ceil().max(0.0) as usize).min(self.n[k]);
-        let hi = |k: usize| (((a[k].max(b[k]) + reach - self.at[k]) / self.cell).floor().max(-1.0) + 1.0) as usize;
-        let d = [(b[0] - a[0]) as f32, (b[1] - a[1]) as f32];
-        let l = 1.0 / (d[0] * d[0] + d[1] * d[1]).max(1e-12);
-        let (first, cell) = (lo(0), self.cell as f32);
-        let end = hi(0).min(self.n[0]).max(first);
-        let start = (self.at[0] + first as f64 * self.cell - a[0]) as f32;
-        for y in lo(1)..hi(1).min(self.n[1]) {
-            let v = (self.at[1] + y as f64 * self.cell - a[1]) as f32;
-            for (i, q) in self.near[y * self.n[0] + first..y * self.n[0] + end].iter_mut().enumerate() {
-                let u = start + i as f32 * cell;
-                let t = ((u * d[0] + v * d[1]) * l).clamp(0.0, 1.0);
-                let (u, v) = (t * d[0] - u, t * d[1] - v);
-                *q = q.min(u * u + v * v);
-            }
-        }
-    }
-
-    /// The square of how near the middle came to `p`.
-    fn passed(&self, p: P2) -> f64 {
-        let (x, y) = ((p[0] - self.at[0]) / self.cell, (p[1] - self.at[1]) / self.cell);
-        if x < 0.0 || y < 0.0 || x >= (self.n[0] - 1) as f64 || y >= (self.n[1] - 1) as f64 {
-            return f64::MAX;
-        }
-        let (i, j) = (x as usize, y as usize);
-        let (u, v) = (x - i as f64, y - j as f64);
-        let k = j * self.n[0] + i;
-        let f = |k: usize| self.near[k] as f64;
-        (1.0 - v) * ((1.0 - u) * f(k) + u * f(k + 1)) + v * ((1.0 - u) * f(k + self.n[0]) + u * f(k + self.n[0] + 1))
-    }
-
-    /// The angle over which the front of the rim is in wood. What the last bit of the path has cut is not in the
-    /// raster yet: the rim lies on the edge of its cut, too near for a raster to tell.
-    fn contact(&self, c: P2, t: P2) -> f64 {
-        let r = self.job.r;
-        let (far, own) = ((r + 0.008).powi(2), (r - 1e-6).powi(2));
-        let wood = |i: usize| {
-            let [s, k] = self.rim[i];
-            let q = [c[0] + r * (k * t[0] - s * t[1]), c[1] + r * (k * t[1] + s * t[0])];
-            self.passed(q) > far && self.late.iter().all(|(a, _)| (q[0] - a[0]).powi(2) + (q[1] - a[1]).powi(2) > own)
-        };
-        // every third direction, and all of them where wood begins or ends
-        let n = self.rim.len();
-        let (mut all, mut before) = (usize::from(wood(0)), wood(0));
-        for i in (3..n).step_by(3) {
-            let now = wood(i);
-            all += usize::from(now) + if now == before { 2 * usize::from(now) } else { usize::from(wood(i - 1)) + usize::from(wood(i - 2)) };
-            before = now;
-        }
-        all as f64 / n as f64 * 180.0
-    }
-
-    /// Cuts from `a` to `b`, into the raster only when the cutter has gone on a little.
-    fn cut(&mut self, a: P2, b: P2) {
-        self.late.push_back((a, b));
+    /// The path goes into the raster only when the cutter has gone on a little.
+    fn settle(&mut self) {
         let mut long: f64 = self.late.iter().map(|w| dist(w.0, w.1)).sum();
-        while long > LATE {
-            let Some(w) = self.late.pop_front() else { break };
+        while let Some(w) = self.late.front().copied() {
             long -= dist(w.0, w.1);
-            self.pass(w.0, w.1);
+            if long < LATE {
+                break;
+            }
+            self.late.pop_front();
+            self.wood.pass(w.0, w.1);
         }
     }
 
     fn all_cut(&mut self) {
         while let Some(w) = self.late.pop_front() {
-            self.pass(w.0, w.1);
+            self.wood.pass(w.0, w.1);
         }
     }
 
     /// In the area, or within `slack` of it.
     fn within(&self, p: P2, slack: f64) -> bool {
-        let (x, y) = ((p[0] - self.at[0]) / self.cell, (p[1] - self.at[1]) / self.cell);
-        if x < 0.0 || y < 0.0 || x >= self.n[0] as f64 || y >= self.n[1] as f64 {
+        let (x, y) = ((p[0] - self.wood.at[0]) / self.wood.cell, (p[1] - self.wood.at[1]) / self.wood.cell);
+        if x < 0.0 || y < 0.0 || x >= self.wood.n[0] as f64 || y >= self.wood.n[1] as f64 {
             return false;
         }
-        match self.kind[y as usize * self.n[0] + x as usize] {
+        match self.kind[y as usize * self.wood.n[0] + x as usize] {
             0 => false,
             1 => true,
             _ => slack > 0.0 && self.walls.nearest(p, slack).is_some() || inside(p, std::slice::from_ref(self.part)),
@@ -1592,7 +1663,7 @@ impl Guard<'_> {
         let mut spans = spans.iter().peekable();
         // depths at which a slot went all around
         let mut flat: Vec<f64> = vec![];
-        let (mut held, mut long, mut last) = (0.0, 0.0, [0.0, 0.0]);
+        let (mut long, mut peak, mut dip, mut low) = (0.0, 0.0f64, 0.0, true);
         for (i, line) in lines.iter().enumerate() {
             let i = i + offset;
             let z = self.job.levels[level.min(self.job.levels.len() - 1)];
@@ -1619,7 +1690,7 @@ impl Guard<'_> {
                 if dist(p, q) > 1e-9 && a[2].min(b[2]) <= 0.0 || b[2] < a[2] && b[2] <= 0.0 {
                     return Err(format!("a rapid move in the wood {}", place(q)));
                 }
-                (held, long, last) = (0.0, 0.0, q);
+                (long, peak, low) = (0.0, 0.0, true);
                 continue;
             }
             // the next level begins with its first line below this one
@@ -1630,7 +1701,7 @@ impl Guard<'_> {
                 }
                 self.all_cut();
                 self.finished()?;
-                self.near.fill(f32::MAX);
+                self.wood.clear();
             }
             let z = self.job.levels[level];
             if b[2] < z - 1e-6 {
@@ -1640,7 +1711,7 @@ impl Guard<'_> {
             if let Some(s) = full {
                 let run: f64 = points.windows(2).map(|w| dist(w[0], w[1])).sum();
                 if a[2] - b[2] > RAMP * run + 0.01 && b[2] < s.from - 1e-6 {
-                    return Err(format!("a way down that is too steep {}", place(q)));
+                    return Err(format!("a way down that is too steep {}{}", place(q), if s.slot { ", in a place hardly wider than the cutter" } else { "" }));
                 }
                 if (a[2] - b[2]).abs() < 1e-6 && dist(p, q) > 1e-9 {
                     flat.push(b[2]);
@@ -1649,23 +1720,25 @@ impl Guard<'_> {
                     if b[2] <= 0.0 && !self.within(w[1], OUTSIDE) {
                         return Err(format!("a path outside the area {}", place(w[1])));
                     }
-                    if a[2].max(b[2]) <= z + 1e-6 {
-                        self.pass(w[0], w[1]);
+                    // the arcs join the end of the ramp to the lap on the floor, within 0.008 mm
+                    if a[2].max(b[2]) <= z + 0.01 {
+                        self.wood.pass(w[0], w[1]);
                     }
                 }
-                (held, long, last) = (0.0, 0.0, q);
+                (long, peak, low) = (0.0, 0.0, true);
                 continue;
             }
             if dist(p, q) < 1e-9 {
-                // straight down: only into a hole, where at most the crest between two passes may stand
-                let hits = |f: f64, over: f64| (0..72).filter(|k| {
-                    let (s, c) = (*k as f64 / 72.0 * TAU).sin_cos();
-                    self.passed([q[0] + f * self.job.r * c, q[1] + f * self.job.r * s]) > (self.job.r + over).powi(2)
-                }).count();
-                if b[2] < a[2] && [1.0, 0.6, 0.2].iter().any(|f| hits(*f, LEFT) > 2 || hits(*f, 3.0 * LEFT) > 0) {
+                // straight down: only into a hole, where at most a hair may stand at the very rim
+                let hits = |f: f64, over: f64| (0..180).any(|k| {
+                    let (s, c) = (k as f64 / 180.0 * TAU).sin_cos();
+                    self.wood.stands_by([q[0] + f * c, q[1] + f * s], self.job.r + over)
+                });
+                let r = self.job.r;
+                if b[2] < a[2] && (hits(r, LEFT) || [r - LEFT, 0.6 * r, 0.2 * r].iter().any(|f| hits(*f, 0.0))) {
                     return Err(format!("a move straight down into wood {}", place(q)));
                 }
-                (held, long, last) = (0.0, 0.0, q);
+                (long, peak, low) = (0.0, 0.0, true);
                 continue;
             }
             if (a[2] - z).abs() > 1e-6 || (b[2] - z).abs() > 1e-6 {
@@ -1680,30 +1753,48 @@ impl Guard<'_> {
                 let mut at = 0.0;
                 while at < l {
                     let u = toward(w[0], w[1], at / l);
-                    let c = self.contact(u, t);
-                    // over the limit all the way from the last place to this one, or from somewhere between them
-                    let gone = dist(u, last);
-                    long = if c <= most {
-                        0.0
-                    } else if held > most {
-                        long + gone
-                    } else {
-                        let half = self.contact(toward(last, u, 0.5), t) > most;
-                        if half { 0.75 * gone } else { 0.25 * gone }
+                    // in long steps while the contact is within the limit, and back to short ones where it is not
+                    let mut step = if low { LONG } else { STEP };
+                    let (v, c) = loop {
+                        let next = if at + 1.2 * step > l { l } else { at + step };
+                        let v = toward(w[0], w[1], next / l);
+                        // one long bit of a straight line and not many short ones, or the raster would take far longer
+                        let straight = at > 0.0 && self.late.back().is_some_and(|w| dist(w.0, w.1) < 2.0 * self.job.r);
+                        let from = if straight { self.late.pop_back().map_or(u, |w| w.0) } else { u };
+                        self.late.push_back((from, v));
+                        let c = self.wood.contact(v, t, &self.late);
+                        if c > most - 1.0 && next - at > 1.2 * STEP {
+                            self.late.pop_back();
+                            if straight {
+                                self.late.push_back((from, u));
+                            }
+                            step = STEP;
+                            continue;
+                        }
+                        at = next;
+                        break (v, c);
                     };
-                    (held, last) = (c, u);
-                    if long >= HELD {
-                        return Err(format!("a contact of {c:.0} degrees {}, where {most:.0} are allowed", place(u)));
+                    // how far the cutter has gone since the first place over the limit; it may have been over it up to
+                    // one step before that and one after. A short dip in between does not end it
+                    if peak > 0.0 {
+                        long += dist(u, v);
                     }
-                    // twice as fine where the contact is high
-                    let step = if c > most - 8.0 { 0.5 * HELD } else { HELD };
-                    let next = if at + 1.2 * step > l { l } else { at + step };
-                    let v = toward(w[0], w[1], next / l);
-                    at = next;
+                    if c > most - 1.0 {
+                        (peak, dip) = (c.max(peak), 0.0);
+                        if long >= HELD - 2.4 * STEP {
+                            return Err(format!("a contact of {peak:.0} degrees {}, where {:.0} are allowed", place(v), most - 1.0));
+                        }
+                    } else {
+                        dip += dist(u, v);
+                        if dip >= DIP {
+                            (long, peak) = (0.0, 0.0);
+                        }
+                    }
+                    low = peak == 0.0;
                     if !self.within(v, OUTSIDE) {
                         return Err(format!("a path outside the area {}", place(v)));
                     }
-                    self.cut(u, v);
+                    self.settle();
                 }
             }
         }
@@ -1718,14 +1809,14 @@ impl Guard<'_> {
     fn finished(&self) -> Result<(), String> {
         let r = self.job.r;
         let fail = |p: P2| Err(format!("wood that is left near X{} Y{}", show(p[0]), show(p[1])));
-        for y in 0..self.n[1] {
-            for x in 0..self.n[0] {
-                let k = y * self.n[0] + x;
-                let d = self.near[k].sqrt() as f64;
+        for y in 0..self.wood.n[1] {
+            for x in 0..self.wood.n[0] {
+                let k = y * self.wood.n[0] + x;
+                let d = self.wood.near[k].sqrt() as f64;
                 if d <= self.job.flat {
                     continue;
                 }
-                let p = [self.at[0] + x as f64 * self.cell, self.at[1] + y as f64 * self.cell];
+                let p = [self.wood.at[0] + x as f64 * self.wood.cell, self.wood.at[1] + y as f64 * self.wood.cell];
                 let wall = self.walls.nearest(p, r).map_or(r, |w| w.0);
                 let within = (d > r && wall < r - LEFT) || self.within(p, 0.0);
                 if within && (d > r || wall > LEFT) {
@@ -1747,7 +1838,7 @@ impl Guard<'_> {
                 let round = (1..=f).map(|k| (b, start + turn * k as f64 / f as f64));
                 for (p, a) in along.chain(round) {
                     let p = [p[0] + (r - LEFT) * a.cos(), p[1] + (r - LEFT) * a.sin()];
-                    if self.passed(p) > r * r {
+                    if self.wood.stands(p) {
                         return fail(p);
                     }
                 }
@@ -1793,7 +1884,7 @@ impl Move {
         let at = |p: P2| (p[1] - c[1]).atan2(p[0] - c[0]);
         let r = dist(a, c);
         let turn = if clockwise { -(at(a) - at(b)).rem_euclid(TAU) } else { (at(b) - at(a)).rem_euclid(TAU) };
-        let n = (turn.abs() / (8.0 * 0.001 / r).sqrt()).ceil().max(1.0) as usize;
+        let n = (turn.abs() / (8.0 * 0.0002 / r).sqrt()).ceil().max(1.0) as usize;
         let mut p: Vec<P2> = (0..n).map(|k| at(a) + turn * k as f64 / n as f64).map(|t| [c[0] + r * t.cos(), c[1] + r * t.sin()]).collect();
         p.push(b);
         p

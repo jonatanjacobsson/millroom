@@ -33,7 +33,7 @@ struct Step {
     to: [f64; 3],
 }
 
-/// The path in steps of at most 0.1 mm.
+/// The path in steps of at most 0.05 mm.
 fn steps(nc: &str, r: f64) -> Vec<Step> {
     let (mut at, mut out) = ([0.0, 0.0, 50.0], vec![]);
     let mut turn = 0.0;
@@ -58,7 +58,7 @@ fn steps(nc: &str, r: f64) -> Vec<Step> {
         let (a, b) = (f64::atan2(at[1] - c[1], at[0] - c[0]), f64::atan2(to[1] - c[1], to[0] - c[0]));
         let sweep = if g == 3 { (b - a).rem_euclid(TAU) } else { -(a - b).rem_euclid(TAU) };
         let long = if g < 2 { f64::hypot(to[0] - at[0], to[1] - at[1]) } else { sweep.abs() * q };
-        let n = (long / 0.1).ceil().max(1.0) as usize;
+        let n = (long / 0.05).ceil().max(1.0) as usize;
         let place = |k: usize| {
             let t = k as f64 / n as f64;
             let z = at[2] + t * (to[2] - at[2]);
@@ -80,62 +80,92 @@ struct Found {
     passes: Vec<[f64; 3]>,
 }
 
-/// The exact contact: the rim is in wood where no earlier place of the middle lies within one radius. Wood thinner
-/// than 0.02 mm does not count, apart from what the last bit of the path left.
+/// The exact contact: the rim is in wood where no earlier place of the middle lies within one radius, however thin
+/// that wood is.
 fn run(nc: &str, r: f64) -> Found {
-    let mut cells: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
-    let cell = |p: [f64; 3]| ((p[0] / r).floor() as i64, (p[1] / r).floor() as i64);
     let mut f = Found { held: 0.0, length: 0.0, passes: vec![] };
-    let mut before = (0.0, 0.0);
+    // stretches of the path that must keep to the limit, and where the cutter went up
+    let (mut runs, mut ends) = (vec![], vec![]);
+    let mut on = false;
     for s in steps(nc, r) {
         let (p, long) = (s.to, f64::hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]));
         if s.rapid {
             assert!(long < 1e-6 || s.from[2].min(s.to[2]) > 0.0, "a rapid move in the wood at {p:?}");
-            before = (0.0, 0.0);
-            continue;
         }
-        if p[2] < 0.0 {
+        let cuts = !s.rapid && p[2] < 0.0;
+        let counts = cuts && !s.entry && long > 1e-6;
+        if counts && !on {
+            runs.push((f.passes.len(), 0));
+        }
+        if on && !counts {
+            runs.last_mut().unwrap().1 = f.passes.len();
+        }
+        on = counts;
+        if s.rapid && !f.passes.is_empty() {
+            ends.push(f.passes.len() - 1);
+        }
+        if cuts {
             f.length += long;
-            if !s.entry && long > 1e-6 {
-                let c = cell(p);
-                let last = f.passes.len().saturating_sub(5);
-                let around: Vec<usize> = (last..f.passes.len()).chain((0..25).filter_map(|i| cells.get(&(c.0 + i % 5 - 2, c.1 + i / 5 - 2))).flatten().copied().filter(|i| *i < last)).filter(|i| f.passes[*i][2] < p[2] + 1e-6).collect();
-                // each earlier place frees the part of the rim on its side
-                let mut free = [0i32; 361];
-                for i in around {
-                    let v = [f.passes[i][0] - p[0], f.passes[i][1] - p[1]];
-                    let (d, film) = (v[0].hypot(v[1]), if i < last { 0.02 } else { 0.0 });
-                    if d > film + 1e-9 && d < 2.0 * r {
-                        let half = ((d * d + r * r - (r + film).powi(2)) / (2.0 * r * d)).clamp(-1.0, 1.0).acos().to_degrees();
-                        let a = v[1].atan2(v[0]).to_degrees().rem_euclid(360.0);
-                        let (lo, hi) = ((a - half).ceil() as i32, (a + half).floor() as i32);
-                        for (lo, hi) in [(lo, hi), (lo - 360, hi - 360), (lo + 360, hi + 360)] {
-                            if lo <= hi && hi >= 0 && lo < 360 {
-                                free[lo.max(0) as usize] += 1;
-                                free[(hi + 1).min(360) as usize] -= 1;
-                            }
-                        }
-                    }
-                }
-                let mut on = 0;
-                let wood = free[..360].iter().filter(|n| { on += **n; on <= 0 }).count() as f64;
-                // the lesser of two places that lie 0.1 to 0.2 mm apart
-                f.held = f.held.max(wood.min(before.0).min(before.1));
-                before = (before.1, wood);
-            }
-            // every third place stands for its neighbours, 0.004 mm at the rim
-            if f.passes.len() % 3 == 0 {
-                cells.entry(cell(p)).or_default().push(f.passes.len());
-            }
             f.passes.push(p);
         }
     }
+    // on a smooth line every second place stands for its neighbour, 0.001 mm at the rim
+    let mut cells: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+    let cell = |p: [f64; 3]| ((p[0] / r).floor() as i64, (p[1] / r).floor() as i64);
+    ends.dedup();
+    let corner = |i: &usize| {
+        let [a, b, c] = [i - 1, *i, i + 1].map(|k| f.passes[k]);
+        let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
+        (u[0] * v[1] - u[1] * v[0]).abs() > 0.05 * (u[0] * v[0] + u[1] * v[1])
+    };
+    let mut of: Vec<usize> = (0..f.passes.len()).step_by(2).chain(ends).chain((1..f.passes.len() - 1).filter(corner)).collect();
+    of.sort_unstable();
+    of.dedup();
+    of.iter().for_each(|i| cells.entry(cell(f.passes[*i])).or_default().push(*i));
+    let contact = |n: usize| {
+        let p = f.passes[n];
+        let (c, last) = (cell(p), n.saturating_sub(4));
+        // each earlier place frees the part of the rim on its side
+        let mut free = [0i32; 361];
+        let mut frees = |q: [f64; 3]| {
+            let v = [q[0] - p[0], q[1] - p[1]];
+            let d = v[0].hypot(v[1]);
+            if q[2] < p[2] + 1e-6 && d > 1e-9 && d < 2.0 * r {
+                let half = (d / (2.0 * r)).acos().to_degrees() + 1e-3;
+                let a = v[1].atan2(v[0]).to_degrees().rem_euclid(360.0);
+                let (lo, hi) = ((a - half).ceil() as i32, (a + half).floor() as i32);
+                for (lo, hi) in [(lo, hi), (lo - 360, hi - 360), (lo + 360, hi + 360)] {
+                    if lo <= hi && hi >= 0 && lo < 360 {
+                        free[lo.max(0) as usize] += 1;
+                        free[(hi + 1).min(360) as usize] -= 1;
+                    }
+                }
+            }
+        };
+        f.passes[last..n].iter().for_each(|q| frees(*q));
+        for some in (0..25).filter_map(|i| cells.get(&(c.0 + i % 5 - 2, c.1 + i / 5 - 2))) {
+            some.iter().take_while(|i| **i < last).for_each(|i| frees(f.passes[*i]));
+        }
+        let mut on = 0;
+        free[..360].iter().filter(|n| { on += **n; on <= 0 }).count() as f64
+    };
+    // the least of four places, of which one is always the third from the one asked before
+    let mut held = 0.0f64;
+    for (a, b) in runs {
+        for n in (a..if b == 0 { f.passes.len() } else { b }).step_by(3) {
+            if contact(n) > held {
+                let all: Vec<f64> = (n.saturating_sub(3).max(a)..(n + 4).min(if b == 0 { f.passes.len() } else { b })).map(contact).collect();
+                held = all.windows(4).map(|w| w.iter().copied().fold(360.0, f64::min)).fold(held, f64::max);
+            }
+        }
+    }
+    f.held = held;
     f
 }
 
-/// Most degrees that a job may have: those of a straight cut and 10 more, and 3 for the coarse steps here.
+/// Most degrees that a job may have: those of a straight cut and 10 more.
 fn most(over: f64, r: f64) -> f64 {
-    (1.0 - over / r).acos().to_degrees() + 13.0
+    (1.0 - over / r).acos().to_degrees() + 10.0
 }
 
 const L: &str = "M0 0 L60 0 L60 18 L20 18 L20 45 L0 45 Z";
@@ -151,7 +181,7 @@ fn the_contact_stays_small_and_all_is_cleared() {
         (json!({"x": 30, "y": 30, "diameter": 44}), "bull-6", 3.0, 1.2, 6.0, 6.0),
         (json!({"text": "S", "x": 0, "y": 0, "height": 40, "font": "sans-bold"}), "down-3.175", 1.5875, 0.4, 3.0, 3.0),
     ];
-    for (mut shape, id, r, over, depth, down) in cases {
+    let one = |(mut shape, id, r, over, depth, down): (Value, &str, f64, f64, f64, f64)| {
         for (k, v) in [("depth", json!(depth)), ("stepdown", json!(down)), ("stepover", json!(over))] {
             shape[k] = v;
         }
@@ -177,6 +207,33 @@ fn the_contact_stays_small_and_all_is_cleared() {
             }
         }
         assert!(nc.contains("(ADAPTIVE: contact at most ") && nc.contains("(NOTE: the way in is a helix "), "{nc}");
+    };
+    let one = &one;
+    std::thread::scope(|s| cases.into_iter().for_each(|c| { s.spawn(move || one(c)); }));
+}
+
+/// The first version of adaptive clearing went 6 and 4 degrees over the limit in these, and its own check let them
+/// pass: thin crests between two passes fell through its raster.
+#[test]
+fn thin_crests_count_as_wood() {
+    let star = "M18.521 0 L7.492 5.443 L5.723 17.614 L-2.862 8.807 L-14.984 10.886 L-9.26 0 L-14.984 -10.886 L-2.862 -8.807 L5.723 -17.614 L7.492 -5.443 Z";
+    let shard = "M18.509 19.069 L30.596 13.827 L12.937 43.398 L9.615 18.471 L8.893 22.302 L1.409 23.385 L-23.107 37.039 L-24.537 -3.944 L5.813 -40.938 L3.135 -17.734 L15.908 -17.429 Z";
+    let cases = [
+        (json!({"svg": shard, "x": 0, "y": 0, "scale": 1, "stepover": 1.016, "depth": 6, "stepdown": 6}), "up-12.7", 6.35, 1.016),
+        (json!({"svg": star, "x": 0, "y": 0, "scale": 1, "stepover": 0.15875, "depth": 3, "stepdown": 3}), "down-3.175", 1.5875, 0.15875),
+    ];
+    for (mut shape, id, r, over) in cases {
+        shape["strategy"] = "adaptive".into();
+        let nc = match post(id, shape.clone()) {
+            // the narrow points of the star are more than it can do at 5 %, and it says so
+            Err(e) if id == "down-3.175" => {
+                assert!(e.contains("found a contact of ") && e.contains("Take a larger stepover, 0.476 mm or more"), "{e}");
+                continue;
+            }
+            nc => nc.unwrap(),
+        };
+        let held = run(&nc, r).held;
+        assert!(held <= most(over, r), "{id} {shape}: {held} degrees, {} allowed", most(over, r));
     }
 }
 
