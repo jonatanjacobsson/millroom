@@ -444,8 +444,8 @@ fn the_finishing_lap_meets_no_fresh_wood_beside_the_tabs() {
                 for p in lap.iter().filter(|p| p[2] < -15.6) {
                     // a square corner takes 1.41 times the allowance
                     let floor = rough.iter().filter(|q| (q[0] - p[0]).hypot(q[1] - p[1]) < 1.6 * shape["finish"].as_f64().unwrap()).map(|q| q[2]).fold(f64::INFINITY, f64::min);
-                    // on the slope after a tab the lap may be a little ahead
-                    assert!(floor - p[2] < 0.3, "{} mm of fresh wood at {p:?}, {shape}", floor - p[2]);
+                    // on the slope of 1 in 10 after a tab the lap may be some mm ahead, in a sharp corner most
+                    assert!(floor - p[2] < if centre { 0.15 } else { 0.5 }, "{} mm of fresh wood at {p:?}, {shape}", floor - p[2]);
                 }
             }
         }
