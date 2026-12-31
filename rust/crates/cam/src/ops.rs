@@ -166,17 +166,17 @@ struct Tabs {
     lap: f64,
     /// A way down is not followed further than this.
     far: f64,
-    /// Play at the start of a tab. Without it the rounding of a length on a later lap can miss the step up, and the
-    /// cutter climbs evenly through half the tab instead. Kept at 0 without a finishing pass, so that programs stay
-    /// as they were.
-    early: f64,
 }
+
+/// Play at the start of a tab. Without it the rounding of a length on a later lap can miss the step up, and the cutter
+/// climbs evenly through half the tab instead, which leaves less wood than asked for.
+const EARLY: f64 = 1e-6;
 
 impl Tabs {
     fn floor(&self, s: f64) -> f64 {
         let mut z = f64::NEG_INFINITY;
         for (m, half) in &self.at {
-            let d = (s - (m - half) + self.early).rem_euclid(self.lap) - self.early;
+            let d = (s - (m - half) + EARLY).rem_euclid(self.lap) - EARLY;
             if d <= 2.0 * half + 1e-6 {
                 return self.top;
             }
@@ -237,10 +237,6 @@ impl Op<'_> {
     /// followed to its end, on a short outline too.
     fn far(&self, lap: f64) -> f64 {
         if self.v.get("finish").is_none_or(|f| f.is_null() || *f == false) { 60.0_f64.min(lap / 2.0) } else { lap }
-    }
-
-    fn early(&self) -> f64 {
-        if self.v.get("finish").is_none_or(|f| f.is_null() || *f == false) { 0.0 } else { 1e-6 }
     }
 
     /// Height over the last floor where the cutter may arrive straight down: a round or pointed tip has left
@@ -310,7 +306,7 @@ impl Op<'_> {
             out.over(p);
         }
         let down = if self.centre { 1e9 } else { RAMP };
-        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: 1.0 / down.min(1e6), lap, far: self.far(lap), early: self.early() });
+        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: 1.0 / down.min(1e6), lap, far: self.far(lap) });
         let stops = self.stops(&tabs, levels, lap);
         let floor = |s: f64| tabs.as_ref().map_or(f64::NEG_INFINITY, |t| t.floor(s));
         out.to([p[0], p[1], from]);
@@ -357,7 +353,7 @@ impl Op<'_> {
         let l = Loop::new(ring.clone());
         let lap = l.length();
         let deepest = levels.last().copied().unwrap_or(0.0);
-        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: if self.centre { 1e-6 } else { 1.0 / RAMP }, lap, far: self.far(lap), early: self.early() });
+        let tabs = tabs.map(|(top, at)| Tabs { top, at, down: if self.centre { 1e-6 } else { 1.0 / RAMP }, lap, far: self.far(lap) });
         let places = l.quiet();
         let arcs = |s: f64, q: f64| {
             let i = l.s.partition_point(|x| *x <= s).clamp(1, l.p.len()) - 1;

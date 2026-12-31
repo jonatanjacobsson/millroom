@@ -316,7 +316,7 @@ impl Op<'_> {
                 }
                 arcs.extend(way);
                 let lap = ql.length();
-                rough.add(ql, tabs.map(|(top, at)| Tabs { top, at, down: self.down(), lap, far: self.far(lap), early: self.early() }));
+                rough.add(ql, tabs.map(|(top, at)| Tabs { top, at, down: self.down(), lap, far: self.far(lap) }));
                 self.small(&out)?;
             }
             if own.last_lap(&mut out, l, on_last, &rough, &arcs, &job)? == Some(false) {
@@ -382,11 +382,11 @@ impl Op<'_> {
         let at = samples(&l);
         let n = at.len();
         let spots: Vec<Option<Spot>> = at.iter().map(|s| rough.near(l.point(*s)).filter(|q| q.d <= most)).collect();
-        let tabs = |held: Option<(f64, Vec<(f64, f64)>)>| held.map(|(top, at)| Tabs { top, at, down: self.down(), lap, far: self.far(lap), early: self.early() });
+        let tabs = |held: Option<(f64, Vec<(f64, f64)>)>| held.map(|(top, at)| Tabs { top, at, down: self.down(), lap, far: self.far(lap) });
         // beside a tab, or between two that are close, roughing was still lifted: it stays so there, for that wood was
         // never cut at the full depth
         let wide = held.clone().map(|(top, own)| {
-            let one = Tabs { top, at: own, down: 1e-6, lap, far: 0.0, early: 0.0 };
+            let one = Tabs { top, at: own, down: 1e-6, lap, far: 0.0 };
             let up: Vec<bool> = (0..n).map(|i| one.floor(at[i]) >= top || spots[i].as_ref().is_some_and(|q| q.up)).collect();
             if up.iter().all(|x| *x) {
                 return (top, vec![(0.0, lap)]);

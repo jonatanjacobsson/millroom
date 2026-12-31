@@ -166,6 +166,31 @@ fn moves(nc: &str) -> Vec<(u32, [f64; 3], [f64; 3], [f64; 2])> {
 }
 
 #[test]
+fn the_cutter_steps_up_at_the_start_of_every_tab() {
+    // a slow climb leaves less wood in the tab than asked for; rounding on a later lap once caused it at most sizes
+    for (id, centre) in [("up-6", false), ("up-6", true)] {
+        for i in 0..30 {
+            let (w, h) = (50.0 + 1.7 * i as f64, 40.0 + 1.3 * i as f64);
+            for more in [json!({}), json!({"lead": true}), json!({"tabs": 5, "tab_width": 6}), json!({"side": "inside"})] {
+                let mut shape = json!({"kind": "contour", "x": 30, "y": 15, "width": w, "height": h, "depth": 18, "stepdown": 3});
+                shape.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+                let (nc, _) = check(id, centre, BOARD, shape);
+                let mut steps = 0;
+                for (g, a, b, _) in moves(&nc) {
+                    let up = b[2] - a[2];
+                    if g > 0 && up > 0.4 {
+                        steps += 1;
+                        let run = (b[0] - a[0]).hypot(b[1] - a[1]);
+                        assert!(run < 0.01, "{id} {w} x {h} {more}: up {up} mm over {run} mm");
+                    }
+                }
+                assert!(steps >= 4, "{id} {w} x {h} {more}: {steps} steps up");
+            }
+        }
+    }
+}
+
+#[test]
 fn round_work_is_written_as_arcs_that_close() {
     let (source, _) = check("up-6", false, BOARD, json!({"kind": "contour", "x": 100, "y": 60, "diameter": 60, "depth": 18, "stepdown": 3}));
     assert!(source.lines().count() < 80, "{}", source.lines().count());
