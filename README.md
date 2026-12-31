@@ -4,7 +4,7 @@
 
 ![From a sentence in Claude to a cut you can follow](docs/images/flow.gif)
 
-<sub>The parts are examples and the machine in the film is simulated. The calls and answers in the chat are real.</sub>
+<sub>The example is an Onefinity sign, and **Try an example** in the app opens it. The logo belongs to Onefinity. The machine in the film is simulated. The calls and answers in the chat are real.</sub>
 
 > [!WARNING]
 > Millroom cannot start, stop or move the machine, and it never approves a program. Every review ends in `BLOCKED` or `MANUAL REVIEW`. You check the setup and start the cut at the machine.
@@ -22,9 +22,9 @@
 
 | | |
 | --- | --- |
-| ![Look: a viaduct in three programs, with what the earlier ones cut already gone](docs/images/look.png) | ![Check: the cutter would hit a clamp, shown at its line](docs/images/check.png) |
-| **Look.** Several programs on one board, from both sides, form a series. | **Check.** A fast move that goes through a clamp. |
-| ![Get ready: zero X and Y at the corner](docs/images/guide.png) | ![Follow: a running program with the time left](docs/images/follow.png) |
+| ![Look: an Onefinity sign with logo, text and outline cut, held by four clamps](docs/images/look.png) | ![Check: the first draft of the sign, where the cutter would hit the clamps](docs/images/check.png) |
+| **Look.** Three programs on one board, one for each cutter, form a series. | **Check.** Fast moves that go through the clamps, each shown at its line. |
+| ![Get ready: zero X and Y at the corner](docs/images/guide.png) | ![Follow: the logo being cut, with the time left](docs/images/follow.png) |
 | **Get ready.** One task at a time, in English or Swedish. | **Follow.** Green is done, blue is to come. Simulated machine. |
 
 ## Get started

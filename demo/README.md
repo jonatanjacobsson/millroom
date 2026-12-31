@@ -15,12 +15,13 @@ rendered any more. Captions are Swedish (`sv`) and English (`en`); the app itsel
     demo/render.sh --storyboard FILE  # another storyboard
     demo/render.sh --src DIR       # copy the app from DIR (a consistent snapshot) instead of this checkout
     demo/render.sh --shots         # only the pictures of the main README -> docs/images/ (demo/shots.json)
+    demo/render.sh --lang en --fps 8 --storyboard demo/readme.json --out FOLDER   # the film of the main README
     demo/render.sh --keep          # keep the temporary copy, frames and logs (path is printed)
 
 Outputs in `out/demo/`: `millroom-demo-sv.mp4`, `millroom-demo-en.mp4` (H.264, yuv420p, faststart),
 `millroom-demo-short-sv.mp4` / `-en.mp4` (about 20 s), `millroom-demo-poster-sv.png` / `-en.png`,
-`millroom-demo-sv.gif` / `-en.gif` (`gif` in the storyboard; the main README shows the English one, copied to
-`docs/images/flow.gif`), `mcp-capture-<lang>.json` (the real call and answer shown in the chat) and `timeline-<lang>.json`.
+`millroom-demo-sv.gif` / `-en.gif` (`gif` in the storyboard; the main README shows the English one of
+`demo/readme.json`, the Onefinity sign, copied to `docs/images/flow.gif`), `mcp-capture-<lang>.json` (the real call and answer shown in the chat) and `timeline-<lang>.json`.
 
 Needs node 22+ (built-in `WebSocket`), ffmpeg with libx264, chromium, python3 and the built Rust core
 (`rust/target/x86_64-unknown-linux-musl/release/millroom-core`). No packages are installed.
@@ -101,5 +102,5 @@ Z5, 8 mm and the clamp size are written by hand: change them with the job.
 ## Files
 
 `render.sh` entry point · `record.mjs` recorder · `encode.mjs` ffmpeg · `proxy.mjs` one address and the simulated machine ·
-`shots.mjs`, `shots.json` pictures for the main README · `preflight.py` is the app built ·
+`readme.json` film and `shots.mjs`, `shots.json` pictures for the main README · `preflight.py` is the app built ·
 `jobs/` synthetic jobs sent to the real tools · `v1/` the first storyboard · `stage/` page that composes chat, app, captions, pointer and camera · `storyboard.json` · `lang/*.json`.

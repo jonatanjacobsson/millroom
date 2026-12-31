@@ -80,5 +80,8 @@
  "rel.prompt": "Carve the Onefinity logo 4 mm deep in a pine board, 720 × 305 × 18 mm, with a 90° V cutter. Mark a screw hole in each corner, 15 mm from the edges. Four clamps hold the long sides, 40 × 26 mm and 16 mm high.",
  "rel.brief": "Onefinity sign",
  "rel.asst1b": "Finding at line L{line}: {finding}. The rapid moves between the corners go through the clamps.",
- "rel.cap.r2b": "The logo is carved, and the fast moves pass over the clamps at Z{clearTo}"
+ "rel.cap.r2b": "The logo is carved, and the fast moves pass over the clamps at Z{clearTo}",
+ "readme.series": "The sign is three jobs on one board, one for each cutter",
+ "readme.gone": "What the earlier jobs cut is already gone. The last one cuts the outline",
+ "readme.ready": "Get ready: the cutter, the zero, one task at a time"
 }

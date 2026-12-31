@@ -2,15 +2,18 @@
  {
   "name": "look",
   "series": [
-   "viaduct-1",
-   "viaduct-2",
-   "viaduct-3"
+   "sign-1",
+   "sign-2",
+   "sign-3"
   ],
-  "at": "#series/90/3"
+  "at": "#series/91/3",
+  "do": [
+   "press('Show it finished')"
+  ]
  },
  {
   "name": "check",
-  "live": "plate-clamp",
+  "live": "logo",
   "at": "#live",
   "do": [
    "press('Show me line')"
@@ -18,14 +21,14 @@
  },
  {
   "name": "guide",
-  "at": "#do/ready.zero/series/90/3",
+  "at": "#do/ready.zero/series/91/1",
   "do": [
    "document.querySelector('article button[data-yes]').click()"
   ]
  },
  {
   "name": "follow",
-  "at": "#series/90/3",
+  "at": "#series/91/1",
   "wait": "/About .* left/.test(document.querySelector('.panel h2').textContent)",
   "do": [
    "press('Send')",
